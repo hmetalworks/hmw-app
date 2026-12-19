@@ -36,14 +36,15 @@ jobs:
           SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          # Windows-regeleinden en spaties aan het eind weghalen
-          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' | sed '/^$/N;/^\n$/D' > ~/.ssh/deploy_key
+          # Windows-regeleinden, inspringing en lege regels aan begin/eind weghalen
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+            | sed -e '/./,$!d' | tac | sed -e '/./,$!d' | tac > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           PASS="$(printf '%s' "$SSH_PASSPHRASE" | tr -d '\r\n')"
-          echo "Controle (niet geheim): eerste regel = $(head -1 ~/.ssh/deploy_key)"
-          echo "Controle (niet geheim): laatste regel = $(tail -1 ~/.ssh/deploy_key)"
-          echo "Controle (niet geheim): aantal regels = $(wc -l < ~/.ssh/deploy_key)"
-          echo "Controle (niet geheim): versleuteld = $(grep -c ENCRYPTED ~/.ssh/deploy_key)"
+          echo "Controle (niet geheim): soort sleutel = $(head -1 ~/.ssh/deploy_key | grep -o 'BEGIN [A-Z ]*KEY' || echo 'GEEN BEGIN-REGEL')"
+          echo "Controle (niet geheim): eindregel ok = $(tail -1 ~/.ssh/deploy_key | grep -c 'END .*KEY')"
+          echo "Controle (niet geheim): regels = $(wc -l < ~/.ssh/deploy_key), lengtes eerste 3 = $(head -3 ~/.ssh/deploy_key | awk '{printf "%d ", length}')"
+          echo "Controle (niet geheim): wachtwoord-lengte = ${#PASS}"
           # Wachtwoord eraf halen, alleen in deze tijdelijke GitHub-machine
           ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/deploy_key -q
           echo "Sleutel geladen: $(ssh-keygen -lf ~/.ssh/deploy_key | cut -d' ' -f1,3-)"
