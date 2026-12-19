@@ -16,7 +16,7 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
 | 10 | Parallel draaien met Gripp (1 maand), dan overstappen | – | Stefan akkoord |
 
 ## Stap 1 – Basis (eerst dit)
-1. Techniek kiezen en voorleggen aan Stefan (framework, database, hosting) – kort, met kosten per maand.
+1. ~~Techniek kiezen en voorleggen aan Stefan (framework, database, hosting) – kort, met kosten per maand.~~ Klaar: zie `techniek.md`.
 2. Projectstructuur, tests en een testomgeving opzetten.
 3. Inloggen met de drie rollen (Kantoor, Werkplaats, Medewerker).
 4. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen.

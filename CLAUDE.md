@@ -40,7 +40,8 @@ De bouwtekening staat in:
 - Nummers lopen door vanaf Gripp (offertes/opdrachten 18xxx, verkoopfacturen 26xxx).
 - Algemene voorwaarden: Metaalunievoorwaarden (achterkant van offerte en factuur).
 
-## Techniek (voorstel, te bevestigen in stap 1)
+## Techniek (besloten in stap 1.1, zie `docs/plan/techniek.md`)
+- PHP 8.3 + Laravel + MySQL op de bestaande cPanel-hosting (Superspace); geen extra abonnementen.
 - Web-app die op de werkplaats-pc, kantoor-pc en telefoon werkt (responsive).
 - Eén database, met migraties. Geldbedragen als gehele centen (geen kommagetallen).
 - Testomgeving naast productie.
