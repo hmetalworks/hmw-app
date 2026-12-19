@@ -36,16 +36,21 @@ jobs:
           SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '#!/bin/sh\nprintf "%%s\\n" "$SSH_PASSPHRASE"\n' > ~/.ssh/askpass && chmod 700 ~/.ssh/askpass
-          eval "$(ssh-agent -s)"
-          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
-          DISPLAY=:0 SSH_ASKPASS=$HOME/.ssh/askpass SSH_ASKPASS_REQUIRE=force ssh-add ~/.ssh/deploy_key < /dev/null
-          rm -f ~/.ssh/deploy_key ~/.ssh/askpass
+          # Windows-regeleinden en spaties aan het eind weghalen
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//' | sed '/^$/N;/^\n$/D' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PASS="$(printf '%s' "$SSH_PASSPHRASE" | tr -d '\r\n')"
+          echo "Controle (niet geheim): eerste regel = $(head -1 ~/.ssh/deploy_key)"
+          echo "Controle (niet geheim): laatste regel = $(tail -1 ~/.ssh/deploy_key)"
+          echo "Controle (niet geheim): aantal regels = $(wc -l < ~/.ssh/deploy_key)"
+          echo "Controle (niet geheim): versleuteld = $(grep -c ENCRYPTED ~/.ssh/deploy_key)"
+          # Wachtwoord eraf halen, alleen in deze tijdelijke GitHub-machine
+          ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/deploy_key -q
+          echo "Sleutel geladen: $(ssh-keygen -lf ~/.ssh/deploy_key | cut -d' ' -f1,3-)"
 
       - name: Inloggen en gegevens uitlezen
         run: |
-          ssh -p ${{ steps.poort.outputs.poort }} -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$SSH_USER@$SSH_HOST" '
+          ssh -i ~/.ssh/deploy_key -p ${{ steps.poort.outputs.poort }} -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$SSH_USER@$SSH_HOST" '
             echo "Ingelogd als: $(whoami) op $(hostname)"
             echo "Thuismap: $HOME"
             echo "PHP op de opdrachtregel: $(php -v 2>/dev/null | head -1)"
