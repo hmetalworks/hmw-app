@@ -1,0 +1,60 @@
+name: Verbindingstest server
+
+# Eenmalige test: zoekt de SSH-poort en logt één keer in. Verandert niets op de server.
+on:
+  push:
+    branches:
+      - verbindingstest
+
+permissions:
+  contents: read
+
+jobs:
+  verbinding:
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ams113.yourwebhoster.com
+      SSH_USER: haanmeta
+    steps:
+      - name: Zoek open SSH-poort
+        id: poort
+        run: |
+          for p in 22 2222 2200 2020 7822 21098 1022 2022 22022; do
+            if timeout 6 bash -c "exec 3<>/dev/tcp/$SSH_HOST/$p && head -c 40 <&3" 2>/dev/null | grep -q '^SSH-'; then
+              echo "SSH gevonden op poort $p"
+              echo "poort=$p" >> "$GITHUB_OUTPUT"
+              exit 0
+            else
+              echo "Poort $p: geen SSH"
+            fi
+          done
+          echo "Geen SSH-poort gevonden"; exit 1
+
+      - name: Sleutel laden
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '#!/bin/sh\nprintf "%%s\\n" "$SSH_PASSPHRASE"\n' > ~/.ssh/askpass && chmod 700 ~/.ssh/askpass
+          eval "$(ssh-agent -s)"
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+          DISPLAY=:0 SSH_ASKPASS=$HOME/.ssh/askpass SSH_ASKPASS_REQUIRE=force ssh-add ~/.ssh/deploy_key < /dev/null
+          rm -f ~/.ssh/deploy_key ~/.ssh/askpass
+
+      - name: Inloggen en gegevens uitlezen
+        run: |
+          ssh -p ${{ steps.poort.outputs.poort }} -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$SSH_USER@$SSH_HOST" '
+            echo "Ingelogd als: $(whoami) op $(hostname)"
+            echo "Thuismap: $HOME"
+            echo "PHP op de opdrachtregel: $(php -v 2>/dev/null | head -1)"
+            ls -d /opt/cpanel/ea-php8*/root/usr/bin/php /opt/alt/php8*/usr/bin/php 2>/dev/null || true
+            echo "composer: $(command -v composer || echo niet aanwezig)"
+            echo "git: $(git --version 2>/dev/null || echo niet aanwezig)"
+            echo "rsync: $(command -v rsync || echo niet aanwezig)"
+            echo "mysqldump: $(command -v mysqldump || echo niet aanwezig)"
+            echo "Map hmw-test bestaat: $(test -d ~/hmw-test && echo ja || echo nee)"
+          '
+          echo "Serversleutel (vingerafdruk), ter controle:"
+          ssh-keygen -lf ~/.ssh/known_hosts
