@@ -1,9 +1,7 @@
 name: Tests
 
+# Bij elke pull request. Na samenvoegen draait "Uitrollen naar test" de tests opnieuw.
 on:
-  push:
-    branches:
-      - main
   pull_request:
 
 permissions:

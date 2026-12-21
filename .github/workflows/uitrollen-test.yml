@@ -1,0 +1,175 @@
+name: Uitrollen naar test
+
+# Na elke samengevoegde pull request (push naar main): eerst testen, dan de app
+# klaarmaken op GitHub en naar de testomgeving zetten (test.h-metalworks.nl).
+# Er wordt niets op de server gebouwd; Composer draait hier op GitHub.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uitrollen-test
+  cancel-in-progress: false
+
+env:
+  SSH_HOST: ams113.yourwebhoster.com
+  SSH_PORT: '2222'
+  SSH_USER: haanmeta
+  # Vingerafdruk van de serversleutel, gecontroleerd op 19-12-2026
+  SSH_HOST_FINGERPRINT: 'SHA256:DxkPaBpiL2+cOHIbSc43M88CrMnU5W/Tp30uivuFZYY'
+  APP_DIR: hmw-test
+  APP_URL: https://test.h-metalworks.nl
+  DB_NAME: haanmeta_hmwtest
+  DB_USER: haanmeta_hmwtest
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
+          coverage: none
+
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: cp .env.example .env
+      - run: php artisan key:generate
+      - run: php artisan test
+
+  uitrollen:
+    name: Uitrollen naar test.h-metalworks.nl
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql
+          coverage: none
+
+      - name: App klaarmaken (zonder ontwikkelpakketten)
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: SSH-sleutel laden en server controleren
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+            | sed -e '/./,$!d' | tac | sed -e '/./,$!d' | tac > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PASS="$(printf '%s' "$SSH_PASSPHRASE" | tr -d '\r\n')"
+          # Wachtwoord eraf, alleen op deze tijdelijke GitHub-machine
+          ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/deploy_key -q
+
+          # Alleen verbinden als de server de sleutel heeft die we kennen
+          ssh-keyscan -p "$SSH_PORT" -t ed25519 "$SSH_HOST" 2>/dev/null > ~/.ssh/known_hosts
+          GEVONDEN="$(ssh-keygen -lf ~/.ssh/known_hosts | awk '{print $2}')"
+          if [ "$GEVONDEN" != "$SSH_HOST_FINGERPRINT" ]; then
+            echo "Serversleutel klopt niet ($GEVONDEN). Uitrollen gestopt."; exit 1
+          fi
+          echo "Serversleutel klopt."
+
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Onderhoudsmodus aan (als de app er al staat)
+        run: ssh server "cd ~/$APP_DIR 2>/dev/null && test -f artisan && php artisan down --retry=15 || true"
+
+      - name: Bestanden naar de server
+        run: |
+          ssh server "mkdir -p ~/$APP_DIR"
+          rsync -az --delete \
+            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' \
+            --exclude='tests/' --exclude='docs/' --exclude='phpunit.xml' \
+            --exclude='.env' --exclude='/storage/' --exclude='/bootstrap/cache/' \
+            ./ server:~/$APP_DIR/
+
+      - name: Instellingenbestand (.env) aanmaken als het er nog niet is
+        env:
+          DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+        run: |
+          if ssh server "test -f ~/$APP_DIR/.env"; then
+            echo ".env bestaat al op de server; niet aangeraakt."
+            exit 0
+          fi
+          if [ -z "$DB_PASSWORD" ]; then
+            echo "Geheim TEST_DB_PASSWORD ontbreekt in GitHub."; exit 1
+          fi
+          case "$DB_PASSWORD" in *"'"*)
+            echo "Het databasewachtwoord bevat een ' (apostrof). Kies een wachtwoord zonder apostrof."; exit 1;;
+          esac
+          umask 077
+          {
+            echo 'APP_NAME="HMW app (test)"'
+            echo 'APP_ENV=staging'
+            echo 'APP_KEY='
+            echo 'APP_DEBUG=false'
+            echo "APP_URL=$APP_URL"
+            echo 'APP_TIMEZONE=Europe/Amsterdam'
+            echo 'APP_LOCALE=nl'
+            echo 'APP_FALLBACK_LOCALE=nl'
+            echo 'APP_FAKER_LOCALE=nl_NL'
+            echo 'LOG_CHANNEL=daily'
+            echo 'LOG_LEVEL=warning'
+            echo 'DB_CONNECTION=mysql'
+            echo 'DB_HOST=localhost'
+            echo 'DB_PORT=3306'
+            echo "DB_DATABASE=$DB_NAME"
+            echo "DB_USERNAME=$DB_USER"
+            printf "DB_PASSWORD='%s'\n" "$DB_PASSWORD"
+            echo 'SESSION_DRIVER=database'
+            echo 'SESSION_SECURE_COOKIE=true'
+            echo 'CACHE_STORE=database'
+            echo 'QUEUE_CONNECTION=database'
+            echo 'MAIL_MAILER=log'
+          } > env.test
+          rsync -a --chmod=F600 env.test server:~/$APP_DIR/.env
+          rm -f env.test
+          ssh server "cd ~/$APP_DIR && php artisan key:generate --force"
+          echo ".env aangemaakt met nieuwe app-sleutel."
+
+      - name: Mappen, database en caches bijwerken
+        run: |
+          ssh server "cd ~/$APP_DIR \
+            && mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+            && chmod 600 .env \
+            && php artisan migrate --force \
+            && php artisan optimize:clear \
+            && php artisan optimize"
+
+      - name: Onderhoudsmodus uit
+        if: always()
+        run: ssh server "cd ~/$APP_DIR 2>/dev/null && test -f artisan && php artisan up || true"
+
+      - name: Controle - startpagina bereikbaar
+        run: |
+          sleep 3
+          CODE=$(curl -s -o pagina.html -w '%{http_code}' "$APP_URL/")
+          echo "HTTP-status: $CODE"
+          grep -q 'De app draait' pagina.html && echo "Startpagina OK" || { echo "Startpagina niet gevonden"; exit 1; }

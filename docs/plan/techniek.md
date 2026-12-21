@@ -23,13 +23,20 @@ elke hoster draait.
 
 | Omgeving | Adres | Database |
 |---|---|---|
-| Productie | app.h-metalworks.nl | eigen database |
-| Test | test.h-metalworks.nl | eigen database (nooit productiegegevens zonder akkoord) |
+| Productie | app.h-metalworks.nl → `~/hmw-app/public` | eigen database (nog aan te maken) |
+| Test | test.h-metalworks.nl → `~/hmw-test/public` | `haanmeta_hmwtest` (nooit productiegegevens zonder akkoord) |
+
+Subdomeinen aangemaakt in het Superspace-paneel (Domeinen); DNS bij Strato (A 109.71.54.24 en AAAA naar dezelfde server).
 
 De app staat los van WordPress (eigen subdomein, eigen map, eigen database). Een lek in WordPress mag niet
 bij offertes en facturen kunnen.
 
 ## Uitrollen
+- Workflow `.github/workflows/uitrollen-test.yml`: bij elke samengevoegde pull request (push naar `main`)
+  eerst de tests, daarna uitrollen naar `~/hmw-test` (test.h-metalworks.nl). Productie (app.) volgt later apart.
+- Server: SSH-poort 2222, gebruiker haanmeta; de vingerafdruk van de serversleutel wordt bij elke uitrol gecontroleerd.
+- `.env` op de server wordt één keer aangemaakt (met geheim `TEST_DB_PASSWORD`) en daarna niet meer aangeraakt.
+- GitHub-geheimen: `SSH_PRIVATE_KEY`, `SSH_PASSPHRASE`, `TEST_DB_PASSWORD`.
 - GitHub bouwt de app (`composer install --no-dev`, tests draaien) en zet hem via SSH kant-en-klaar op de server.
   Bouwen gebeurt niet op de server (geheugenlimiet 768 MB).
 - Geheimen (wachtwoorden, API-sleutels) alleen in `.env` op de server en in GitHub-secrets, nooit in de repository.
