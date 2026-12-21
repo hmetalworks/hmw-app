@@ -41,6 +41,18 @@ bij offertes en facturen kunnen.
   Bouwen gebeurt niet op de server (geheugenlimiet 768 MB).
 - Geheimen (wachtwoorden, API-sleutels) alleen in `.env` op de server en in GitHub-secrets, nooit in de repository.
 
+## Gripp-sync (stap 1.5)
+- Commando `php artisan hmw:gripp-sync` haalt grootboek, producten, pakketten, relaties en contactpersonen uit Gripp.
+  Alleen lezen (alleen `.get`-verzoeken), één kant op: Gripp is leidend tot de overstap.
+- Weigert tijdens werktijd (ma–do 07:30–16:00, vr 07:30–13:30). Pauze van 1 seconde tussen verzoeken.
+- Eerste keer alles; daarna alleen wat sinds de vorige keer aangemaakt of gewijzigd is (`--alles` haalt alles opnieuw).
+  Grootboek en pakketten (klein) worden elke keer helemaal gelezen.
+- Producten: wat in een actief pakket zit of sinds 1-1-2026 op een offerte/opdracht staat.
+- Verwijderen in Gripp wordt niet overgenomen (zet in Gripp liever op inactief/gearchiveerd).
+- Sleutel: GitHub-geheim `GRIPP_API_TOKEN` (alleen leesrechten), komt bij het uitrollen in `.env`.
+- Elke nacht via cPanel › Cron Jobs, bijvoorbeeld 22:15:
+  `cd ~/hmw-test && php artisan hmw:gripp-sync >> storage/logs/gripp-sync.log 2>&1`
+
 ## Back-up
 - JetBackup van de hoster: elke nacht, bestanden en databases (staat al aan).
 - Die back-ups staan op dezelfde server. Daarom ook een **eigen nachtelijke databaseback-up naar SharePoint**

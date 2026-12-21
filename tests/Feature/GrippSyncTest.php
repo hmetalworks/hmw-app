@@ -1,0 +1,269 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\FactuurVia;
+use App\Enums\GrootboekSoort;
+use App\Enums\RelatieSoort;
+use App\Models\Contactpersoon;
+use App\Models\Grootboekrekening;
+use App\Models\Pakket;
+use App\Models\Pakketregel;
+use App\Models\Product;
+use App\Models\Relatie;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * Gripp wordt nagebootst met verzonnen gegevens; er gaat geen echt verzoek naar Gripp.
+ */
+class GrippSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @var array<string, list<array<string, mixed>>> */
+    private array $gripp = [];
+
+    /** Wat de nagebootste Gripp antwoordt; tests kunnen dit vervangen. */
+    private \Closure $antwoord;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['gripp.token' => 'test-sleutel', 'gripp.pauze_ms' => 0, 'gripp.url' => 'https://gripp.test/api']);
+        Carbon::setTestNow(Carbon::parse('2026-12-21 21:00', 'Europe/Amsterdam')); // maandagavond
+        $this->gripp = $this->voorbeeld();
+
+        $this->antwoord = function (Request $request) {
+            $aanroep = $request->data()[0];
+            [$onderdeel] = explode('.', $aanroep['method']);
+            $rijen = $this->gripp[$onderdeel] ?? [];
+
+            foreach ($aanroep['params'][0] as $filter) {
+                if ($filter['operator'] === 'in') {
+                    $rijen = array_values(array_filter($rijen, fn ($r) => in_array($r['id'], $filter['value'])));
+                }
+            }
+
+            return Http::response([['id' => $aanroep['id'], 'result' => [
+                'rows' => $rijen, 'count' => count($rijen), 'start' => 0,
+                'next_start' => count($rijen), 'more_items_in_collection' => false,
+            ], 'error' => null]]);
+        };
+        Http::fake(fn (Request $request) => ($this->antwoord)($request));
+    }
+
+    private function voorbeeld(): array
+    {
+        $eenheid = fn ($id, $naam) => ['id' => $id, 'searchname' => $naam];
+        $btw21 = ['id' => 27, 'searchname' => 'BTW 21%'];
+
+        return [
+            'ledger' => [
+                ['id' => 20464, 'number' => '80000', 'name' => 'Omzet', 'active' => true,
+                    'type' => ['id' => 1], 'debitcredit' => ['id' => 2], 'categorie' => ['searchname' => 'Omzet']],
+                ['id' => 20386, 'number' => '02100', 'name' => 'Bedrijfsgebouwen', 'active' => false,
+                    'type' => ['id' => 2], 'debitcredit' => ['id' => 1], 'categorie' => null],
+            ],
+            'packet' => [
+                ['id' => 19, 'number' => 19, 'name' => 'A-Opdracht / offerte calculeren', 'hidedetails' => true,
+                    'archived' => false, 'unit' => $eenheid(3, 'stuks'), 'internalnote' => 'Pakket t.b.v. calculatie',
+                    'packetlines' => [
+                        ['id' => 124, '_ordering' => 2, 'product' => ['id' => 946], 'amount' => 0, 'sellingprice' => '1.90',
+                            'buyingprice' => '1.00', 'discount' => 0, 'description' => '', 'unit' => $eenheid(215, 'Minuten')],
+                        ['id' => 123, '_ordering' => 1, 'product' => ['id' => 57], 'amount' => 0, 'sellingprice' => '85.00',
+                            'buyingprice' => '0.00', 'discount' => 0, 'description' => 'Arbeid werkplaats medewerker', 'unit' => $eenheid(1, 'uur')],
+                    ]],
+                ['id' => 9, 'number' => 9, 'name' => 'Oud pakket', 'archived' => true, 'unit' => $eenheid(3, 'stuks'),
+                    'packetlines' => [['id' => 900, '_ordering' => 1, 'product' => ['id' => 500], 'amount' => 1,
+                        'sellingprice' => '10.00', 'buyingprice' => '0.00', 'discount' => 0]]],
+            ],
+            'offerprojectline' => [
+                ['id' => 1, 'product' => ['id' => 2, 'discr' => 'dummyproduct']],
+                ['id' => 2, 'product' => ['id' => 57, 'discr' => 'verkoopproduct']],
+                ['id' => 3, 'product' => ['id' => 700, 'discr' => 'verkoopproduct']],
+            ],
+            'product' => [
+                $this->product(57, 20015, 'Arbeid', '85.00', '0.00', $eenheid(1, 'uur')),
+                $this->product(946, 20946, 'Waterjet snijden', '1.90', '1.00', $eenheid(215, 'Minuten')),
+                $this->product(700, 20700, 'Lasbocht', '12.5', '7.35', $eenheid(3, 'stuks')),
+                $this->product(500, 20500, 'Oud product', '10.00', '0.00', $eenheid(3, 'stuks')),
+            ],
+            'company' => [
+                $this->bedrijf(['id' => 1, 'customernumber' => 1000001, 'companyname' => 'Voorbeeld Staal B.V.',
+                    'companyroles' => [['id' => '2']], 'visitingaddress_country' => 'Nederland',
+                    'postaddress' => ['id' => 2], 'postaddress_street' => 'Postbus', 'postaddress_streetnumber' => '12',
+                    'postaddress_zipcode' => '1000 AA', 'postaddress_city' => 'Amsterdam', 'postaddress_country' => 'NL',
+                    'invoicesendby' => ['id' => 1]]),
+                $this->bedrijf(['id' => 2, 'customernumber' => 1000001, 'companyname' => 'Dubbel Nummer B.V.',
+                    'companyroles' => [['id' => '3']], 'visitingaddress_country' => 'Belgie']),
+                $this->bedrijf(['id' => 3, 'customernumber' => 1000003, 'companyname' => 'J. Jansen',
+                    'relationtype' => ['id' => 2], 'salutation' => ['id' => 1], 'firstname' => 'Jan', 'lastname' => 'Jansen',
+                    'visitingaddress_country' => '', 'postaddress' => ['id' => 2],
+                    'postaddress_street' => 'Teststraat ', 'postaddress_zipcode' => '1234ab']),
+            ],
+            'contact' => [
+                ['id' => 11, 'company' => ['id' => 1], 'salutation' => ['id' => 2], 'firstname' => 'Els',
+                    'infix' => 'de', 'lastname' => 'Vries', 'email' => 'els@voorbeeld.test', 'active' => true, 'showoncompanycard' => true],
+                ['id' => 12, 'company' => ['id' => 999], 'firstname' => 'Zonder', 'lastname' => 'Relatie', 'active' => true],
+            ],
+        ];
+    }
+
+    private function product(int $id, int $nummer, string $naam, string $verkoop, string $inkoop, array $eenheid): array
+    {
+        return ['id' => $id, 'number' => $nummer, 'name' => $naam, 'sellingprice' => $verkoop, 'buyingprice' => $inkoop,
+            'unit' => $eenheid, 'vat' => ['id' => 27, 'searchname' => 'BTW 21%'], 'ledger' => ['id' => 20464],
+            'archived' => false, 'discr' => 'verkoopproduct', 'description' => '', 'internalnote' => ''];
+    }
+
+    private function bedrijf(array $velden): array
+    {
+        return array_merge([
+            'relationtype' => ['id' => 1], 'companyroles' => [], 'active' => true, 'salutation' => null,
+            'visitingaddress_street' => 'Teststraat', 'visitingaddress_streetnumber' => '1',
+            'visitingaddress_zipcode' => '1234 AB', 'visitingaddress_city' => 'Teststad',
+            'postaddress' => ['id' => 1], 'invoicesendto' => ['id' => 1], 'invoicesendby' => ['id' => 2],
+            'notes' => '', 'termofpayment' => null, 'termofpayment_purchaseinvoice' => 30,
+        ], $velden);
+    }
+
+    public function test_weigert_tijdens_werktijd_zonder_gripp_te_benaderen(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-22 10:00', 'Europe/Amsterdam')); // dinsdagochtend
+
+        $this->artisan('hmw:gripp-sync')->expectsOutputToContain('werktijd')->assertFailed();
+        Http::assertNothingSent();
+    }
+
+    public function test_zonder_sleutel_een_nette_melding(): void
+    {
+        config(['gripp.token' => null]);
+
+        $this->artisan('hmw:gripp-sync')->expectsOutputToContain('GRIPP_API_TOKEN')->assertFailed();
+        Http::assertNothingSent();
+    }
+
+    public function test_eerste_sync_haalt_alles_goed_binnen(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        // Grootboek
+        $this->assertSame(2, Grootboekrekening::count());
+        $this->assertSame(GrootboekSoort::Balans, Grootboekrekening::firstWhere('nummer', '02100')->soort);
+        $this->assertFalse(Grootboekrekening::firstWhere('nummer', '02100')->actief);
+
+        // Producten: uit actief pakket + gebruikt sinds 2026; niet uit gearchiveerd pakket, geen dummy.
+        $this->assertEqualsCanonicalizing([20015, 20946, 20700], Product::pluck('nummer')->all());
+        $lasbocht = Product::firstWhere('nummer', 20700);
+        $this->assertSame(1250, $lasbocht->verkoopprijs_cent);
+        $this->assertSame(735, $lasbocht->inkoopprijs_cent);
+        $this->assertSame('80000', $lasbocht->grootboekrekening->nummer);
+        $this->assertSame(21, $lasbocht->btwTarief->percentage);
+        $this->assertSame('minuten', Product::firstWhere('nummer', 20946)->eenheid->naam);
+
+        // Pakketten: alleen actief, regels in Gripp-volgorde.
+        $this->assertSame([19], Pakket::pluck('nummer')->all());
+        $regels = Pakket::firstWhere('nummer', 19)->regels;
+        $this->assertSame(['Arbeid', 'Waterjet snijden'], $regels->map(fn ($r) => $r->product->naam)->all());
+        $this->assertSame([8500, 190], $regels->pluck('verkoopprijs_cent')->all());
+        $this->assertSame(100, $regels[1]->inkoopprijs_cent);
+        $this->assertSame('Arbeid werkplaats medewerker', $regels[0]->omschrijving);
+        $this->assertTrue(Pakket::firstWhere('nummer', 19)->details_verbergen);
+
+        // Relaties
+        $staal = Relatie::firstWhere('gripp_id', 1);
+        $this->assertSame(1000001, $staal->klantnummer);
+        $this->assertTrue($staal->is_klant);
+        $this->assertSame('NL', $staal->land);
+        $this->assertTrue($staal->factuuradres_apart);
+        $this->assertSame('Postbus', $staal->factuurAdres()['straat']);
+        $this->assertSame(FactuurVia::Post, $staal->factuur_via);
+
+        $dubbel = Relatie::firstWhere('gripp_id', 2);
+        $this->assertNull($dubbel->klantnummer);
+        $this->assertStringContainsString('klantnummer 1000001', $dubbel->notitie);
+        $this->assertTrue($dubbel->is_leverancier);
+        $this->assertSame('BE', $dubbel->land);
+        $this->assertSame(30, $dubbel->betaaltermijn_inkoop_dagen);
+
+        $particulier = Relatie::firstWhere('gripp_id', 3);
+        $this->assertSame(RelatieSoort::Particulier, $particulier->soort);
+        $this->assertSame('Jan', $particulier->voornaam);
+        $this->assertSame('NL', $particulier->land);
+        $this->assertFalse($particulier->factuuradres_apart, 'zelfde adres, alleen anders geschreven');
+
+        // Contactpersonen: zonder bekende relatie overgeslagen.
+        $this->assertSame(1, Contactpersoon::count());
+        $this->assertSame('Els de Vries', Contactpersoon::first()->volledigeNaam());
+        $this->assertSame('Voorbeeld Staal B.V.', Contactpersoon::first()->relatie->naam);
+
+        // Status per onderdeel bewaard.
+        $this->assertSame(1, DB::table('gripp_sync_status')->where('onderdeel', 'contactpersonen')->value('overgeslagen'));
+        $this->assertSame(3, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('nieuw'));
+        $this->assertStringContainsString('1000001', DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('melding'));
+    }
+
+    public function test_alleen_lezen_met_sleutel(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', 'Bearer test-sleutel'));
+        Http::assertNotSent(fn (Request $r) => ! str_ends_with($r->data()[0]['method'], '.get'));
+    }
+
+    public function test_tweede_keer_alleen_wijzigingen_en_geen_dubbele_regels(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $this->gripp['company'][0]['companyname'] = 'Voorbeeld Staal en RVS B.V.';
+        Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $this->assertSame('Voorbeeld Staal en RVS B.V.', Relatie::firstWhere('gripp_id', 1)->naam);
+        $this->assertSame(3, Relatie::count());
+        $this->assertSame(2, Pakketregel::count());
+        $this->assertSame(1, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('bijgewerkt'));
+        $this->assertSame(0, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('nieuw'));
+
+        // De tweede keer wordt gefilterd op "aangemaakt of gewijzigd sinds".
+        Http::assertSent(function (Request $r) {
+            $aanroep = $r->data()[0];
+
+            return $aanroep['method'] === 'company.get'
+                && ($aanroep['params'][0][0]['field'] ?? null) === 'company.updatedon'
+                && $aanroep['params'][0][0]['operator'] === 'greaterequals'
+                && $aanroep['params'][0][0]['value'] === '2026-12-21 20:50:00';
+        });
+    }
+
+    public function test_bladert_door_meerdere_paginas(): void
+    {
+        $this->antwoord = function (Request $request) {
+            $aanroep = $request->data()[0];
+            $start = $aanroep['params'][1]['paging']['firstresult'];
+            $rijen = $aanroep['method'] === 'ledger.get'
+                ? [['id' => 100 + $start, 'number' => (string) (40000 + $start), 'name' => 'Rekening '.$start,
+                    'type' => ['id' => 1], 'debitcredit' => ['id' => 1], 'active' => true]]
+                : [];
+
+            return Http::response([['id' => 1, 'result' => ['rows' => $rijen, 'next_start' => $start + 1,
+                'more_items_in_collection' => $aanroep['method'] === 'ledger.get' && $start < 2], 'error' => null]]);
+        };
+
+        $this->artisan('hmw:gripp-sync', ['--onderdeel' => ['grootboek']])->assertSuccessful();
+
+        $this->assertSame(3, Grootboekrekening::count());
+    }
+
+    public function test_gripp_fout_wordt_netjes_gemeld(): void
+    {
+        $this->antwoord = fn () => Http::response([['id' => 1, 'result' => null, 'error' => 'Token ongeldig']]);
+
+        $this->artisan('hmw:gripp-sync')->expectsOutputToContain('Token ongeldig')->assertFailed();
+    }
+}

@@ -114,7 +114,14 @@ jobs:
         # Elke uitrol opnieuw opgebouwd uit GitHub-geheimen; alleen de app-sleutel blijft behouden.
         env:
           DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+          GRIPP_API_TOKEN: ${{ secrets.GRIPP_API_TOKEN }}
         run: |
+          if [ -z "$GRIPP_API_TOKEN" ]; then
+            echo "Let op: geheim GRIPP_API_TOKEN ontbreekt; de Gripp-sync werkt pas als die er is."
+          fi
+          case "$GRIPP_API_TOKEN" in *"'"*|*[[:space:]]*)
+            echo "De Gripp-sleutel bevat een apostrof of spatie; controleer het geheim."; exit 1;;
+          esac
           if [ -z "$DB_PASSWORD" ]; then
             echo "Geheim TEST_DB_PASSWORD ontbreekt in GitHub."; exit 1
           fi
@@ -155,6 +162,7 @@ jobs:
             echo 'CACHE_STORE=database'
             echo 'QUEUE_CONNECTION=database'
             echo 'MAIL_MAILER=log'
+            printf "GRIPP_API_TOKEN='%s'\n" "$GRIPP_API_TOKEN"
           } > env.test
           rsync -a --chmod=F600 env.test server:~/$APP_DIR/.env
           rm -f env.test

@@ -1,0 +1,502 @@
+<?php
+
+namespace App\Gripp;
+
+use App\Enums\Aanhef;
+use App\Enums\DebetCredit;
+use App\Enums\FactuurVia;
+use App\Enums\GrootboekSoort;
+use App\Enums\RelatieSoort;
+use App\Models\BtwTarief;
+use App\Models\Contactpersoon;
+use App\Models\Eenheid;
+use App\Models\Grootboekrekening;
+use App\Models\Pakket;
+use App\Models\Pakketregel;
+use App\Models\Product;
+use App\Models\Relatie;
+use App\Support\Bedrag;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Haalt basisgegevens uit Gripp naar de app (alleen lezen, één kant op).
+ * Gripp is leidend tot de overstap: wijzigingen in Gripp overschrijven de app.
+ */
+class GrippSync
+{
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen'];
+
+    /** Marge bij "sinds de vorige keer", tegen klokverschil. */
+    private const MARGE_MINUTEN = 10;
+
+    /** @var array<string, array{nieuw: int, bijgewerkt: int, overgeslagen: int, meldingen: list<string>}> */
+    private array $tellers = [];
+
+    /** @var list<array<string, mixed>>|null pakketten uit Gripp, één keer opgehaald per run */
+    private ?array $grippPakketten = null;
+
+    public function __construct(private readonly GrippClient $gripp) {}
+
+    /**
+     * @param  list<string>  $onderdelen
+     * @return array<string, array{nieuw: int, bijgewerkt: int, overgeslagen: int, meldingen: list<string>}>
+     */
+    public function draai(array $onderdelen = self::ONDERDELEN, bool $alles = false): array
+    {
+        // Vaste volgorde: producten hebben grootboek nodig, pakketten producten, contactpersonen relaties.
+        foreach (self::ONDERDELEN as $onderdeel) {
+            if (! in_array($onderdeel, $onderdelen, true)) {
+                continue;
+            }
+            $this->tellers[$onderdeel] = ['nieuw' => 0, 'bijgewerkt' => 0, 'overgeslagen' => 0, 'meldingen' => []];
+            $start = now();
+            $vanaf = $alles ? null : $this->vanaf($onderdeel);
+
+            match ($onderdeel) {
+                'grootboek' => $this->grootboek(),
+                'producten' => $this->producten($vanaf),
+                'pakketten' => $this->pakketten(),
+                'relaties' => $this->relaties($vanaf),
+                'contactpersonen' => $this->contactpersonen($vanaf),
+            };
+
+            $this->bewaarStatus($onderdeel, $start);
+        }
+
+        return $this->tellers;
+    }
+
+    // ---------------------------------------------------------------- onderdelen
+
+    private function grootboek(): void
+    {
+        foreach ($this->gripp->alles('ledger') as $r) {
+            $this->bewaar(Grootboekrekening::class, 'grootboek', $r['id'], [
+                'nummer' => (string) $r['number'],
+                'naam' => $this->tekst($r['name']) ?? (string) $r['number'],
+                'soort' => ($r['type']['id'] ?? 1) == 2 ? GrootboekSoort::Balans : GrootboekSoort::Resultaat,
+                'debet_credit' => ($r['debitcredit']['id'] ?? 1) == 2 ? DebetCredit::Credit : DebetCredit::Debet,
+                'categorie' => $this->tekst($r['categorie']['searchname'] ?? null),
+                'actief' => (bool) ($r['active'] ?? true),
+            ]);
+        }
+    }
+
+    /**
+     * Producten: alles wat in een actief pakket zit of sinds 2026 op een offerte/opdracht staat,
+     * plus producten die al in de app staan en in Gripp gewijzigd zijn.
+     */
+    private function producten(?CarbonInterface $vanaf): void
+    {
+        $ids = [];
+
+        foreach ($this->grippPakketten() as $pakket) {
+            if (empty($pakket['archived'])) {
+                foreach ($pakket['packetlines'] ?? [] as $regel) {
+                    if (isset($regel['product']['id'])) {
+                        $ids[$regel['product']['id']] = true;
+                    }
+                }
+            }
+        }
+
+        $gebruiktSinds = $vanaf ?? now()->parse(config('gripp.producten_gebruikt_sinds'));
+        foreach ($this->gripp->alles('offerprojectline', [$this->filter('offerprojectline.createdon', 'greaterequals', $gebruiktSinds)]) as $regel) {
+            if (isset($regel['product']['id']) && ($regel['product']['discr'] ?? '') !== 'dummyproduct') {
+                $ids[$regel['product']['id']] = true;
+            }
+        }
+
+        if ($vanaf) {
+            $bekend = Product::whereNotNull('gripp_id')->pluck('gripp_id')->flip();
+            foreach ($this->gewijzigdSinds('product', $vanaf) as $r) {
+                if (isset($bekend[$r['id']])) {
+                    $ids[$r['id']] = true;
+                }
+            }
+        }
+
+        foreach (array_chunk(array_keys($ids), 200) as $groep) {
+            foreach ($this->gripp->alles('product', [$this->filter('product.id', 'in', $groep)]) as $r) {
+                $this->product($r);
+            }
+        }
+    }
+
+    private function product(array $r): void
+    {
+        if (($r['discr'] ?? '') === 'dummyproduct') {
+            return;
+        }
+
+        $this->bewaar(Product::class, 'producten', $r['id'], [
+            'nummer' => (int) $r['number'],
+            'naam' => $this->tekst($r['name']) ?? 'Product '.$r['number'],
+            'omschrijving' => $this->tekst($r['description'] ?? null),
+            'eenheid_id' => $this->eenheid($r['unit'] ?? null)->id,
+            'verkoopprijs_cent' => $this->centen($r['sellingprice'] ?? 0),
+            'inkoopprijs_cent' => $this->centen($r['buyingprice'] ?? 0),
+            'btw_tarief_id' => $this->btw($r['vat'] ?? null)->id,
+            'grootboekrekening_id' => isset($r['ledger']['id'])
+                ? Grootboekrekening::where('gripp_id', $r['ledger']['id'])->value('id')
+                : null,
+            'interne_notitie' => $this->tekst($r['internalnote'] ?? null),
+            'gearchiveerd' => (bool) ($r['archived'] ?? false),
+        ]);
+    }
+
+    /** Pakketten (klein aantal): elke keer allemaal, regels worden vervangen. */
+    private function pakketten(): void
+    {
+        foreach ($this->grippPakketten() as $r) {
+            $bestaat = Pakket::where('gripp_id', $r['id'])->exists();
+            if (! empty($r['archived']) && ! $bestaat) {
+                continue; // gearchiveerde pakketten niet nieuw overnemen
+            }
+
+            DB::transaction(function () use ($r) {
+                $pakket = $this->bewaar(Pakket::class, 'pakketten', $r['id'], [
+                    'nummer' => (int) $r['number'],
+                    'naam' => $this->tekst($r['name']) ?? 'Pakket '.$r['number'],
+                    'omschrijving' => $this->tekst($r['description'] ?? null),
+                    'interne_notitie' => $this->tekst($r['internalnote'] ?? null),
+                    'eenheid_id' => isset($r['unit']['id']) ? $this->eenheid($r['unit'])->id : null,
+                    'details_verbergen' => (bool) ($r['hidedetails'] ?? false),
+                    'gearchiveerd' => (bool) ($r['archived'] ?? false),
+                ]);
+
+                Pakketregel::where('pakket_id', $pakket->id)->delete();
+                $regels = $r['packetlines'] ?? [];
+                usort($regels, fn ($a, $b) => ($a['_ordering'] ?? 0) <=> ($b['_ordering'] ?? 0));
+
+                foreach ($regels as $i => $regel) {
+                    $product = Product::where('gripp_id', $regel['product']['id'] ?? 0)->first();
+                    if (! $product) {
+                        $this->melding('pakketten', "Pakket {$r['number']}: regel zonder bekend product overgeslagen ({$this->tekst($regel['product']['searchname'] ?? null)}).");
+
+                        continue;
+                    }
+                    $pakket->regels()->create([
+                        'volgorde' => $i + 1,
+                        'product_id' => $product->id,
+                        'omschrijving' => $this->tekst($regel['description'] ?? null),
+                        'aantal' => number_format((float) ($regel['amount'] ?? 0), 2, '.', ''),
+                        'eenheid_id' => isset($regel['unit']['id']) ? $this->eenheid($regel['unit'])->id : $product->eenheid_id,
+                        'verkoopprijs_cent' => $this->centen($regel['sellingprice'] ?? 0),
+                        'inkoopprijs_cent' => $this->centen($regel['buyingprice'] ?? 0),
+                        'korting_procent' => number_format((float) ($regel['discount'] ?? 0), 2, '.', ''),
+                        'gripp_id' => $regel['id'] ?? null,
+                    ]);
+                }
+            });
+        }
+    }
+
+    private function relaties(?CarbonInterface $vanaf): void
+    {
+        foreach ($this->gewijzigdSinds('company', $vanaf) as $r) {
+            $this->relatie($r);
+        }
+    }
+
+    private function relatie(array $r): void
+    {
+        $notities = array_filter([$this->tekst($r['notes'] ?? null)]);
+
+        $land = $this->land($r['visitingaddress_country'] ?? null, $notities);
+        $velden = [
+            'soort' => ($r['relationtype']['id'] ?? 1) == 2 ? RelatieSoort::Particulier : RelatieSoort::Bedrijf,
+            'naam' => $this->tekst($r['companyname'] ?? null) ?? 'Relatie '.$r['id'],
+            'statutaire_naam' => $this->tekst($r['legalname'] ?? null),
+            'aanhef' => $this->aanhef($r['salutation'] ?? null),
+            'voornaam' => $this->tekst($r['firstname'] ?? null),
+            'tussenvoegsel' => $this->tekst($r['infix'] ?? null),
+            'achternaam' => $this->tekst($r['lastname'] ?? null),
+            'straat' => $this->tekst($r['visitingaddress_street'] ?? null),
+            'huisnummer' => $this->tekst($r['visitingaddress_streetnumber'] ?? null),
+            'postcode' => $this->tekst($r['visitingaddress_zipcode'] ?? null),
+            'plaats' => $this->tekst($r['visitingaddress_city'] ?? null),
+            'land' => $land,
+            'factuur_via' => ($r['invoicesendby']['id'] ?? 2) == 1 ? FactuurVia::Post : FactuurVia::Email,
+            'factuur_email' => $this->tekst($r['invoiceemail'] ?? null),
+            'kvk_nummer' => $this->tekst($r['cocnumber'] ?? null),
+            'btw_nummer' => $this->tekst($r['vatnumber'] ?? null),
+            'iban' => $this->tekst($r['bankaccount'] ?? null),
+            'iban_tenaamstelling' => $this->tekst($r['bankascription'] ?? null),
+            'bic' => $this->tekst($r['bic'] ?? null),
+            'telefoon' => $this->tekst($r['phone'] ?? null),
+            'mobiel' => $this->tekst($r['mobile'] ?? null),
+            'email' => $this->tekst($r['email'] ?? null),
+            'website' => $this->tekst($r['website'] ?? null),
+            'betaaltermijn_dagen' => $r['termofpayment'] ?? null,
+            'betaaltermijn_inkoop_dagen' => $r['termofpayment_purchaseinvoice'] ?? null,
+            'actief' => (bool) ($r['active'] ?? true),
+        ];
+
+        foreach ($r['companyroles'] ?? [] as $rol) {
+            match ((int) ($rol['id'] ?? 0)) {
+                2 => $velden['is_klant'] = true,
+                3 => $velden['is_leverancier'] = true,
+                1, 4 => $velden['is_prospect'] = true,
+                default => null,
+            };
+        }
+        $velden += ['is_klant' => false, 'is_leverancier' => false, 'is_prospect' => false];
+
+        $velden += $this->factuuradres($r, $land, $notities);
+
+        // Klantnummer dubbel in Gripp: de oudste relatie houdt het nummer.
+        $nummer = $r['customernumber'] ?? null;
+        if ($nummer !== null && Relatie::where('klantnummer', $nummer)->where('gripp_id', '!=', $r['id'])->exists()) {
+            $notities[] = "Let op: klantnummer {$nummer} staat in Gripp ook bij een andere relatie.";
+            $this->melding('relaties', "Klantnummer {$nummer} dubbel in Gripp ({$velden['naam']}).");
+            $nummer = null;
+        }
+        $velden['klantnummer'] = $nummer;
+        $velden['notitie'] = $notities ? implode("\n", $notities) : null;
+
+        $this->bewaar(Relatie::class, 'relaties', $r['id'], $velden);
+    }
+
+    /** Apart factuuradres: als Gripp het zo instelt, of als het postadres afwijkt (meestal een postbus). */
+    private function factuuradres(array $r, string $land, array &$notities): array
+    {
+        $leeg = ['factuuradres_apart' => false, 'factuur_tav' => null, 'factuur_straat' => null,
+            'factuur_huisnummer' => null, 'factuur_postcode' => null, 'factuur_plaats' => null, 'factuur_land' => null];
+
+        if (($r['invoicesendto']['id'] ?? 1) == 3) {
+            return [
+                'factuuradres_apart' => true,
+                'factuur_tav' => $this->tekst($r['invoiceaddress_attn'] ?? null) ?? $this->tekst($r['invoiceaddress_companyname'] ?? null),
+                'factuur_straat' => $this->tekst($r['invoiceaddress_street'] ?? null),
+                'factuur_huisnummer' => $this->tekst($r['invoiceaddress_streetnumber'] ?? null),
+                'factuur_postcode' => $this->tekst($r['invoiceaddress_zipcode'] ?? null),
+                'factuur_plaats' => $this->tekst($r['invoiceaddress_city'] ?? null),
+                'factuur_land' => $this->land($r['invoiceaddress_country'] ?? null, $notities, $land),
+            ];
+        }
+
+        $schoon = fn ($s) => preg_replace('/\s+/', '', mb_strtolower((string) $s));
+        $wijktAf = ($r['postaddress']['id'] ?? 1) == 2
+            && $this->tekst($r['postaddress_street'] ?? null) !== null
+            && ($schoon($r['postaddress_street']) !== $schoon($r['visitingaddress_street'] ?? '')
+                || $schoon($r['postaddress_zipcode'] ?? '') !== $schoon($r['visitingaddress_zipcode'] ?? ''));
+
+        if (! $wijktAf) {
+            return $leeg;
+        }
+
+        return [
+            'factuuradres_apart' => true,
+            'factuur_tav' => null,
+            'factuur_straat' => $this->tekst($r['postaddress_street']),
+            'factuur_huisnummer' => $this->tekst($r['postaddress_streetnumber'] ?? null),
+            'factuur_postcode' => $this->tekst($r['postaddress_zipcode'] ?? null),
+            'factuur_plaats' => $this->tekst($r['postaddress_city'] ?? null),
+            'factuur_land' => $this->land($r['postaddress_country'] ?? null, $notities, $land),
+        ];
+    }
+
+    private function contactpersonen(?CarbonInterface $vanaf): void
+    {
+        foreach ($this->gewijzigdSinds('contact', $vanaf) as $r) {
+            $relatieId = Relatie::where('gripp_id', $r['company']['id'] ?? 0)->value('id');
+            if (! $relatieId) {
+                $this->tellers['contactpersonen']['overgeslagen']++;
+
+                continue;
+            }
+
+            $this->bewaar(Contactpersoon::class, 'contactpersonen', $r['id'], [
+                'relatie_id' => $relatieId,
+                'aanhef' => $this->aanhef($r['salutation'] ?? null),
+                'voornaam' => $this->tekst($r['firstname'] ?? null),
+                'tussenvoegsel' => $this->tekst($r['infix'] ?? null),
+                'achternaam' => $this->tekst($r['lastname'] ?? null),
+                'functie' => $this->tekst($r['function'] ?? null),
+                'afdeling' => $this->tekst($r['department'] ?? null),
+                'email' => $this->tekst($r['email'] ?? null),
+                'telefoon' => $this->tekst($r['phone'] ?? null),
+                'mobiel' => $this->tekst($r['mobile'] ?? null),
+                'tonen_op_relatiekaart' => (bool) ($r['showoncompanycard'] ?? false),
+                'actief' => (bool) ($r['active'] ?? true),
+            ]);
+        }
+    }
+
+    // ---------------------------------------------------------------- hulpjes
+
+    /**
+     * Nieuw of bijwerken op gripp_id; telt mee in de tellers.
+     *
+     * @template T of Model
+     *
+     * @param  class-string<T>  $model
+     * @return T
+     */
+    private function bewaar(string $model, string $onderdeel, int $grippId, array $velden): Model
+    {
+        $record = $model::firstOrNew(['gripp_id' => $grippId]);
+        $nieuw = ! $record->exists;
+        $record->fill($velden);
+
+        if ($nieuw || $record->isDirty()) {
+            $record->save();
+            $this->tellers[$onderdeel][$nieuw ? 'nieuw' : 'bijgewerkt']++;
+        }
+
+        return $record;
+    }
+
+    /** Alles, of alleen wat sinds $vanaf nieuw of gewijzigd is (twee vragen: aangemaakt en gewijzigd). */
+    private function gewijzigdSinds(string $onderdeel, ?CarbonInterface $vanaf): iterable
+    {
+        if ($vanaf === null) {
+            yield from $this->gripp->alles($onderdeel);
+
+            return;
+        }
+
+        $gezien = [];
+        foreach (['createdon', 'updatedon'] as $veld) {
+            foreach ($this->gripp->alles($onderdeel, [$this->filter("{$onderdeel}.{$veld}", 'greaterequals', $vanaf)]) as $r) {
+                if (! isset($gezien[$r['id']])) {
+                    $gezien[$r['id']] = true;
+                    yield $r;
+                }
+            }
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function grippPakketten(): array
+    {
+        return $this->grippPakketten ??= iterator_to_array($this->gripp->alles('packet'), false);
+    }
+
+    private function filter(string $veld, string $operator, mixed $waarde): array
+    {
+        if ($waarde instanceof CarbonInterface) {
+            $waarde = $waarde->copy()->setTimezone('Europe/Amsterdam')->format('Y-m-d H:i:s');
+        }
+
+        return ['field' => $veld, 'operator' => $operator, 'value' => $waarde];
+    }
+
+    private function vanaf(string $onderdeel): ?CarbonInterface
+    {
+        $vanaf = DB::table('gripp_sync_status')->where('onderdeel', $onderdeel)->value('vanaf');
+
+        return $vanaf ? now()->parse($vanaf)->subMinutes(self::MARGE_MINUTEN) : null;
+    }
+
+    private function bewaarStatus(string $onderdeel, CarbonInterface $start): void
+    {
+        $t = $this->tellers[$onderdeel];
+        DB::table('gripp_sync_status')->updateOrInsert(['onderdeel' => $onderdeel], [
+            'vanaf' => $start,
+            'gelukt_op' => now(),
+            'nieuw' => $t['nieuw'],
+            'bijgewerkt' => $t['bijgewerkt'],
+            'overgeslagen' => $t['overgeslagen'],
+            'melding' => $t['meldingen'] ? implode("\n", $t['meldingen']) : null,
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function melding(string $onderdeel, string $tekst): void
+    {
+        $this->tellers[$onderdeel]['meldingen'][] = $tekst;
+    }
+
+    private function tekst(mixed $waarde): ?string
+    {
+        if ($waarde === null || is_array($waarde)) {
+            return null;
+        }
+        $waarde = trim((string) $waarde);
+
+        return $waarde === '' ? null : $waarde;
+    }
+
+    private function centen(mixed $waarde): int
+    {
+        if (is_float($waarde)) {
+            $waarde = number_format($waarde, 2, '.', '');
+        }
+
+        return Bedrag::naarCenten(is_int($waarde) ? $waarde : (string) $waarde);
+    }
+
+    private function aanhef(?array $waarde): ?Aanhef
+    {
+        return match ((int) ($waarde['id'] ?? 0)) {
+            1 => Aanhef::Heer,
+            2 => Aanhef::Mevrouw,
+            3 => Aanhef::HeerMevrouw,
+            default => null,
+        };
+    }
+
+    private function eenheid(?array $unit): Eenheid
+    {
+        if (! isset($unit['id'])) {
+            return Eenheid::metNaam('stuks');
+        }
+
+        return Eenheid::where('gripp_id', $unit['id'])->first()
+            ?? Eenheid::create([
+                'naam' => mb_strtolower($this->tekst($unit['searchname'] ?? null) ?? 'eenheid '.$unit['id']),
+                'gripp_id' => $unit['id'],
+            ]);
+    }
+
+    private function btw(?array $vat): BtwTarief
+    {
+        $tarief = isset($vat['id']) ? BtwTarief::where('gripp_id', $vat['id'])->first() : null;
+        if ($tarief) {
+            return $tarief;
+        }
+
+        $naam = mb_strtolower($vat['searchname'] ?? '');
+        $code = match (true) {
+            str_contains($naam, 'verlegd') => 'verlegd',
+            str_contains($naam, '21') => 'hoog',
+            str_contains($naam, '9') => 'laag',
+            str_contains($naam, '0') => 'nul',
+            default => throw new GrippFout('Onbekend btw-tarief in Gripp: '.json_encode($vat)),
+        };
+
+        return BtwTarief::metCode($code);
+    }
+
+    /** Land naar landcode. Onbekend: NL, en het origineel in de notitie. */
+    private function land(?string $land, array &$notities, string $standaard = 'NL'): string
+    {
+        $schoon = mb_strtolower(trim((string) $land));
+        if ($schoon === '') {
+            return $standaard;
+        }
+
+        $codes = [
+            'nl' => 'NL', 'nederland' => 'NL', 'netherlands' => 'NL', 'the netherlands' => 'NL', 'holland' => 'NL',
+            'be' => 'BE', 'belgie' => 'BE', 'belgië' => 'BE', 'belgium' => 'BE',
+            'de' => 'DE', 'duitsland' => 'DE', 'germany' => 'DE', 'deutschland' => 'DE',
+            'fr' => 'FR', 'frankrijk' => 'FR', 'france' => 'FR',
+            'gb' => 'GB', 'uk' => 'GB', 'engeland' => 'GB', 'verenigd koninkrijk' => 'GB', 'united kingdom' => 'GB',
+            'us' => 'US', 'usa' => 'US', 'united states' => 'US', 'verenigde staten' => 'US',
+            'cw' => 'CW', 'curacao' => 'CW', 'curaçao' => 'CW',
+            'gr' => 'GR', 'griekenland' => 'GR', 'greece' => 'GR', 'kos' => 'GR',
+        ];
+
+        if (isset($codes[$schoon])) {
+            return $codes[$schoon];
+        }
+
+        $notities[] = 'Land in Gripp: '.trim($land);
+
+        return $standaard;
+    }
+}
