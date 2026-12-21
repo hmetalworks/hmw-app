@@ -37,7 +37,11 @@ class GrippSync
     /** @var list<array<string, mixed>>|null pakketten uit Gripp, één keer opgehaald per run */
     private ?array $grippPakketten = null;
 
-    public function __construct(private readonly GrippClient $gripp) {}
+    /** @param  (callable(string): void)|null  $voortgang  meldt waar de sync mee bezig is */
+    public function __construct(
+        private readonly GrippClient $gripp,
+        private $voortgang = null,
+    ) {}
 
     /**
      * @param  list<string>  $onderdelen
@@ -49,6 +53,9 @@ class GrippSync
         foreach (self::ONDERDELEN as $onderdeel) {
             if (! in_array($onderdeel, $onderdelen, true)) {
                 continue;
+            }
+            if ($this->voortgang) {
+                ($this->voortgang)(ucfirst($onderdeel).' ophalen…');
             }
             $this->tellers[$onderdeel] = ['nieuw' => 0, 'bijgewerkt' => 0, 'overgeslagen' => 0, 'meldingen' => []];
             $start = now();

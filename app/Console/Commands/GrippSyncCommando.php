@@ -33,9 +33,10 @@ class GrippSyncCommando extends Command
         }
 
         $client = GrippClient::uitConfig();
+        $this->line('Gripp-sync gestart. Dit kan een paar minuten duren; niet onderbreken.');
 
         try {
-            $tellers = (new GrippSync($client))->draai($onderdelen, (bool) $this->option('alles'));
+            $tellers = (new GrippSync($client, fn (string $tekst) => $this->line('  '.$tekst)))->draai($onderdelen, (bool) $this->option('alles'));
         } catch (GrippFout $e) {
             $this->error($e->getMessage());
             report($e);
