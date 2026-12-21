@@ -35,7 +35,7 @@ bij offertes en facturen kunnen.
 - Workflow `.github/workflows/uitrollen-test.yml`: bij elke samengevoegde pull request (push naar `main`)
   eerst de tests, daarna uitrollen naar `~/hmw-test` (test.h-metalworks.nl). Productie (app.) volgt later apart.
 - Server: SSH-poort 2222, gebruiker haanmeta; de vingerafdruk van de serversleutel wordt bij elke uitrol gecontroleerd.
-- `.env` op de server wordt één keer aangemaakt (met geheim `TEST_DB_PASSWORD`) en daarna niet meer aangeraakt.
+- `.env` op de server wordt bij elke uitrol opnieuw opgebouwd uit de GitHub-geheimen (`TEST_DB_PASSWORD`); alleen de app-sleutel blijft behouden. Wachtwoord wijzigen = geheim aanpassen en opnieuw uitrollen.
 - GitHub-geheimen: `SSH_PRIVATE_KEY`, `SSH_PASSPHRASE`, `TEST_DB_PASSWORD`.
 - GitHub bouwt de app (`composer install --no-dev`, tests draaien) en zet hem via SSH kant-en-klaar op de server.
   Bouwen gebeurt niet op de server (geheugenlimiet 768 MB).
