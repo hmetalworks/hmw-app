@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Rol;
+use App\Enums\Soort;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'gebruikersnaam', 'rol', 'actief', 'password'])]
+#[Fillable(['name', 'email', 'gebruikersnaam', 'rol', 'actief', 'soort', 'notitie', 'password'])]
 #[Hidden(['password', 'remember_token', 'tweestaps_geheim', 'tweestaps_herstelcodes'])]
 class User extends Authenticatable
 {
@@ -24,6 +25,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'rol' => Rol::class,
             'actief' => 'boolean',
+            'soort' => Soort::class,
             'tweestaps_geheim' => 'encrypted',
             'tweestaps_herstelcodes' => 'encrypted:array',
             'tweestaps_bevestigd_op' => 'datetime',
@@ -34,6 +36,29 @@ class User extends Authenticatable
     public function heeftTweestaps(): bool
     {
         return $this->tweestaps_bevestigd_op !== null && $this->tweestaps_geheim !== null;
+    }
+
+    /**
+     * Mag deze gebruiker de andere gebruiker beheren?
+     * Kantoor: iedereen. Werkplaats: alleen medewerkers. Medewerker: niemand.
+     */
+    public function magBeheren(User $ander): bool
+    {
+        return match ($this->rol) {
+            Rol::Kantoor => true,
+            Rol::Werkplaats => $ander->rol === Rol::Medewerker,
+            Rol::Medewerker => false,
+        };
+    }
+
+    /** @return list<Rol> rollen die deze gebruiker mag aanmaken */
+    public function magRollenAanmaken(): array
+    {
+        return match ($this->rol) {
+            Rol::Kantoor => Rol::cases(),
+            Rol::Werkplaats => [Rol::Medewerker],
+            Rol::Medewerker => [],
+        };
     }
 
     /** E-mailadres of gebruikersnaam, zoals de gebruiker inlogt. */

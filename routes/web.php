@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\InloggenController;
 use App\Http\Controllers\Auth\TweestapsController;
+use App\Http\Controllers\GebruikersController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,4 +29,15 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::view('/kantoor', 'start.kantoor')->middleware('rol:kantoor')->name('kantoor.start');
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');
     Route::view('/mijn-dag', 'start.mijn-dag')->name('medewerker.start');
+
+    // Gebruikers beheren: Kantoor alles, Werkplaats alleen medewerkers (zie User::magBeheren).
+    Route::middleware('rol:kantoor,werkplaats')->prefix('gebruikers')->name('gebruikers.')->group(function () {
+        Route::get('/', [GebruikersController::class, 'index'])->name('index');
+        Route::get('/nieuw', [GebruikersController::class, 'create'])->name('create');
+        Route::post('/', [GebruikersController::class, 'store'])->name('store');
+        Route::get('/{gebruiker}', [GebruikersController::class, 'edit'])->name('edit');
+        Route::put('/{gebruiker}', [GebruikersController::class, 'update'])->name('update');
+        Route::put('/{gebruiker}/wachtwoord', [GebruikersController::class, 'wachtwoord'])->name('wachtwoord');
+        Route::post('/{gebruiker}/code-app-resetten', [GebruikersController::class, 'tweestapsResetten'])->name('tweestaps-resetten');
+    });
 });
