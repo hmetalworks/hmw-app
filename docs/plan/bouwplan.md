@@ -5,8 +5,10 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
 | Stap | Onderdeel | Specificatie | Klaar als |
 |---|---|---|---|
 | 1 | Basis: techniek, inloggen met rollen, data inladen | – | Stefan, Iwan en een medewerker kunnen inloggen; 44 producten, pakket 19, relaties en grootboeken staan erin |
+| 1b | Brug: Gripp-verkoopfacturen elke nacht naar Informer | 04 | Facturen van januari 2027 staan juist in Informer (bedragen, btw, klant, nummer); Tim akkoord |
 | 2 | Offertes (groepen, pakket 19, optie, opbrengst, PDF, mail) | 02 | Offerte 18454 + 5 andere tot op de cent gelijk aan Gripp |
 | 3 | Opdrachten + opdrachtbon | 03 | Offerte → opdracht; opdracht zonder offerte; bon zonder prijzen |
+| 3b | Archief: oude offertes en opdrachten (alle jaren) inzien, met PDF uit Gripp | 02, 03 | Oude offerte/opdracht op nummer en klant te vinden, regels gelijk aan Gripp |
 | 4 | Klokken (telefoon, QR, Mijn dag, waterjet, opmerking) | 03, 05 | Scannen → start → stop → uren op juiste opdracht |
 | 5 | Uren controleren (Iwan) | 05 | Signalen, corrigeren met historie, goedkeuren |
 | 6 | Planning en verdeling | 01 | Capaciteit per dag, klussen per week, verdelen |
@@ -22,7 +24,20 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
    - 3a. Inloggen, tweestapsverificatie voor Kantoor, afscherming per rol, ingelogd blijven per rol, accounts via commando.
    - 3b. Scherm Gebruikers: Kantoor en Werkplaats maken medewerkers aan, zetten wachtwoorden, zetten accounts uit.
 4. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen. Zie `datamodel.md`.
-5. Import uit de Gripp-export (JSON in SharePoint, niet in git): alleen 2026-producten, pakket 19 en de andere actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen.
+5. Sync vanuit Gripp (alleen lezen, elke nacht via een geplande taak, buiten werktijd): alleen wat sinds de vorige keer gewijzigd is. Inhoud: 2026-producten plus de producten uit de actieve pakketten, de actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen. Gripp blijft leidend tot de overstap; daarna gaat de sync uit. Eigen Gripp-API-sleutel met alleen leesrechten, als geheim (niet in git).
 6. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp.
 
-Daarna laten zien aan Stefan, pas na zijn akkoord door naar stap 2.
+Daarna laten zien aan Stefan, pas na zijn akkoord door naar stap 1b.
+
+## Stap 1b – Brug Gripp → Informer (besloten 21-12-2026)
+Vanaf 1-1-2027 doet Informer de boekhouding (bank, btw, grootboek, inkoopfacturen). Verkoopfacturen worden
+tot de overstap nog in Gripp gemaakt. De app haalt ze 's nachts op en boekt ze via de Informer-API in Informer.
+Tot de brug werkt boekt Tim de Gripp-facturen met de hand. Het werk aan de Informer-koppeling wordt later
+hergebruikt voor de facturen uit de app (stap 7).
+1. Informer-API verkennen (testadministratie of alleen lezen) en voorstel aan Stefan en Tim.
+2. Klanten (debiteuren) en verkoopfacturen van Gripp naar Informer, elke factuur één keer (geen dubbele boekingen).
+3. Controle met Tim op de eerste facturen van januari; daarna automatisch elke nacht.
+
+## Planning (globaal, geen belofte)
+Januari: stap 1 af, brug naar Informer, offertes. Februari: opdrachten, klokken, uren.
+Maart: planning, facturen uit de app. April: parallel draaien en overstappen.
