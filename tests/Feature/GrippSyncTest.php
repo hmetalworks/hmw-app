@@ -208,6 +208,15 @@ class GrippSyncTest extends TestCase
         $this->assertStringContainsString('1000001', DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('melding'));
     }
 
+    public function test_laat_zien_waar_hij_mee_bezig_is(): void
+    {
+        $this->artisan('hmw:gripp-sync')
+            ->expectsOutputToContain('niet onderbreken')
+            ->expectsOutputToContain('Producten ophalen')
+            ->expectsOutputToContain('Contactpersonen ophalen')
+            ->assertSuccessful();
+    }
+
     public function test_alleen_lezen_met_sleutel(): void
     {
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
