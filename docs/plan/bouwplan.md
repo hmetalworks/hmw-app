@@ -17,8 +17,10 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
 
 ## Stap 1 – Basis (eerst dit)
 1. ~~Techniek kiezen en voorleggen aan Stefan (framework, database, hosting) – kort, met kosten per maand.~~ Klaar: zie `techniek.md`.
-2. Projectstructuur, tests en een testomgeving opzetten.
+2. ~~Projectstructuur, tests en een testomgeving opzetten.~~ Klaar (21-12-2026): Laravel 13, tests in GitHub, automatisch uitrollen naar test.h-metalworks.nl.
 3. Inloggen met de drie rollen (Kantoor, Werkplaats, Medewerker).
+   - 3a. Inloggen, tweestapsverificatie voor Kantoor, afscherming per rol, ingelogd blijven per rol, accounts via commando.
+   - 3b. Scherm Gebruikers: Kantoor en Werkplaats maken medewerkers aan, zetten wachtwoorden, zetten accounts uit.
 4. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen.
 5. Import uit de Gripp-export (JSON in SharePoint, niet in git): alleen 2026-producten, pakket 19 en de andere actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen.
 6. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp.

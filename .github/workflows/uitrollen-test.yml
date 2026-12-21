@@ -150,6 +150,7 @@ jobs:
             echo "DB_USERNAME=$DB_USER"
             printf "DB_PASSWORD='%s'\n" "$DB_PASSWORD"
             echo 'SESSION_DRIVER=database'
+            echo 'SESSION_LIFETIME=525600'
             echo 'SESSION_SECURE_COOKIE=true'
             echo 'CACHE_STORE=database'
             echo 'QUEUE_CONNECTION=database'
@@ -175,6 +176,9 @@ jobs:
       - name: Controle - startpagina bereikbaar
         run: |
           sleep 3
-          CODE=$(curl -s -o pagina.html -w '%{http_code}' "$APP_URL/")
+          CODE=$(curl -s -o status.txt -w '%{http_code}' "$APP_URL/status")
           echo "HTTP-status: $CODE"
-          grep -q 'De app draait' pagina.html && echo "Startpagina OK" || { echo "Startpagina niet gevonden"; exit 1; }
+          grep -q 'De app draait' status.txt && echo "Statuspagina OK" || { echo "Statuspagina niet gevonden"; exit 1; }
+          CODE=$(curl -s -o inloggen.html -w '%{http_code}' "$APP_URL/inloggen")
+          echo "Inlogpagina HTTP-status: $CODE"
+          grep -q 'E-mailadres of gebruikersnaam' inloggen.html && echo "Inlogpagina OK" || { echo "Inlogpagina niet gevonden"; exit 1; }
