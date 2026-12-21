@@ -27,10 +27,16 @@ De bouwtekening staat in:
 7. **Elke wijziging via een branch en pull request**, met een korte uitleg in het Nederlands.
 
 ## Rollen
-- **Kantoor** (Stefan): alles.
+- **Kantoor** (Stefan, en Tim de boekhouder): alles. Inloggen met **e-mailadres** + wachtwoord + **code uit een app**
+  (tweestapsverificatie). Blijft 7 dagen ingelogd, daarna opnieuw met code.
 - **Werkplaats** (Iwan, werkplaats-pc): opdrachten aanmaken, planning, verdeling, uren controleren,
-  gereed melden, opdrachtbon printen. **Nergens prijzen of bedragen.**
-- **Medewerker** (telefoon): Mijn dag, klokken, waterjet-tijd, opmerking. Geen inloggen per keer (apparaat onthouden).
+  gereed melden, opdrachtbon printen. **Nergens prijzen of bedragen.** Inloggen met gebruikersnaam + wachtwoord,
+  blijft 30 dagen ingelogd.
+- **Medewerker** (personeel en zzp'ers, telefoon): Mijn dag, klokken, waterjet-tijd, opmerking. Inloggen met
+  gebruikersnaam + wachtwoord, telefoon blijft 365 dagen ingelogd.
+- Kantoor en Werkplaats maken medewerkers aan en zetten hun wachtwoord.
+- Na 5 foute pogingen 15 minuten geblokkeerd. Accounts op de server: `php artisan hmw:gebruiker-aanmaken`,
+  `hmw:wachtwoord-wijzigen`, `hmw:tweestaps-resetten` (cPanel › Terminal, in de map van de omgeving).
 
 ## Vaste gegevens
 - Werktijden: ma–do 07:30–16:00 (7,7 u), vr 07:30–13:30 (5,7 u). Pauzes 10:00–10:20 en 13:00–13:30 (vr alleen koffie).
