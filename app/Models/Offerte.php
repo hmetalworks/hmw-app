@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OfferteStatus;
+use App\Offertes\Berekening;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['nummer', 'relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam', 'onderwerp',
+    'klantreferentie', 'datum', 'geldig_dagen', 'status', 'omschrijving',
+    'gripp_totaal_excl_cent', 'gripp_totaal_incl_cent', 'gripp_status', 'gripp_id'])]
+class Offerte extends Model
+{
+    protected $table = 'offertes';
+
+    protected function casts(): array
+    {
+        return [
+            'nummer' => 'integer',
+            'datum' => 'date',
+            'geldig_dagen' => 'integer',
+            'status' => OfferteStatus::class,
+            'gripp_totaal_excl_cent' => 'integer',
+            'gripp_totaal_incl_cent' => 'integer',
+        ];
+    }
+
+    public function groepen(): HasMany
+    {
+        return $this->hasMany(Offertegroep::class)->orderBy('volgorde');
+    }
+
+    public function relatie(): BelongsTo
+    {
+        return $this->belongsTo(Relatie::class);
+    }
+
+    public function contactpersoon(): BelongsTo
+    {
+        return $this->belongsTo(Contactpersoon::class);
+    }
+
+    public function scopeZoek(Builder $query, ?string $zoek): void
+    {
+        $zoek = trim((string) $zoek);
+        if ($zoek === '') {
+            return;
+        }
+
+        $query->where(function (Builder $q) use ($zoek) {
+            if (ctype_digit($zoek)) {
+                $q->orWhere('nummer', (int) $zoek);
+            }
+            foreach (['onderwerp', 'relatie_naam', 'klantreferentie', 'contactpersoon_naam'] as $veld) {
+                $q->orWhere($veld, 'like', '%'.$zoek.'%');
+            }
+        });
+    }
+
+    /** @return list<array> regels van de groepen die meetellen (geen opties) */
+    public function telbareRegels(): array
+    {
+        return $this->groepen->reject->is_optie
+            ->flatMap(fn (Offertegroep $g) => $g->regels->map->rekenwaarden())
+            ->values()->all();
+    }
+
+    /** @return array{excl: int, btw: int, incl: int} */
+    public function totalen(): array
+    {
+        $regels = $this->telbareRegels();
+        $excl = Berekening::prijs($regels);
+        $btw = Berekening::btw($regels);
+
+        return ['excl' => $excl, 'btw' => $btw, 'incl' => $excl + $btw];
+    }
+
+    /** Klopt het met de totalen die Gripp gaf? (null = geen Gripp-totaal) */
+    public function gelijkAanGripp(): ?bool
+    {
+        if ($this->gripp_totaal_excl_cent === null) {
+            return null;
+        }
+        $t = $this->totalen();
+
+        return $t['excl'] === $this->gripp_totaal_excl_cent
+            && ($this->gripp_totaal_incl_cent === null || $t['incl'] === $this->gripp_totaal_incl_cent);
+    }
+}

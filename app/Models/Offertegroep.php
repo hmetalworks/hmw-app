@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use App\Offertes\Berekening;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['offerte_id', 'volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer', 'gripp_id'])]
+class Offertegroep extends Model
+{
+    protected $table = 'offertegroepen';
+
+    protected function casts(): array
+    {
+        return [
+            'volgorde' => 'integer',
+            'aantal' => 'decimal:12',
+            'is_optie' => 'boolean',
+            'pakket_nummer' => 'integer',
+        ];
+    }
+
+    public function offerte(): BelongsTo
+    {
+        return $this->belongsTo(Offerte::class);
+    }
+
+    public function regels(): HasMany
+    {
+        return $this->hasMany(Offerteregel::class)->orderBy('volgorde');
+    }
+
+    /** A, B, C … Z, AA … */
+    public function letter(int $index): string
+    {
+        $letter = '';
+        $index++;
+        while ($index > 0) {
+            $rest = ($index - 1) % 26;
+            $letter = chr(65 + $rest).$letter;
+            $index = intdiv($index - 1, 26);
+        }
+
+        return $letter;
+    }
+
+    /** @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int} */
+    public function opbrengst(): array
+    {
+        return Berekening::opbrengst($this->regels->map->rekenwaarden()->all());
+    }
+}

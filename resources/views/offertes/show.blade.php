@@ -1,0 +1,211 @@
+@use('App\Support\Bedrag')
+@use('App\Http\Controllers\OffertesController')
+@php
+    $opties = $groepen->filter(fn ($g) => $g['groep']->is_optie);
+@endphp
+@extends('layouts.app')
+@section('titel', 'Offerte '.$offerte->nummer)
+@section('mainklasse', 'vol')
+@section('inhoud')
+<div class="kruimel"><a href="{{ route('offertes.index') }}">Offertes</a> / {{ $offerte->nummer }} · {{ mb_strtolower($offerte->status->label()) }} {{ $offerte->datum->format('j-n-Y') }}</div>
+
+<div class="offertekop">
+    <div>
+        <h1>{{ $offerte->onderwerp }}</h1>
+        <p class="zacht">
+            {{ $offerte->relatie_naam ?? 'Geen relatie' }}
+            @if ($offerte->contactpersoon_naam) · t.a.v. {{ $offerte->contactpersoon_naam }} @endif
+            @if ($offerte->klantreferentie) · referentie {{ $offerte->klantreferentie }} @endif
+        </p>
+    </div>
+    <div class="knoppen">
+        <button type="button" class="knop klein licht" disabled title="Komt in stap 2c">PDF bekijken</button>
+        <button type="button" class="knop klein licht" disabled title="Komt in stap 2d">Versturen per mail</button>
+        <button type="button" class="knop klein" disabled title="Komt in stap 3">Akkoord → opdracht</button>
+    </div>
+</div>
+
+@if ($gelijkAanGripp === true)
+    <p class="gripp goed">✓ Totaal gelijk aan Gripp, tot op de cent.</p>
+@elseif ($gelijkAanGripp === false)
+    <p class="gripp fout-blok">Let op: Gripp gaf {{ Bedrag::tekst($offerte->gripp_totaal_excl_cent) }} excl. btw, de app rekent {{ Bedrag::tekst($totalen['excl']) }}.</p>
+@endif
+
+<div class="tweekoloms">
+    <div class="links">
+        <div class="groepenkop">
+            <h2>Groepen</h2>
+            <div class="knoppen">
+                <button type="button" class="knop klein licht" data-alles="dicht">Alles inklappen</button>
+                <button type="button" class="knop klein licht" data-alles="open">Alles uitklappen</button>
+            </div>
+        </div>
+
+        @forelse ($groepen as $i => $g)
+            @php
+                $groep = $g['groep'];
+                $o = $g['opbrengst'];
+                $zichtbaar = $groep->regels->reject->isLeeg();
+                $leeg = $groep->regels->filter->isLeeg();
+            @endphp
+            <details class="groep" @if ($i === 0) open @endif>
+                <summary>
+                    <span class="pijl" aria-hidden="true"></span>
+                    <span class="letter">{{ $g['letter'] }}</span>
+                    <div class="groepnaam">
+                        <div class="naam">{{ $groep->naam ?? 'Groep '.$g['letter'] }}</div>
+                        <div class="zacht klein">
+                            @if ($groep->pakket_nummer) Pakket {{ $groep->pakket_nummer }} · @endif
+                            aantal {{ Bedrag::getal((string) $groep->aantal) }} · {{ Bedrag::getal($o['uren']) }} werkuren
+                            @if ($groep->is_optie) <span class="optie">Optie</span> @endif
+                        </div>
+                    </div>
+                    <div class="cijfers">
+                        <div><div class="klein zacht">Prijs</div><strong>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
+                        <div><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
+                        <div><div class="klein zacht">Per werkuur</div><strong><span class="bol {{ OffertesController::kleur($o['per_uur']) }}"></span> {{ $o['per_uur'] === null ? '—' : Bedrag::heleEuros($o['per_uur']) }}</strong></div>
+                    </div>
+                </summary>
+                @if ($groep->omschrijving)
+                    <div class="groepomschrijving">{{ $groep->omschrijving }}</div>
+                @endif
+                <div class="tabel-scroll">
+                <table class="regels">
+                    <thead><tr><th>Regel</th><th>Omschrijving</th><th class="getal">Aantal</th><th class="getal">Inkoop</th><th class="getal">Verkoop</th><th class="getal">Korting</th><th class="getal">Totaal</th></tr></thead>
+                    <tbody>
+                    @foreach ($zichtbaar as $regel)
+                        @include('offertes.regel', ['regel' => $regel])
+                    @endforeach
+                    </tbody>
+                    @if ($leeg->isNotEmpty())
+                        <tbody class="lege-regels" hidden>
+                        @foreach ($leeg as $regel)
+                            @include('offertes.regel', ['regel' => $regel])
+                        @endforeach
+                        </tbody>
+                        <tbody>
+                            <tr><td colspan="7" class="zacht klein">
+                                ▸ {{ $leeg->count() }} lege {{ $leeg->count() === 1 ? 'regel' : 'regels' }} verborgen
+                                ({{ $leeg->map(fn ($r) => mb_strtolower($r->product_naam ?? 'regel'))->unique()->implode(', ') }}) ·
+                                <button type="button" class="linkknop" data-lege-regels>tonen</button>
+                            </td></tr>
+                        </tbody>
+                    @endif
+                </table>
+                </div>
+            </details>
+        @empty
+            <p class="zacht">Deze offerte heeft geen regels.</p>
+        @endforelse
+    </div>
+
+    <div class="rechts">
+        <section class="kaart klein-kaart">
+            <h2>Wat levert het op?</h2>
+            @foreach ($groepen as $g)
+                <div class="opbrengstregel">
+                    <span class="letter klein-letter">{{ $g['letter'] }}</span>
+                    <div class="groepnaam">
+                        <div>{{ Bedrag::getal((string) $g['groep']->aantal) }} {{ (float) $g['groep']->aantal == 1.0 ? 'stuk' : 'stuks' }}@if ($g['groep']->is_optie) · optie @endif</div>
+                        <div class="zacht klein">{{ Bedrag::tekst($g['opbrengst']['prijs']) }} · over {{ Bedrag::tekst($g['opbrengst']['over']) }}</div>
+                    </div>
+                    <strong><span class="bol {{ OffertesController::kleur($g['opbrengst']['per_uur']) }}"></span> {{ $g['opbrengst']['per_uur'] === null ? '—' : Bedrag::heleEuros($g['opbrengst']['per_uur']).'/u' }}</strong>
+                </div>
+            @endforeach
+            <div class="som">
+                @foreach ($opties as $g)
+                    <div class="regel optieregel"><span>Optie {{ $g['letter'] }} telt niet mee</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
+                @endforeach
+                <div class="regel"><span class="zacht">Totaal offerte{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong>{{ Bedrag::tekst($totaal['prijs']) }}</strong></div>
+                <div class="regel"><span class="zacht">Materiaal, inkoop, waterjet</span><span>− {{ Bedrag::tekst($totaal['kosten']) }}</span></div>
+                <div class="regel"><strong>Over voor loon + winst</strong><strong>{{ Bedrag::tekst($totaal['over']) }}</strong></div>
+                <div class="peruur"><span>Per werkuur ({{ Bedrag::getal($totaal['uren']) }} u)</span><span class="groot {{ OffertesController::kleur($totaal['per_uur']) }}">{{ $totaal['per_uur'] === null ? '—' : Bedrag::heleEuros($totaal['per_uur']) }}</span></div>
+            </div>
+            <p class="zacht klein">Bolletje: groen = vanaf {{ Bedrag::heleEuros(config('hmw.per_uur_groen_vanaf')) }}/u, oranje = vanaf {{ Bedrag::heleEuros(config('hmw.per_uur_oranje_vanaf')) }}/u, rood = eronder. Voorlopig; "normaal" komt later uit de nacalculaties. Loonkosten zijn niet afgetrokken.</p>
+        </section>
+
+        <section class="kaart klein-kaart">
+            <div class="regel"><span class="zacht">Totaal excl. btw</span><strong>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
+            <div class="regel"><span class="zacht">Btw</span><span>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
+            <div class="regel"><strong>Totaal incl. btw</strong><strong>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
+            @foreach ($opties as $g)
+                <div class="regel optietekst"><span>Optie {{ $g['letter'] }}: {{ $g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
+            @endforeach
+        </section>
+
+        @if ($offerte->omschrijving)
+            <section class="kaart klein-kaart"><h2>Omschrijving</h2><div class="voorgevormd">{{ $offerte->omschrijving }}</div></section>
+        @endif
+    </div>
+</div>
+@endsection
+
+@push('stijl')
+<style>
+    .kruimel { font-size: 13px; color: var(--zacht); margin-bottom: .75rem; }
+    .offertekop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .offertekop h1 { margin: 0; font-size: 26px; }
+    .offertekop p { margin: 4px 0 0; }
+    .knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
+    .knop[disabled] { opacity: .5; cursor: not-allowed; }
+    .gripp { font-size: 13px; padding: .4rem .7rem; border-radius: 6px; display: inline-block; }
+    .gripp.goed { background: #dcfce7; color: #166534; }
+    .fout-blok { background: #fee2e2; color: #991b1b; }
+    .tweekoloms { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 18px; }
+    .links { flex: 999 1 700px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .rechts { flex: 1 1 300px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
+    .groepenkop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .groepenkop h2 { margin: 0; font-size: 16px; }
+    details.groep { background: #fff; border: 1px solid var(--rand); border-radius: 10px; overflow: hidden; }
+    details.groep > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #f8fafc; }
+    details.groep[open] > summary { border-bottom: 1px solid var(--rand); }
+    details.groep > summary::-webkit-details-marker { display: none; }
+    .pijl::before { content: "▸"; display: inline-block; width: 14px; color: #374151; }
+    details[open] > summary .pijl::before { content: "▾"; }
+    .letter { width: 26px; height: 26px; border-radius: 6px; background: #0f172a; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
+    .klein-letter { width: 22px; height: 22px; font-size: 12px; }
+    .groepnaam { flex: 1 1 260px; min-width: 0; }
+    .groepnaam .naam { font-weight: 600; font-size: 15px; }
+    .klein { font-size: 12px; }
+    .cijfers { display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+    .cijfers > div { text-align: right; }
+    .optie { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid #b45309; background: #fffbeb; color: #92400e; font-weight: 600; }
+    .bol { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; }
+    .bol.groen { background: #22c55e; } .bol.oranje { background: #f59e0b; } .bol.rood { background: #ef4444; }
+    .groepomschrijving { padding: 10px 16px 10px 58px; font-size: 13px; color: #374151; line-height: 1.5; border-bottom: 1px solid #eef0f3; white-space: pre-line; }
+    table.regels { font-size: 13px; min-width: 860px; }
+    table.regels th { background: #f9fafb; font-size: 12px; }
+    table.regels th:first-child, table.regels td:first-child { padding-left: 28px; }
+    table.regels td.omschrijving { color: #374151; white-space: pre-line; }
+    .linkknop { background: none; border: 0; padding: 0; color: #1d4ed8; cursor: pointer; font: inherit; }
+    .klein-kaart { padding: 16px; border-radius: 12px; }
+    .klein-kaart h2 { font-size: 15px; }
+    .opbrengstregel { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef0f3; font-size: 13px; }
+    .som { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; font-size: 14px; }
+    .regel { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 14px; }
+    .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
+    .optietekst { color: #92400e; font-size: 13px; }
+    .peruur { background: #f9fafb; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; font-size: 13px; }
+    .peruur .groot { font-size: 22px; font-weight: 700; }
+    .peruur .groen { color: #15803d; } .peruur .oranje { color: #b45309; } .peruur .rood { color: #b91c1c; }
+    .voorgevormd { white-space: pre-line; font-size: 13px; }
+</style>
+@endpush
+
+@push('script')
+<script>
+    document.querySelectorAll('[data-alles]').forEach(function (knop) {
+        knop.addEventListener('click', function () {
+            var open = knop.dataset.alles === 'open';
+            document.querySelectorAll('details.groep').forEach(function (d) { d.open = open; });
+        });
+    });
+    document.querySelectorAll('[data-lege-regels]').forEach(function (knop) {
+        knop.addEventListener('click', function () {
+            var lijst = knop.closest('table').querySelector('.lege-regels');
+            lijst.hidden = !lijst.hidden;
+            knop.textContent = lijst.hidden ? 'tonen' : 'verbergen';
+        });
+    });
+</script>
+@endpush

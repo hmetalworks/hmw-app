@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\InloggenController;
 use App\Http\Controllers\Auth\TweestapsController;
 use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
+use App\Http\Controllers\OffertesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,11 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::middleware('rol:kantoor')->prefix('controle')->name('controle.')->group(function () {
         Route::get('/', [ControleController::class, 'index'])->name('index');
         Route::get('/pakket/{nummer}', [ControleController::class, 'pakket'])->whereNumber('nummer')->name('pakket');
+        Route::get('/offertes', [ControleController::class, 'offertes'])->name('offertes');
+    });
+    Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
+        Route::get('/', [OffertesController::class, 'index'])->name('index');
+        Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');
     Route::view('/mijn-dag', 'start.mijn-dag')->name('medewerker.start');

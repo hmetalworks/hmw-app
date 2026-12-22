@@ -38,13 +38,14 @@ class GrippClient
      * Alle regels van een onderdeel, pagina voor pagina.
      *
      * @param  list<array{field: string, operator: string, value: mixed}>  $filters
+     * @param  int|null  $perPagina  minder per keer voor grote onderdelen (offertes met regels)
      * @return Generator<int, array<string, mixed>>
      */
-    public function alles(string $onderdeel, array $filters = []): Generator
+    public function alles(string $onderdeel, array $filters = [], ?int $perPagina = null): Generator
     {
         $start = 0;
         do {
-            $resultaat = $this->pagina($onderdeel, $filters, $start);
+            $resultaat = $this->pagina($onderdeel, $filters, $start, $perPagina ?? $this->perPagina);
             foreach ($resultaat['rows'] ?? [] as $rij) {
                 yield $rij;
             }
@@ -53,7 +54,7 @@ class GrippClient
     }
 
     /** @return array<string, mixed> */
-    private function pagina(string $onderdeel, array $filters, int $start): array
+    private function pagina(string $onderdeel, array $filters, int $start, int $perPagina): array
     {
         if (blank($this->token)) {
             throw new GrippFout('Geen Gripp-API-sleutel ingesteld (GRIPP_API_TOKEN).');
@@ -73,7 +74,7 @@ class GrippClient
                 'params' => [
                     $filters,
                     [
-                        'paging' => ['firstresult' => $start, 'maxresults' => $this->perPagina],
+                        'paging' => ['firstresult' => $start, 'maxresults' => $perPagina],
                         'orderings' => [['field' => $onderdeel.'.id', 'direction' => 'asc']],
                     ],
                 ],

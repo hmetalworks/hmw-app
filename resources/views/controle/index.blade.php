@@ -5,6 +5,7 @@
 <div class="kaart">
     <h1>Controle basisgegevens</h1>
     <p class="zacht">Wat er uit Gripp is overgenomen. Leg dit naast Gripp.</p>
+    <p><a href="{{ route('controle.offertes') }}">Alle offertes narekenen en naast Gripp leggen →</a></p>
 
     <div class="blok">
         <h2>Aantallen</h2>
