@@ -391,7 +391,9 @@ class GrippSync
                 $groep = Offertegroep::create([
                     'offerte_id' => $offerte->id,
                     'volgorde' => ++$groepVolgorde,
-                    'naam' => $this->tekst($regel['additionalsubject'] ?? null),
+                    'naam' => $naam = $this->tekst($regel['additionalsubject'] ?? null),
+                    // Gripp kent geen optievinkje; een groep die met "Optie" begint is een optie.
+                    'is_optie' => Offertegroep::isOptieNaam($naam),
                     'omschrijving' => $this->platteTekst($regel['description'] ?? null),
                     'aantal' => $this->aantal($regel['amount'] ?? 1),
                     'gripp_id' => $regel['id'] ?? null,

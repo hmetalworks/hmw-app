@@ -80,11 +80,13 @@ class OffertesTest extends TestCase
             ->assertOk()
             ->assertSee('Trolley bouwpakket')
             ->assertSee('t.a.v. Piet Test')
-            ->assertSee('Totaal gelijk aan Gripp')
+            ->assertSee('Gelijk aan Gripp, tot op de cent.')
             ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,96', '€ 1.405,36', '€ 769,36', '€ 117'])
             ->assertSee('Loonkosten')
             ->assertSee('Winst')
-            ->assertSee('€ 98 <span>per werkuur</span>', false)
+            ->assertSee('€ 98/u')
+            ->assertSee('<details class="kaart klein-kaart opbrengst" id="opbrengst">', false) // standaard dicht
+            ->assertSee('<th class="getal intern">Inkoop</th>', false)
             ->assertSee('€ 5.971,97 onder € 120 per uur')
             ->assertSee('Wat levert het op?')
             ->assertSee('€ 35.365,46')
@@ -94,7 +96,8 @@ class OffertesTest extends TestCase
 
     public function test_optie_telt_niet_mee(): void
     {
-        $offerte = $this->offerte(bAlsOptie: true, grippExcl: null);
+        $offerte = $this->offerte(bAlsOptie: true);
+        $this->assertTrue($offerte->gelijkAanGripp(), 'Gripp telt opties mee; de controle ook');
 
         $this->assertSame(3536546 - 1601038, $offerte->totalen()['excl']);
 
@@ -152,9 +155,9 @@ class OffertesTest extends TestCase
 
         $this->als(User::factory()->kantoor()->create())->get(route('offertes.show', 18500))
             ->assertOk()
-            ->assertSee('€ 250 <span>per werkuur</span>', false)
+            ->assertSee('€ 250/u')
             ->assertSee('€ 260,00 boven € 120 per uur')
-            ->assertSee('x2="164" y2="100"', false); // naald helemaal rechts (vol)
+            ->assertSee('class="streep" style="left: 100%"', false); // streepje helemaal rechts (vol)
     }
 
     public function test_onder_2_arbeidsuren_alleen_wat_overblijft(): void
@@ -168,8 +171,7 @@ class OffertesTest extends TestCase
             ->assertOk()
             ->assertSee('Minder dan 2 arbeidsuren')
             ->assertSee('€ 147,50')
-            ->assertDontSee('per werkuur</span>', false)
-            ->assertDontSee('<svg', false);
+            ->assertDontSee('class="balk"', false);
     }
 
     public function test_onbekende_offerte_geeft_404(): void

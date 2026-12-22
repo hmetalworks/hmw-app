@@ -24,7 +24,7 @@ final class VergelijkMetGripp
                 } elseif ($gelijk) {
                     $uitkomst['gelijk']++;
                 } else {
-                    $t = $offerte->totalen();
+                    $t = $offerte->totalen(metOpties: true);
                     $uitkomst['afwijkend'][] = [
                         'nummer' => $offerte->nummer,
                         'onderwerp' => $offerte->onderwerp,

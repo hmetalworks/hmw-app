@@ -23,6 +23,12 @@ class Offertegroep extends Model
         ];
     }
 
+    /** "Optie: trolley gelast", "Optioneel …" → optie. */
+    public static function isOptieNaam(?string $naam): bool
+    {
+        return $naam !== null && str_starts_with(mb_strtolower(ltrim($naam)), 'optie');
+    }
+
     public function offerte(): BelongsTo
     {
         return $this->belongsTo(Offerte::class);
