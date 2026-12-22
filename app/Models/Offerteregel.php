@@ -44,7 +44,18 @@ class Offerteregel extends Model
             'korting_procent' => (string) $this->korting_procent,
             'btw_procent' => $this->btw_procent,
             'eenheid' => $this->eenheid,
+            'arbeid' => $this->isArbeid(),
         ];
+    }
+
+    /**
+     * Arbeidsregel: eenheid uur en product "Arbeid…" (of een vrije regel zonder product).
+     * Oude offertes hebben ook andere producten met eenheid "uur" (bijv. "Stalen pui"); die tellen niet.
+     */
+    public function isArbeid(): bool
+    {
+        return mb_strtolower((string) $this->eenheid) === 'uur'
+            && ($this->product_naam === null || str_starts_with(mb_strtolower($this->product_naam), 'arbeid'));
     }
 
     public function totaalCent(): int

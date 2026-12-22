@@ -48,7 +48,8 @@ class OffertesController extends Controller
         return view('offertes.show', [
             'offerte' => $offerte,
             'groepen' => $groepen,
-            'totaal' => Berekening::opbrengst($offerte->telbareRegels(), Instelling::kostprijsPerUur()),
+            'totaal' => Berekening::opbrengst($offerte->telbareRegels(), Instelling::kostprijsPerUur(),
+                Instelling::doelPerUur(), Instelling::MINIMUM_UREN_VOOR_METER),
             'totalen' => $offerte->totalen(),
             'gelijkAanGripp' => $offerte->gelijkAanGripp(),
         ]);

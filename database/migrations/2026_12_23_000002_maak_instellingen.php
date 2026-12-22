@@ -19,7 +19,10 @@ return new class extends Migration
         $nu = now();
         DB::table('instellingen')->insert([
             ['sleutel' => 'kostprijs_per_uur_cent', 'waarde' => '5300', 'created_at' => $nu, 'updated_at' => $nu],
-            ['sleutel' => 'normaal_tarief_cent', 'waarde' => '8500', 'created_at' => $nu, 'updated_at' => $nu],
+            ['sleutel' => 'meter_oranje_vanaf_cent', 'waarde' => '8000', 'created_at' => $nu, 'updated_at' => $nu],
+            ['sleutel' => 'meter_groen_vanaf_cent', 'waarde' => '12000', 'created_at' => $nu, 'updated_at' => $nu],
+            ['sleutel' => 'meter_donkergroen_vanaf_cent', 'waarde' => '15000', 'created_at' => $nu, 'updated_at' => $nu],
+            ['sleutel' => 'meter_max_cent', 'waarde' => '20000', 'created_at' => $nu, 'updated_at' => $nu],
         ]);
     }
 

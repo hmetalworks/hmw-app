@@ -11,12 +11,14 @@ use Brick\Math\RoundingMode;
  *   korting = bruto × korting%, afgerond op centen; regel = bruto − korting;
  * - groepsprijs en totaal excl. btw: de afgeronde regels optellen;
  * - btw: per regel de btw afronden en die optellen;
- * - kosten = aantal × inkoopprijs per regel, afgerond (waterjet staat al op € 1,00/min inkoop);
- * - over = prijs − kosten; per werkuur = over / uren (regels met eenheid "uur");
+ * - kosten = aantal × inkoopprijs per regel, afgerond: materiaal, inkoop/uitbesteed werk en waterjet (€ 1,00/min);
+ *   arbeidsregels tellen niet als kosten (ook zzp-uren zijn arbeidsuren);
+ * - over = prijs − kosten; score per werkuur = over / arbeidsuren;
  * - winst = over − uren × kostprijs per werkuur (instelling).
  *
  * Een regel is hier een array met: aantal (string), verkoopprijs_cent, inkoopprijs_cent,
- * korting_procent (string), btw_procent (int), eenheid (string|null).
+ * korting_procent (string), btw_procent (int), eenheid (string|null),
+ * arbeid (bool, optioneel; zonder: eenheid "uur" telt als arbeid).
  */
 final class Berekening
 {
@@ -60,13 +62,20 @@ final class Berekening
     {
         $som = 0;
         foreach ($regels as $regel) {
-            $som += self::cent(BigDecimal::of((string) $regel['aantal'])->multipliedBy((int) $regel['inkoopprijs_cent']));
+            if (! self::isArbeid($regel)) {
+                $som += self::cent(BigDecimal::of((string) $regel['aantal'])->multipliedBy((int) $regel['inkoopprijs_cent']));
+            }
         }
 
         return $som;
     }
 
-    /** Arbeidsuren (2 decimalen, voor op het scherm): de regels met eenheid "uur". */
+    public static function isArbeid(array $regel): bool
+    {
+        return (bool) ($regel['arbeid'] ?? mb_strtolower((string) ($regel['eenheid'] ?? '')) === 'uur');
+    }
+
+    /** Arbeidsuren (2 decimalen, voor op het scherm). */
     public static function uren(iterable $regels): string
     {
         return (string) self::urenExact($regels)->toScale(2, RoundingMode::HalfUp);
@@ -76,7 +85,7 @@ final class Berekening
     {
         $som = BigDecimal::zero();
         foreach ($regels as $regel) {
-            if (mb_strtolower((string) ($regel['eenheid'] ?? '')) === 'uur') {
+            if (self::isArbeid($regel)) {
                 $som = $som->plus(BigDecimal::of((string) $regel['aantal']));
             }
         }
@@ -86,18 +95,21 @@ final class Berekening
 
     /**
      * Samenvatting voor "Wat levert het op?".
-     * loonkosten = uren × kostprijs per werkuur; winst = over − loonkosten.
+     * loonkosten = uren × kostprijs per werkuur; winst = over − loonkosten;
+     * t.o.v. doel = over − uren × doel per uur (positief = erboven).
+     * Onder het minimum aantal arbeidsuren geen score per werkuur (per_uur = null).
      *
-     * @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int, loonkosten: int, winst: int}
+     * @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int, loonkosten: int, winst: int, tov_doel: ?int, tov_doel_per_uur: ?int}
      */
-    public static function opbrengst(array $regels, int $kostprijsPerUur = 0): array
+    public static function opbrengst(array $regels, int $kostprijsPerUur = 0, int $doelPerUur = 0, int $minimumUren = 0): array
     {
         $prijs = self::prijs($regels);
         $kosten = self::kosten($regels);
         $over = $prijs - $kosten;
         $uren = self::urenExact($regels);
 
-        $perUur = $uren->isZero()
+        $zonderScore = $uren->isZero() || $uren->compareTo($minimumUren) < 0;
+        $perUur = $zonderScore
             ? null
             : self::cent(BigDecimal::of($over)->dividedBy($uren, 20, RoundingMode::HalfUp));
         $loonkosten = self::cent($uren->multipliedBy($kostprijsPerUur));
@@ -106,6 +118,8 @@ final class Berekening
             'prijs' => $prijs, 'kosten' => $kosten, 'over' => $over,
             'uren' => (string) $uren->toScale(2, RoundingMode::HalfUp), 'per_uur' => $perUur,
             'loonkosten' => $loonkosten, 'winst' => $over - $loonkosten,
+            'tov_doel' => $zonderScore ? null : $over - self::cent($uren->multipliedBy($doelPerUur)),
+            'tov_doel_per_uur' => $zonderScore ? null : $perUur - $doelPerUur,
         ];
     }
 

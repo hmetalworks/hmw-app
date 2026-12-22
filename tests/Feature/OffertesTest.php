@@ -84,6 +84,8 @@ class OffertesTest extends TestCase
             ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,96', '€ 1.405,36', '€ 769,36', '€ 117'])
             ->assertSee('Loonkosten')
             ->assertSee('Winst')
+            ->assertSee('€ 98 <span>per werkuur</span>', false)
+            ->assertSee('€ 5.971,97 onder € 120 per uur')
             ->assertSee('Wat levert het op?')
             ->assertSee('€ 35.365,46')
             ->assertSee('€ 42.792,26')
@@ -105,9 +107,12 @@ class OffertesTest extends TestCase
 
     public function test_kleur_volgt_kostprijs_en_tarief(): void
     {
-        $this->assertSame('rood', \App\Models\Instelling::kleur(5299));
-        $this->assertSame('oranje', \App\Models\Instelling::kleur(5300));
-        $this->assertSame('groen', \App\Models\Instelling::kleur(8500));
+        $this->assertSame('rood', \App\Models\Instelling::kleur(7999));
+        $this->assertSame('oranje', \App\Models\Instelling::kleur(8000));
+        $this->assertSame('oranje', \App\Models\Instelling::kleur(11999));
+        $this->assertSame('groen', \App\Models\Instelling::kleur(12000));
+        $this->assertSame('donkergroen', \App\Models\Instelling::kleur(15000));
+        $this->assertSame('donkergroen', \App\Models\Instelling::kleur(25000));
         $this->assertSame('grijs', \App\Models\Instelling::kleur(null));
     }
 
@@ -115,26 +120,56 @@ class OffertesTest extends TestCase
     {
         $kantoor = User::factory()->kantoor()->create();
 
-        $this->als($kantoor)->get(route('instellingen.index'))->assertOk()->assertSee('53,00')->assertSee('85,00');
+        $this->als($kantoor)->get(route('instellingen.index'))->assertOk()
+            ->assertSeeInOrder(['53,00', '80,00', '120,00', '150,00', '200,00']);
 
-        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => '55,50', 'tarief' => '€ 90'])
-            ->assertRedirect(route('instellingen.index'));
+        $goed = ['kostprijs' => '55,50', 'oranje' => '€ 85', 'groen' => '125', 'donkergroen' => '160', 'max' => '220'];
+        $this->als($kantoor)->put(route('instellingen.update'), $goed)->assertRedirect(route('instellingen.index'));
         $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
-        $this->assertSame(9000, \App\Models\Instelling::normaalTarief());
+        $this->assertSame(['oranje' => 8500, 'groen' => 12500, 'donkergroen' => 16000, 'max' => 22000], \App\Models\Instelling::meter());
 
-        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => 'veel', 'tarief' => '90'])
+        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => 'veel'] + $goed)
             ->assertSessionHasErrors('kostprijs');
-        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => '95', 'tarief' => '90'])
-            ->assertSessionHasErrors('tarief');
+        $this->als($kantoor)->put(route('instellingen.update'), ['groen' => '80'] + $goed)
+            ->assertSessionHasErrors('groen');
         $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
+        $this->assertSame(12500, \App\Models\Instelling::doelPerUur());
     }
 
     public function test_alleen_kantoor_ziet_instellingen(): void
     {
         foreach ([User::factory()->werkplaats()->create(), User::factory()->medewerker()->create()] as $gebruiker) {
             $this->als($gebruiker)->get(route('instellingen.index'))->assertForbidden();
-            $this->als($gebruiker)->put(route('instellingen.update'), ['kostprijs' => '1', 'tarief' => '2'])->assertForbidden();
+            $this->als($gebruiker)->put(route('instellingen.update'), ['kostprijs' => '1'])->assertForbidden();
         }
+    }
+
+    public function test_meter_vol_boven_max_maar_echt_getal(): void
+    {
+        $offerte = Offerte::create(['nummer' => 18500, 'onderwerp' => 'Snel klusje', 'datum' => '2026-12-20']);
+        $groep = $offerte->groepen()->create(['volgorde' => 1, 'aantal' => '1']);
+        $groep->regels()->create(['volgorde' => 1, 'product_naam' => 'Arbeid', 'aantal' => '2', 'eenheid' => 'uur', 'verkoopprijs_cent' => 25000]);
+
+        $this->als(User::factory()->kantoor()->create())->get(route('offertes.show', 18500))
+            ->assertOk()
+            ->assertSee('€ 250 <span>per werkuur</span>', false)
+            ->assertSee('€ 260,00 boven € 120 per uur')
+            ->assertSee('x2="164" y2="100"', false); // naald helemaal rechts (vol)
+    }
+
+    public function test_onder_2_arbeidsuren_alleen_wat_overblijft(): void
+    {
+        $offerte = Offerte::create(['nummer' => 18501, 'onderwerp' => 'Klein klusje', 'datum' => '2026-12-20']);
+        $groep = $offerte->groepen()->create(['volgorde' => 1, 'aantal' => '1']);
+        $groep->regels()->create(['volgorde' => 1, 'product_naam' => 'Arbeid', 'aantal' => '1.5', 'eenheid' => 'uur', 'verkoopprijs_cent' => 8500]);
+        $groep->regels()->create(['volgorde' => 2, 'product_naam' => 'Inkoop calculatie', 'aantal' => '1', 'eenheid' => 'stuks', 'verkoopprijs_cent' => 5000, 'inkoopprijs_cent' => 3000]);
+
+        $this->als(User::factory()->kantoor()->create())->get(route('offertes.show', 18501))
+            ->assertOk()
+            ->assertSee('Minder dan 2 arbeidsuren')
+            ->assertSee('€ 147,50')
+            ->assertDontSee('per werkuur</span>', false)
+            ->assertDontSee('<svg', false);
     }
 
     public function test_onbekende_offerte_geeft_404(): void
