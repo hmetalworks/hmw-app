@@ -47,9 +47,9 @@ class Offertegroep extends Model
         return $letter;
     }
 
-    /** @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int} */
+    /** @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int, loonkosten: int, winst: int} */
     public function opbrengst(): array
     {
-        return Berekening::opbrengst($this->regels->map->rekenwaarden()->all());
+        return Berekening::opbrengst($this->regels->map->rekenwaarden()->all(), Instelling::kostprijsPerUur());
     }
 }

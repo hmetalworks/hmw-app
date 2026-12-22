@@ -35,8 +35,8 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
   - min de kosten voor materiaal, inkoop en machine (inkoopprijzen van de regels; waterjet tegen € 1,00/min)
   - = wat er overblijft voor loon en winst
   - gedeeld door de arbeidsuren = **bedrag per werkuur**
-- Loonkosten worden in versie 1 nog niet afgetrokken. De kostprijs per uur volgt later, als Stefan die heeft bepaald.
-- Kleurbolletje: de grenzen zijn voorlopig instelbaar. Later komen ze uit de nacalculaties.
+- Daarna: min loonkosten (arbeidsuren × kostprijs per werkuur) = **winst**. De kostprijs per werkuur staat bij Instellingen (start € 53) en is aan te passen.
+- Kleurbolletje op het bedrag per werkuur: rood = onder de kostprijs (verlies), oranje = tussen kostprijs en normaal tarief, groen = vanaf normaal tarief (Instellingen, start € 85).
 
 ### Prijs
 - Rekenregel (zoals Gripp): per regel aantal × prijs afronden op centen, daarna de korting apart afronden en aftrekken; de afgeronde regels optellen. Btw per regel afronden.
@@ -67,7 +67,7 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
 - Prijs typen in plaats van een correctieregel, met de afwijking zichtbaar.
 - Pakketten in pakketten, bijvoorbeeld "Aanrijbeveiliging 3 m".
 - Bij een herhaalorder: "Prijzen bijwerken naar actueel".
-- Kostprijs per uur en vergelijken met nacalculaties ("normaal" per werkuur).
+- Vergelijken met nacalculaties (werkelijk per werkuur).
 - Waarschuwing bij een vaste prijs als de marge door een hogere inkoop te klein wordt.
 
 ## Testen (moet kloppen voor oplevering)

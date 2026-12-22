@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\InloggenController;
 use App\Http\Controllers\Auth\TweestapsController;
 use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
+use App\Http\Controllers\InstellingenController;
 use App\Http\Controllers\OffertesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/', [ControleController::class, 'index'])->name('index');
         Route::get('/pakket/{nummer}', [ControleController::class, 'pakket'])->whereNumber('nummer')->name('pakket');
         Route::get('/offertes', [ControleController::class, 'offertes'])->name('offertes');
+    });
+    Route::middleware('rol:kantoor')->prefix('instellingen')->name('instellingen.')->group(function () {
+        Route::get('/', [InstellingenController::class, 'index'])->name('index');
+        Route::put('/', [InstellingenController::class, 'update'])->name('update');
     });
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
         Route::get('/', [OffertesController::class, 'index'])->name('index');

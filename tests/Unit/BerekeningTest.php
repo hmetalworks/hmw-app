@@ -52,6 +52,20 @@ class BerekeningTest extends TestCase
         $this->assertSame(11711, $a['per_uur'], '€ 117 per werkuur');
     }
 
+    public function test_winst_na_loonkosten(): void
+    {
+        $a = Berekening::opbrengst($this->offerte18454()[0]['regels'], 5300);
+
+        $this->assertSame(63600, $a['loonkosten'], '12 u × € 53');
+        $this->assertSame(140536 - 63600, $a['winst']);
+
+        // Groep B: 41,555… uur; loonkosten van de exacte uren.
+        $b = Berekening::opbrengst($this->offerte18454()[1]['regels'], 5300);
+        $this->assertSame('41.56', $b['uren']);
+        $this->assertSame(220244, $b['loonkosten'], '41,5555… × € 53 = € 2.202,44');
+        $this->assertSame(795988 - 220244, $b['winst']);
+    }
+
     public function test_regel_met_korting_en_precies_aantal(): void
     {
         $regel = ['aantal' => '39.666666666667', 'verkoopprijs_cent' => 8500, 'korting_procent' => '10', 'inkoopprijs_cent' => 0];

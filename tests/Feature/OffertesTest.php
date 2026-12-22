@@ -81,7 +81,9 @@ class OffertesTest extends TestCase
             ->assertSee('Trolley bouwpakket')
             ->assertSee('t.a.v. Piet Test')
             ->assertSee('Totaal gelijk aan Gripp')
-            ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,96', '€ 1.405,36', '€ 117'])
+            ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,96', '€ 1.405,36', '€ 769,36', '€ 117'])
+            ->assertSee('Loonkosten')
+            ->assertSee('Winst')
             ->assertSee('Wat levert het op?')
             ->assertSee('€ 35.365,46')
             ->assertSee('€ 42.792,26')
@@ -99,6 +101,40 @@ class OffertesTest extends TestCase
             ->assertSee('Optie B telt niet mee')
             ->assertSee('Totaal offerte (zonder opties)')
             ->assertSee('€ 19.355,08');
+    }
+
+    public function test_kleur_volgt_kostprijs_en_tarief(): void
+    {
+        $this->assertSame('rood', \App\Models\Instelling::kleur(5299));
+        $this->assertSame('oranje', \App\Models\Instelling::kleur(5300));
+        $this->assertSame('groen', \App\Models\Instelling::kleur(8500));
+        $this->assertSame('grijs', \App\Models\Instelling::kleur(null));
+    }
+
+    public function test_instellingen_aanpassen(): void
+    {
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('instellingen.index'))->assertOk()->assertSee('53,00')->assertSee('85,00');
+
+        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => '55,50', 'tarief' => '€ 90'])
+            ->assertRedirect(route('instellingen.index'));
+        $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
+        $this->assertSame(9000, \App\Models\Instelling::normaalTarief());
+
+        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => 'veel', 'tarief' => '90'])
+            ->assertSessionHasErrors('kostprijs');
+        $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => '95', 'tarief' => '90'])
+            ->assertSessionHasErrors('tarief');
+        $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
+    }
+
+    public function test_alleen_kantoor_ziet_instellingen(): void
+    {
+        foreach ([User::factory()->werkplaats()->create(), User::factory()->medewerker()->create()] as $gebruiker) {
+            $this->als($gebruiker)->get(route('instellingen.index'))->assertForbidden();
+            $this->als($gebruiker)->put(route('instellingen.update'), ['kostprijs' => '1', 'tarief' => '2'])->assertForbidden();
+        }
     }
 
     public function test_onbekende_offerte_geeft_404(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OfferteStatus;
+use App\Models\Instelling;
 use App\Models\Offerte;
 use App\Offertes\Berekening;
 use Illuminate\Http\Request;
@@ -47,20 +48,9 @@ class OffertesController extends Controller
         return view('offertes.show', [
             'offerte' => $offerte,
             'groepen' => $groepen,
-            'totaal' => Berekening::opbrengst($offerte->telbareRegels()),
+            'totaal' => Berekening::opbrengst($offerte->telbareRegels(), Instelling::kostprijsPerUur()),
             'totalen' => $offerte->totalen(),
             'gelijkAanGripp' => $offerte->gelijkAanGripp(),
         ]);
-    }
-
-    /** Kleur van het bolletje bij een bedrag per werkuur (in centen). */
-    public static function kleur(?int $perUur): string
-    {
-        return match (true) {
-            $perUur === null => 'grijs',
-            $perUur >= config('hmw.per_uur_groen_vanaf') => 'groen',
-            $perUur >= config('hmw.per_uur_oranje_vanaf') => 'oranje',
-            default => 'rood',
-        };
     }
 }
