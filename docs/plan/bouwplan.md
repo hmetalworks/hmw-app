@@ -40,7 +40,7 @@ hergebruikt voor de facturen uit de app (stap 7).
 
 ## Stap 2 – Offertes
 - **2a Oude offertes inzien ✔ goedgekeurd door Stefan (22-12-2026).** Alle offertes uit Gripp (nachtelijke sync), rekenwerk gelijk aan Gripp tot op de cent (per regel afronden, korting apart), offertepagina zoals het ontwerp, "Wat levert het op?" standaard dicht met balkje (€/werkuur) en winst na loonkosten, Instellingen, opties uit de groepsnaam.
-- **2b Offertes maken en wijzigen:** nieuwe offerte, groepen (pakket 19 of ander pakket), regels, groepsaantal, vinkje Optie, groep kopiëren, **offerte dupliceren** naar een nieuwe offerte met nieuw nummer. Vooraf beslissen: vanaf welke dag nieuwe offertes alleen in de app (nummers botsen anders met Gripp).
+- **2b Offertes maken en wijzigen:** nieuwe offerte, groepen (pakket 19 of ander pakket), regels, groepsaantal, vinkje Optie, groep kopiëren, **offerte dupliceren** naar een nieuwe offerte met nieuw nummer. Nummers: eigen reeks vanaf 20000, dus geen botsing met Gripp.
 - 2c PDF · 2d mail · 2e materiaalprijzen.
 
 ## Planning (globaal, geen belofte)
