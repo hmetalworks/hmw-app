@@ -14,20 +14,25 @@ use InvalidArgumentException;
  */
 class InstellingenController extends Controller
 {
+    /** Veld op het formulier => sleutel in de tabel instellingen. */
+    private const VELDEN = [
+        'kostprijs' => 'kostprijs_per_uur_cent',
+        'oranje' => 'meter_oranje_vanaf_cent',
+        'groen' => 'meter_groen_vanaf_cent',
+        'donkergroen' => 'meter_donkergroen_vanaf_cent',
+        'max' => 'meter_max_cent',
+    ];
+
     public function index(): View
     {
         return view('instellingen.index', [
-            'kostprijs' => Instelling::kostprijsPerUur(),
-            'tarief' => Instelling::normaalTarief(),
+            'waarden' => collect(self::VELDEN)->map(fn ($sleutel) => Instelling::geheelGetal($sleutel))->all(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
-        $velden = $request->validate([
-            'kostprijs' => ['required', 'string', 'max:12'],
-            'tarief' => ['required', 'string', 'max:12'],
-        ]);
+        $velden = $request->validate(collect(self::VELDEN)->map(fn () => ['required', 'string', 'max:12'])->all());
 
         $centen = [];
         foreach ($velden as $veld => $tekst) {
@@ -40,12 +45,16 @@ class InstellingenController extends Controller
                 return back()->withInput()->withErrors([$veld => 'Het bedrag moet groter zijn dan 0.']);
             }
         }
-        if ($centen['tarief'] < $centen['kostprijs']) {
-            return back()->withInput()->withErrors(['tarief' => 'Je normale tarief is lager dan je kostprijs.']);
+
+        foreach ([['oranje', 'groen'], ['groen', 'donkergroen'], ['donkergroen', 'max']] as [$laag, $hoog]) {
+            if ($centen[$hoog] <= $centen[$laag]) {
+                return back()->withInput()->withErrors([$hoog => 'Moet hoger zijn dan de grens ervoor.']);
+            }
         }
 
-        Instelling::zet('kostprijs_per_uur_cent', $centen['kostprijs']);
-        Instelling::zet('normaal_tarief_cent', $centen['tarief']);
+        foreach (self::VELDEN as $veld => $sleutel) {
+            Instelling::zet($sleutel, $centen[$veld]);
+        }
 
         return redirect()->route('instellingen.index')->with('melding', 'Instellingen opgeslagen.');
     }

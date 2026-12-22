@@ -35,8 +35,15 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
   - min de kosten voor materiaal, inkoop en machine (inkoopprijzen van de regels; waterjet tegen € 1,00/min)
   - = wat er overblijft voor loon en winst
   - gedeeld door de arbeidsuren = **bedrag per werkuur**
-- Daarna: min loonkosten (arbeidsuren × kostprijs per werkuur) = **winst**. De kostprijs per werkuur staat bij Instellingen (start € 53) en is aan te passen.
-- Kleurbolletje op het bedrag per werkuur: rood = onder de kostprijs (verlies), oranje = tussen kostprijs en normaal tarief, groen = vanaf normaal tarief (Instellingen, start € 85).
+- Daarna: min loonkosten (arbeidsuren × kostprijs per werkuur, Instellingen, start € 53) = **winst**.
+- **Graadmeter** voor de hele offerte (zonder opties), € 0 – € 200 per werkuur:
+  - score = (prijs − inkoop materiaal − uitbesteed werk − waterjet) ÷ arbeidsuren; arbeidsuren = de Arbeid-regels (ook zzp);
+  - rood onder € 80, oranje € 80–120, groen € 120–150, donkergroen boven € 150;
+  - boven € 200 blijft de meter vol, met het echte getal erbij;
+  - erbij: hoeveel euro de klus boven of onder € 120 per uur zit;
+  - minder dan 2 arbeidsuren: geen meter, alleen het bedrag dat overblijft;
+  - alle grenzen aan te passen bij Instellingen.
+- Per groep een bolletje in dezelfde kleuren.
 
 ### Prijs
 - Rekenregel (zoals Gripp): per regel aantal × prijs afronden op centen, daarna de korting apart afronden en aftrekken; de afgeronde regels optellen. Btw per regel afronden.
