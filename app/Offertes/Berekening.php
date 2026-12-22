@@ -6,11 +6,12 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
 /**
- * Rekent offertes uit zoals Gripp, tot op de cent:
- * - regel = aantal × verkoopprijs × (1 − korting%), exact (niet afgerond);
- * - groepsprijs en totaal excl. btw: exacte regels optellen, pas aan het eind afronden;
- * - btw: per regel (afgerond op centen) de btw afronden en die optellen;
- * - kosten = aantal × inkoopprijs (waterjet staat al op € 1,00/min inkoop);
+ * Rekent offertes uit zoals Gripp, tot op de cent (nagerekend op alle offertes uit Gripp):
+ * - per regel: bruto = aantal × verkoopprijs, afgerond op centen;
+ *   korting = bruto × korting%, afgerond op centen; regel = bruto − korting;
+ * - groepsprijs en totaal excl. btw: de afgeronde regels optellen;
+ * - btw: per regel de btw afronden en die optellen;
+ * - kosten = aantal × inkoopprijs per regel, afgerond (waterjet staat al op € 1,00/min inkoop);
  * - over = prijs − kosten; per werkuur = over / uren (regels met eenheid "uur").
  *
  * Een regel is hier een array met: aantal (string), verkoopprijs_cent, inkoopprijs_cent,
@@ -18,32 +19,26 @@ use Brick\Math\RoundingMode;
  */
 final class Berekening
 {
-    /** Exacte regelprijs in centen (niet afgerond). */
-    public static function regelExact(array $regel): BigDecimal
-    {
-        $korting = BigDecimal::of((string) ($regel['korting_procent'] ?? '0'));
-
-        return BigDecimal::of((string) $regel['aantal'])
-            ->multipliedBy((int) $regel['verkoopprijs_cent'])
-            ->multipliedBy(BigDecimal::of(100)->minus($korting))
-            ->dividedBy(100, 20, RoundingMode::HalfUp);
-    }
-
-    /** Regelprijs afgerond op centen, zoals op het scherm en de PDF. */
+    /** Regelprijs in centen, zoals op het scherm en de PDF. */
     public static function regelTotaal(array $regel): int
     {
-        return self::cent(self::regelExact($regel));
+        $bruto = self::cent(BigDecimal::of((string) $regel['aantal'])->multipliedBy((int) $regel['verkoopprijs_cent']));
+        $korting = self::cent(BigDecimal::of($bruto)
+            ->multipliedBy(BigDecimal::of((string) ($regel['korting_procent'] ?? '0')))
+            ->dividedBy(100, 20, RoundingMode::HalfUp));
+
+        return $bruto - $korting;
     }
 
     /** @param  iterable<array>  $regels */
     public static function prijs(iterable $regels): int
     {
-        $som = BigDecimal::zero();
+        $som = 0;
         foreach ($regels as $regel) {
-            $som = $som->plus(self::regelExact($regel));
+            $som += self::regelTotaal($regel);
         }
 
-        return self::cent($som);
+        return $som;
     }
 
     /** @param  iterable<array>  $regels */
@@ -62,12 +57,12 @@ final class Berekening
     /** @param  iterable<array>  $regels */
     public static function kosten(iterable $regels): int
     {
-        $som = BigDecimal::zero();
+        $som = 0;
         foreach ($regels as $regel) {
-            $som = $som->plus(BigDecimal::of((string) $regel['aantal'])->multipliedBy((int) $regel['inkoopprijs_cent']));
+            $som += self::cent(BigDecimal::of((string) $regel['aantal'])->multipliedBy((int) $regel['inkoopprijs_cent']));
         }
 
-        return self::cent($som);
+        return $som;
     }
 
     /** Arbeidsuren: de regels met eenheid "uur". */

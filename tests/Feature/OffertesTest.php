@@ -81,7 +81,7 @@ class OffertesTest extends TestCase
             ->assertSee('Trolley bouwpakket')
             ->assertSee('t.a.v. Piet Test')
             ->assertSee('Totaal gelijk aan Gripp')
-            ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,95', '€ 1.405,35', '€ 117'])
+            ->assertSeeInOrder(['Afname 1 stuk', '€ 1.798,96', '€ 1.405,36', '€ 117'])
             ->assertSee('Wat levert het op?')
             ->assertSee('€ 35.365,46')
             ->assertSee('€ 42.792,26')
@@ -92,13 +92,13 @@ class OffertesTest extends TestCase
     {
         $offerte = $this->offerte(bAlsOptie: true, grippExcl: null);
 
-        $this->assertSame(3536546 - 1601039, $offerte->totalen()['excl']);
+        $this->assertSame(3536546 - 1601038, $offerte->totalen()['excl']);
 
         $this->als(User::factory()->kantoor()->create())->get(route('offertes.show', 18454))
             ->assertOk()
             ->assertSee('Optie B telt niet mee')
             ->assertSee('Totaal offerte (zonder opties)')
-            ->assertSee('€ 19.355,07');
+            ->assertSee('€ 19.355,08');
     }
 
     public function test_onbekende_offerte_geeft_404(): void
