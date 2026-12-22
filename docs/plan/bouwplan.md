@@ -17,15 +17,15 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
 | 9 | Homepagina Vandaag + materiaalprijzen | 05, 02 | Live bezig, klussen, briefing |
 | 10 | Parallel draaien met Gripp (1 maand), dan overstappen | – | Stefan akkoord |
 
-## Stap 1 – Basis (eerst dit)
+## Stap 1 – Basis ✔ goedgekeurd door Stefan (22-12-2026)
 1. ~~Techniek kiezen en voorleggen aan Stefan (framework, database, hosting) – kort, met kosten per maand.~~ Klaar: zie `techniek.md`.
 2. ~~Projectstructuur, tests en een testomgeving opzetten.~~ Klaar (21-12-2026): Laravel 13, tests in GitHub, automatisch uitrollen naar test.h-metalworks.nl.
 3. ~~Inloggen met de drie rollen (Kantoor, Werkplaats, Medewerker).~~ Klaar (21-12-2026).
    - 3a. Inloggen, tweestapsverificatie voor Kantoor, afscherming per rol, ingelogd blijven per rol, accounts via commando.
    - 3b. Scherm Gebruikers: Kantoor en Werkplaats maken medewerkers aan, zetten wachtwoorden, zetten accounts uit.
-4. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen. Zie `datamodel.md`.
-5. Sync vanuit Gripp (alleen lezen, elke nacht via een geplande taak, buiten werktijd): alleen wat sinds de vorige keer gewijzigd is. Inhoud: 2026-producten plus de producten uit de actieve pakketten, de actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen. Gripp blijft leidend tot de overstap; daarna gaat de sync uit. Eigen Gripp-API-sleutel met alleen leesrechten, als geheim (niet in git).
-6. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp. In de app: pagina Controle (alleen Kantoor).
+4. ~~Datamodel~~ Klaar. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen. Zie `datamodel.md`.
+5. ~~Sync~~ Klaar. Sync vanuit Gripp (alleen lezen, elke nacht via een geplande taak, buiten werktijd): alleen wat sinds de vorige keer gewijzigd is. Inhoud: 2026-producten plus de producten uit de actieve pakketten, de actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen. Gripp blijft leidend tot de overstap; daarna gaat de sync uit. Eigen Gripp-API-sleutel met alleen leesrechten, als geheim (niet in git).
+6. ~~Controle~~ Klaar. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp. In de app: pagina Controle (alleen Kantoor).
 
 Daarna laten zien aan Stefan, pas na zijn akkoord door naar stap 1b.
 
