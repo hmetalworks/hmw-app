@@ -39,6 +39,10 @@
     #groepen .c-eenheid select { font-size: 13px; }
     .c-prijs .ink { display: none; align-items: center; justify-content: flex-end; gap: 2px; font-size: 11px; color: var(--zacht); margin: 0; font-weight: normal; }
     body.intern-open .c-prijs .ink, body.bewerken .c-prijs .ink { display: flex; }
+    .c-prijs .factor { display: none; align-items: center; justify-content: flex-end; gap: 2px; font-size: 11px; color: #92400e; margin: 0; font-weight: normal; }
+    body.intern-open .c-prijs .factor, body.bewerken .c-prijs .factor { display: flex; }
+    .c-prijs .factor[hidden] { display: none !important; }
+    #groepen .c-prijs .factor input { width: 3.4rem; font-size: 11px; padding: 0 4px; color: #92400e; }
     #groepen .c-prijs .ink input { width: 4.4rem; font-size: 11px; padding: 0 4px; }
     .c-korting { display: flex; align-items: center; gap: 2px; }
     .c-totaal { text-align: right; padding-top: 3px; }
@@ -167,6 +171,34 @@
         if (e.target.name === 'aantal' && e.target.closest('summary')) groepAantal(e.target.closest('[data-groep]'), getal(e.target.value));
         herreken();
     });
+    // Factor (alleen bij regels met inkoop): prijs = inkoop × factor; prijs of inkoop wijzigen → factor rekent mee.
+    function factorBij(rij, bron) {
+        var inkoop = getal(veld(rij, 'inkoop').value), prijs = getal(veld(rij, 'verkoop').value);
+        var vak = rij.querySelector('.factor'), factor = rij.querySelector('[data-factor]');
+        if (!vak) return;
+        vak.hidden = !(inkoop > 0);
+        if (isNaN(inkoop) || inkoop <= 0) return;
+        if (bron === factor) {
+            var f = getal(factor.value);
+            if (isNaN(f)) { factor.classList.add('fout'); return; }
+            factor.classList.remove('fout');
+            veld(rij, 'verkoop').value = geld(Math.round(inkoop * f * 100));
+        } else if (!isNaN(prijs) && document.activeElement !== factor) {
+            factor.value = invoer(prijs / inkoop, 2);
+        }
+    }
+    groepenVak.addEventListener('input', function (e) {
+        var rij = e.target.closest('[data-regel]');
+        if (bewerken && rij && (e.target.matches('[data-factor]') || e.target.name === 'inkoop' || e.target.name === 'verkoop')) { factorBij(rij, e.target); herreken(); }
+    });
+    // Klik op een getal: hele getal geselecteerd, meteen overtypen (zoals Gripp).
+    groepenVak.addEventListener('focusin', function (e) {
+        var el = e.target;
+        if (!bewerken || !el.matches('input.getal')) return;
+        el.select();
+        el.addEventListener('mouseup', function stop(m) { m.preventDefault(); el.removeEventListener('mouseup', stop); });
+    });
+
     // Enter in een getalveld: door naar het volgende aantal.
     groepenVak.addEventListener('keydown', function (e) {
         if (!bewerken || e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
@@ -228,6 +260,7 @@
         veld(rij, 'inkoop').value = geld(r.inkoop || 0);
         veld(rij, 'korting').value = invoer(getal(String(r.korting || '0').replace('.', ',')), 2);
         bewerkbaar(rij, true);
+        factorBij(rij, null);
         return rij;
     }
     groepenVak.addEventListener('click', function (e) {

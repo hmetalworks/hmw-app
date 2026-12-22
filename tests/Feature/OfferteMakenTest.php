@@ -324,6 +324,6 @@ class OfferteMakenTest extends TestCase
             ->assertSee('data-bewerken', false)->assertSee('data-opslaan', false)->assertSee('data-annuleren', false)
             ->assertSee('name="aantal"', false)->assertSee('Prijs p.e.')->assertSee('Groep dupliceren')->assertSee('Regel verwijderen')
             ->assertSee('Waterjet snijden (20946)')->assertSee('Pakket 19 – A-Opdracht / offerte calculeren')
-            ->assertSee('id="bewerkgegevens"', false);
+            ->assertSee('id="bewerkgegevens"', false)->assertSee('data-factor', false)->assertSee('value="1,9"', false);
     }
 }

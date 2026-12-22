@@ -25,6 +25,8 @@
     <div class="c-prijs">
         <input type="text" name="verkoop" inputmode="decimal" class="stil getal" readonly aria-label="Prijs per eenheid" value="{{ $geld($r['verkoop']) }}">
         <label class="ink">Ink: <input type="text" name="inkoop" inputmode="decimal" class="stil getal" readonly aria-label="Inkoopprijs" value="{{ $geld($r['inkoop']) }}"></label>
+        <label class="factor" @if ($r['inkoop'] <= 0) hidden @endif>× <input type="text" data-factor inputmode="decimal" class="stil getal" readonly aria-label="Factor (prijs = inkoop × factor)" title="Factor: prijs = inkoop × factor"
+            value="{{ $r['inkoop'] > 0 ? \App\Support\Bedrag::invoer($r['verkoop'] / $r['inkoop'], 2) : '' }}"></label>
     </div>
     <div class="c-korting"><input type="text" name="korting" inputmode="decimal" class="stil getal" readonly aria-label="Korting in procent" value="{{ Bedrag::invoer($r['korting'], 2) }}"><span>%</span></div>
     <div class="c-totaal">
