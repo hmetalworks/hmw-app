@@ -52,6 +52,9 @@ class OffertesController extends Controller
                 Instelling::doelPerUur(), Instelling::MINIMUM_UREN_VOOR_METER),
             'totalen' => $offerte->totalen(),
             'gelijkAanGripp' => $offerte->gelijkAanGripp(),
+            'pakketten' => $offerte->isBewerkbaar()
+                ? \App\Models\Pakket::where('gearchiveerd', false)->orderBy('nummer')->get(['nummer', 'naam'])
+                : collect(),
         ]);
     }
 }

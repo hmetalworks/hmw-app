@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\TweestapsController;
 use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
 use App\Http\Controllers\InstellingenController;
+use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OffertesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -41,7 +42,11 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     });
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
         Route::get('/', [OffertesController::class, 'index'])->name('index');
+        Route::get('/nieuw', [OfferteMakenController::class, 'create'])->name('create');
+        Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::post('/{nummer}/groepen', [OfferteMakenController::class, 'groepToevoegen'])->whereNumber('nummer')->name('groepen.store');
+        Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');
     Route::view('/mijn-dag', 'start.mijn-dag')->name('medewerker.start');
