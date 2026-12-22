@@ -38,6 +38,11 @@ hergebruikt voor de facturen uit de app (stap 7).
 2. Klanten (debiteuren) en verkoopfacturen van Gripp naar Informer, elke factuur één keer (geen dubbele boekingen).
 3. Controle met Tim op de eerste facturen van januari; daarna automatisch elke nacht.
 
+## Stap 2 – Offertes
+- **2a Oude offertes inzien ✔ goedgekeurd door Stefan (22-12-2026).** Alle offertes uit Gripp (nachtelijke sync), rekenwerk gelijk aan Gripp tot op de cent (per regel afronden, korting apart), offertepagina zoals het ontwerp, "Wat levert het op?" standaard dicht met balkje (€/werkuur) en winst na loonkosten, Instellingen, opties uit de groepsnaam.
+- **2b Offertes maken en wijzigen:** nieuwe offerte, groepen (pakket 19 of ander pakket), regels, groepsaantal, vinkje Optie, groep kopiëren, **offerte dupliceren** naar een nieuwe offerte met nieuw nummer. Nummers: eigen reeks vanaf 20000, dus geen botsing met Gripp.
+- 2c PDF · 2d mail · 2e materiaalprijzen.
+
 ## Planning (globaal, geen belofte)
 Januari: stap 1 af, brug naar Informer, offertes. Februari: opdrachten, klokken, uren.
 Maart: planning, facturen uit de app. April: parallel draaien en overstappen.
