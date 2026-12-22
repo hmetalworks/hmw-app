@@ -9,7 +9,10 @@ Een opdracht is het hart van de app: calculeren, plannen, klokken, nacalculeren 
 ## Aanmaken
 - Vanuit een offerte bij akkoord: groepen en regels gaan één op één mee, behalve opties die niet gekozen zijn.
 - Direct, zonder offerte. Dat kunnen Stefan en Iwan (op de werkplaats-pc).
-- Opdrachtnummer loopt door vanaf het laatste Gripp-nummer (HMW18xxx).
+- Nummers: offertes en opdrachten delen één reeks, in de app vanaf **20000** (zoals in Gripp één reeks). Oude Gripp-opdrachten houden hun nummer (HMW18xxx).
+- Een opdracht uit een offerte houdt **hetzelfde nummer** als de offerte.
+- Andersom kan ook: van een opdracht een offerte maken, met **hetzelfde nummer**.
+- **Dupliceren** naar een nieuwe offerte of een nieuwe opdracht geeft een **nieuw nummer**.
 
 ## Kop
 - Relatie, contactpersoon (met telefoon), klantreferentie, naam, leverdatum.

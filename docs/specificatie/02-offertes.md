@@ -11,8 +11,8 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
 ### Offerte (kop)
 - Relatie, contactpersoon, klantreferentie, onderwerp, datum, geldigheid.
 - Status: concept, verzonden, akkoord, afgewezen.
-- Offertenummer: de app heeft een eigen reeks vanaf **20000** (besloten 22-12-2026). Zo botsen nummers nooit met Gripp (nu rond 18480), ook niet als Gripp er een tijd naast draait. Oude Gripp-offertes houden hun eigen nummer.
-- **Dupliceren:** elke offerte (ook een oude uit Gripp) kopiëren naar een nieuwe offerte met nieuw nummer, datum vandaag, status concept, alle groepen/regels/opties mee; relatie en contactpersoon direct te wijzigen. Prijzen blijven zoals in de oude offerte. De oude offerte verandert niet.
+- Offertenummer: de app heeft een eigen reeks vanaf **20000** (besloten 22-12-2026), gedeeld met opdrachten. Offerte → opdracht en opdracht → offerte houden hetzelfde nummer. Zo botsen nummers nooit met Gripp (nu rond 18480), ook niet als Gripp er een tijd naast draait. Oude Gripp-offertes houden hun eigen nummer.
+- **Dupliceren:** elke offerte (ook een oude uit Gripp) kopiëren naar een nieuwe offerte of opdracht met nieuw nummer, datum vandaag, status concept, alle groepen/regels/opties mee; relatie en contactpersoon direct te wijzigen. Prijzen blijven zoals in de oude offerte. De oude offerte verandert niet.
 
 ### Groepen
 - Een nieuwe groep start altijd met pakket 19 "A-Opdracht / offerte calculeren": Arbeid, Inkoop calculatie, Materiaal calculatie, Waterjet snijden, Waterjet starttarief, Beitswater, Correctie definitieve prijs.
