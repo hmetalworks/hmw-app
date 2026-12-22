@@ -2,6 +2,7 @@
 @use('App\Models\Instelling')
 @php
     $opties = $groepen->filter(fn ($g) => $g['groep']->is_optie);
+    $eenheden = $bewerkbaar['eenheden'] ?? [];
 @endphp
 @extends('layouts.app')
 @section('titel', 'Offerte '.$offerte->nummer)
@@ -19,12 +20,15 @@
         </p>
     </div>
     <div class="knoppen">
-        @if ($offerte->isBewerkbaar())
-            <a class="knop klein licht" href="{{ route('offertes.edit', $offerte->nummer) }}">Wijzigen</a>
+        @if ($bewerkbaar)
+            <button type="button" class="knop klein licht alleen-bewerken" data-annuleren>Annuleren</button>
+            <button type="button" class="knop klein alleen-bewerken" data-opslaan>Opslaan</button>
+            <a class="knop klein licht alleen-lezen" href="{{ route('offertes.edit', $offerte->nummer) }}" title="Klant, contactpersoon, onderwerp, referentie, datum">Gegevens</a>
+            <button type="button" class="knop klein alleen-lezen" data-bewerken>Bewerken</button>
         @endif
-        <button type="button" class="knop klein licht" disabled title="Komt in stap 2c">PDF bekijken</button>
-        <button type="button" class="knop klein licht" disabled title="Komt in stap 2d">Versturen per mail</button>
-        <button type="button" class="knop klein" disabled title="Komt in stap 3">Akkoord → opdracht</button>
+        <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2c">PDF bekijken</button>
+        <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2d">Versturen per mail</button>
+        <button type="button" class="knop klein alleen-lezen" disabled title="Komt in stap 3">Akkoord → opdracht</button>
     </div>
 </div>
 
@@ -34,9 +38,7 @@
     <p class="gripp fout-blok">Let op: Gripp gaf {{ Bedrag::tekst($offerte->gripp_totaal_excl_cent) }} excl. btw, de app rekent {{ Bedrag::tekst($offerte->totalen(metOpties: true)['excl']) }} (alle groepen, ook opties).</p>
 @endif
 
-@if ($errors->any())
-    <div class="gripp fout-blok">@foreach ($errors->all() as $fout)<div>{{ $fout }}</div>@endforeach</div>
-@endif
+<div class="gripp fout-blok" id="fouten" hidden></div>
 
 <div class="tweekoloms">
     <div class="links">
@@ -48,26 +50,30 @@
             </div>
         </div>
 
+        <div id="groepen">
         @forelse ($groepen as $i => $g)
+            @if ($bewerkbaar)
+                @include('offertes.groep-bewerken', ['g' => $g, 'open' => true])
+            @else
             @php
                 $groep = $g['groep'];
                 $o = $g['opbrengst'];
                 $zichtbaar = $groep->regels->reject->isLeeg();
                 $leeg = $groep->regels->filter->isLeeg();
             @endphp
-            <details class="groep" id="groep-{{ $groep->id }}" data-groep="{{ $groep->id }}" @if ($groep->is_optie) data-optie @endif @if ($i === 0 || $offerte->isBewerkbaar()) open @endif>
+            <details class="groep" id="groep-{{ $groep->id }}" data-groep="{{ $groep->id }}" @if ($groep->is_optie) data-optie @endif @if ($i === 0) open @endif>
                 <summary>
                     <span class="pijl" aria-hidden="true"></span>
                     <span class="letter">{{ $g['letter'] }}</span>
                     <div class="groepnaam">
                         <div class="naam">{{ $groep->naam ?? 'Groep '.$g['letter'] }}</div>
-                        <div class="zacht klein" data-ververs="groep-{{ $groep->id }}-meta">
+                        <div class="zacht klein">
                             @if ($groep->pakket_nummer) Pakket {{ $groep->pakket_nummer }} · @endif
                             aantal {{ Bedrag::getal((string) $groep->aantal) }} · {{ Bedrag::getal($o['uren']) }} werkuren
                             @if ($groep->is_optie) <span class="optie">Optie</span> @endif
                         </div>
                     </div>
-                    <div class="cijfers" data-ververs="groep-{{ $groep->id }}-cijfers">
+                    <div class="cijfers">
                         <div><div class="klein zacht">Prijs</div><strong data-groep-prijs>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
                         <div class="intern"><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
                         <div class="intern"><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
@@ -75,27 +81,10 @@
                             <div class="intern"><div class="klein zacht">Per werkuur</div><strong class="nowrap"><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ Bedrag::heleEuros($o['per_uur']) }}</strong></div>
                         @endif
                     </div>
-                    @if ($offerte->isBewerkbaar())
-                        <div class="groepknoppen">
-                            <a class="icoon" href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}" title="Naam, omschrijving en aantal wijzigen" aria-label="Groep wijzigen">✎</a>
-                            <button type="submit" class="icoon" form="dup-groep-{{ $groep->id }}" title="Groep dupliceren" aria-label="Groep dupliceren">⧉</button>
-                            <button type="submit" class="icoon" form="weg-groep-{{ $groep->id }}" title="Groep verwijderen" aria-label="Groep verwijderen">🗑</button>
-                        </div>
-                    @endif
                 </summary>
-                @if ($offerte->isBewerkbaar())
-                    <form id="dup-groep-{{ $groep->id }}" method="post" action="{{ route('offertes.groepen.dupliceren', [$offerte->nummer, $groep->id]) }}" hidden>@csrf</form>
-                    <form id="weg-groep-{{ $groep->id }}" method="post" action="{{ route('offertes.groepen.destroy', [$offerte->nummer, $groep->id]) }}" hidden
-                          data-bevestig="Groep {{ $g['letter'] }} '{{ $groep->naam }}' met alle regels verwijderen?">@csrf @method('delete')</form>
-                @endif
                 @if ($groep->omschrijving)
                     <div class="groepomschrijving">{{ $groep->omschrijving }}</div>
-                @elseif ($offerte->isBewerkbaar())
-                    <div class="groepomschrijving"><a class="zacht" href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}">+ Omschrijving voor de klant toevoegen</a></div>
                 @endif
-                @if ($offerte->isBewerkbaar())
-                    @include('offertes.regels-bewerken', ['groep' => $groep])
-                @else
                 <div class="tabel-scroll">
                 <table class="regels">
                     <thead><tr><th>Regel</th><th>Omschrijving</th><th class="getal">Aantal</th><th class="getal intern">Inkoop</th><th class="getal">Verkoop</th><th class="getal">Korting</th><th class="getal">Totaal</th></tr></thead>
@@ -120,33 +109,46 @@
                     @endif
                 </table>
                 </div>
-                @endif
             </details>
+            @endif
         @empty
-            <p class="zacht">Deze offerte heeft nog geen groepen.</p>
+            <p class="zacht" data-geen-groepen>Deze offerte heeft nog geen groepen.</p>
         @endforelse
+        </div>
 
-        @if ($offerte->isBewerkbaar())
-            <form method="post" action="{{ route('offertes.groepen.store', $offerte->nummer) }}" class="groepform">
-                @csrf
-                <input type="text" name="naam" placeholder="Naam van de nieuwe groep" aria-label="Naam van de nieuwe groep">
-                <select name="pakket" aria-label="Pakket">
-                    @foreach ($pakketten as $p)
-                        <option value="{{ $p->nummer }}" @selected($p->nummer === \App\Http\Controllers\OfferteMakenController::BASISPAKKET)>Pakket {{ $p->nummer }} – {{ $p->naam }}</option>
+        @if ($bewerkbaar)
+            <div class="groepform alleen-bewerken">
+                <input type="text" data-nieuwe-groep-naam placeholder="Naam van de nieuwe groep" aria-label="Naam van de nieuwe groep">
+                <select data-nieuwe-groep-pakket aria-label="Pakket">
+                    @foreach ($bewerkbaar['pakketten'] as $i => $p)
+                        <option value="{{ $i }}" @selected($p['nummer'] === \App\Http\Controllers\OfferteMakenController::BASISPAKKET)>Pakket {{ $p['nummer'] }} – {{ $p['naam'] }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="knop klein">+ Groep</button>
-            </form>
+                <button type="button" class="knop klein" data-groep-toevoegen>+ Groep</button>
+            </div>
+            <p class="zacht klein alleen-lezen">Klik op <strong>Bewerken</strong> om groepen en regels aan te passen.</p>
+            <div class="opslaanbalk alleen-bewerken">
+                <span class="zacht klein" data-status>Bewerken: niets wordt bewaard tot je op Opslaan klikt.</span>
+                <button type="button" class="knop klein licht" data-annuleren>Annuleren</button>
+                <button type="button" class="knop klein" data-opslaan>Opslaan</button>
+            </div>
+            <template id="sjabloon-groep">@include('offertes.groep-bewerken', ['g' => null, 'open' => true])</template>
+            <template id="sjabloon-rij">@include('offertes.rij', ['r' => null, 'eenheden' => $bewerkbaar['eenheden']])</template>
+            @php
+                $voorBrowser = ['producten' => $bewerkbaar['producten'], 'pakketten' => $bewerkbaar['pakketten'],
+                    'opslaan' => route('offertes.inhoud.update', $offerte->nummer), 'terug' => route('offertes.show', $offerte->nummer)];
+            @endphp
+            <script type="application/json" id="bewerkgegevens">{!! json_encode($voorBrowser, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
         @else
             <p class="zacht klein">Offerte uit Gripp: alleen inzien. Dupliceren naar een nieuwe offerte komt in een volgende stap.</p>
         @endif
     </div>
 
     <div class="rechts">
-        <section class="kaart klein-kaart" data-ververs="totalen">
+        <section class="kaart klein-kaart">
             <div class="regel"><span class="zacht">Totaal excl. btw{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong data-totaal-excl>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
-            <div class="regel"><span class="zacht">Btw</span><span>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
-            <div class="regel"><strong>Totaal incl. btw</strong><strong>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
+            <div class="regel"><span class="zacht">Btw</span><span data-totaal-btw>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
+            <div class="regel"><strong>Totaal incl. btw</strong><strong data-totaal-incl>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
             @foreach ($opties as $g)
                 <div class="regel optietekst"><span>Optie {{ $g['letter'] }}: {{ $g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
             @endforeach
@@ -155,7 +157,6 @@
         {{-- Standaard dicht: klanten die meekijken zien geen marge. Open/dicht wordt per computer onthouden. --}}
         <details class="kaart klein-kaart opbrengst" id="opbrengst">
             <summary><span class="pijl" aria-hidden="true"></span> Wat levert het op?</summary>
-            <div data-ververs="opbrengst">
             <div class="klein zacht">Hele offerte{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</div>
             @include('offertes.balk', ['opbrengst' => $totaal])
             @foreach ($groepen as $g)
@@ -178,7 +179,6 @@
                 <div class="regel"><span class="zacht">Loonkosten {{ Bedrag::getal($totaal['uren']) }} u × {{ Bedrag::tekst(Instelling::kostprijsPerUur()) }}</span><span>− {{ Bedrag::tekst($totaal['loonkosten']) }}</span></div>
                 <div class="regel"><strong>Winst</strong><strong @class(['negatief' => $totaal['winst'] < 0])>{{ Bedrag::tekst($totaal['winst']) }}</strong></div>
             </div>
-            </div>
             <p class="zacht klein">Score = (prijs − materiaal, inkoop/uitbesteed, waterjet) ÷ arbeidsuren. Kleuren: rood onder {{ Bedrag::heleEuros(Instelling::meter()['oranje']) }}, oranje tot {{ Bedrag::heleEuros(Instelling::meter()['groen']) }}, groen tot {{ Bedrag::heleEuros(Instelling::meter()['donkergroen']) }}, daarboven donkergroen. Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
         </details>
 
@@ -188,6 +188,10 @@
     </div>
 </div>
 @endsection
+
+@if ($bewerkbaar)
+    @include('offertes.bewerken')
+@endif
 
 @push('stijl')
 <style>

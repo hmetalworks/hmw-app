@@ -53,4 +53,12 @@ final class Bedrag
 
         return str_contains($tekst, ',') ? rtrim(rtrim($tekst, '0'), ',') : $tekst;
     }
+
+    /** Voor een invulveld: zonder duizendtallen (anders leest "1.584" als 1,584). "1584.000" → "1584"; "0.75" → "0,75" */
+    public static function invoer(string|float|int $waarde, int $decimalen = 10): string
+    {
+        $tekst = number_format((float) $waarde, $decimalen, ',', '');
+
+        return str_contains($tekst, ',') ? rtrim(rtrim($tekst, '0'), ',') : $tekst;
+    }
 }
