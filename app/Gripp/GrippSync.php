@@ -8,7 +8,10 @@ use App\Enums\FactuurVia;
 use App\Enums\GrootboekSoort;
 use App\Enums\RelatieSoort;
 use App\Models\BtwTarief;
+use App\Enums\OfferteStatus;
 use App\Models\Contactpersoon;
+use App\Models\Offerte;
+use App\Models\Offertegroep;
 use App\Models\Eenheid;
 use App\Models\Grootboekrekening;
 use App\Models\Pakket;
@@ -26,7 +29,10 @@ use Illuminate\Support\Facades\DB;
  */
 class GrippSync
 {
-    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen'];
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes'];
+
+    /** Offertes met al hun regels zijn groot: minder per verzoek. */
+    private const OFFERTES_PER_PAGINA = 50;
 
     /** Marge bij "sinds de vorige keer", tegen klokverschil. */
     private const MARGE_MINUTEN = 10;
@@ -67,6 +73,7 @@ class GrippSync
                 'pakketten' => $this->pakketten(),
                 'relaties' => $this->relaties($vanaf),
                 'contactpersonen' => $this->contactpersonen($vanaf),
+                'offertes' => $this->offertes($vanaf),
             };
 
             $this->bewaarStatus($onderdeel, $start);
@@ -333,6 +340,142 @@ class GrippSync
         }
     }
 
+
+    /**
+     * Offertes van alle jaren, met groepen en regels (als kopie). Regels worden per offerte vervangen.
+     * In Gripp staan de regels als totaal voor de groep; het groepsaantal is daar alleen informatie.
+     */
+    private function offertes(?CarbonInterface $vanaf): void
+    {
+        foreach ($this->gewijzigdSinds('offer', $vanaf, self::OFFERTES_PER_PAGINA) as $r) {
+            DB::transaction(fn () => $this->offerte($r));
+        }
+    }
+
+    private function offerte(array $r): void
+    {
+        $relatie = isset($r['company']['id']) ? Relatie::where('gripp_id', $r['company']['id'])->first() : null;
+        $contact = isset($r['contact']['id']) ? Contactpersoon::where('gripp_id', $r['contact']['id'])->first() : null;
+
+        $offerte = $this->bewaar(Offerte::class, 'offertes', $r['id'], [
+            'nummer' => (int) $r['number'],
+            'relatie_id' => $relatie?->id,
+            'relatie_naam' => $relatie?->naam ?? $this->tekst($r['company']['searchname'] ?? null),
+            'contactpersoon_id' => $contact?->id,
+            'contactpersoon_naam' => $contact?->volledigeNaam() ?: $this->zonderBedrijf($r['contact']['searchname'] ?? null),
+            'onderwerp' => $this->tekst($r['name'] ?? null) ?? $this->tekst($r['subject'] ?? null) ?? 'Offerte '.$r['number'],
+            'klantreferentie' => $this->tekst($r['clientreference'] ?? null),
+            'datum' => substr((string) ($r['date']['date'] ?? $r['createdon']['date'] ?? now()), 0, 10),
+            'geldig_dagen' => preg_match('/(\d+)\s*dag/i', (string) ($r['validity']['searchname'] ?? ''), $m) ? (int) $m[1] : 30,
+            'status' => $this->offerteStatus($r),
+            'omschrijving' => $this->platteTekst($r['description'] ?? null),
+            'gripp_totaal_excl_cent' => isset($r['totalexclvat']) ? $this->centen($r['totalexclvat']) : null,
+            'gripp_totaal_incl_cent' => isset($r['totalinclvat']) ? $this->centen($r['totalinclvat']) : null,
+            'gripp_status' => $this->tekst($r['status']['searchname'] ?? null),
+        ]);
+
+        // Groepen en regels opnieuw opbouwen (cascade verwijdert de regels).
+        $groepIds = Offertegroep::where('offerte_id', $offerte->id)->pluck('id');
+        \App\Models\Offerteregel::whereIn('offertegroep_id', $groepIds)->delete();
+        Offertegroep::whereIn('id', $groepIds)->delete();
+
+        $regels = $r['offerlines'] ?? [];
+        usort($regels, fn ($a, $b) => ($a['_ordering'] ?? 0) <=> ($b['_ordering'] ?? 0));
+
+        $groep = null;
+        $groepVolgorde = 0;
+        $regelVolgorde = 0;
+        foreach ($regels as $regel) {
+            $soort = mb_strtoupper((string) ($regel['rowtype']['searchname'] ?? ''));
+            if (str_starts_with($soort, 'GROEP')) {
+                $groep = Offertegroep::create([
+                    'offerte_id' => $offerte->id,
+                    'volgorde' => ++$groepVolgorde,
+                    'naam' => $this->tekst($regel['additionalsubject'] ?? null),
+                    'omschrijving' => $this->platteTekst($regel['description'] ?? null),
+                    'aantal' => $this->aantal($regel['amount'] ?? 1),
+                    'gripp_id' => $regel['id'] ?? null,
+                ]);
+                $regelVolgorde = 0;
+
+                continue;
+            }
+
+            // Regels vóór de eerste groep: een groep zonder naam.
+            $groep ??= Offertegroep::create(['offerte_id' => $offerte->id, 'volgorde' => ++$groepVolgorde, 'aantal' => '1']);
+
+            [$productNaam, $productNummer] = $this->productUitZoeknaam($regel['product']['searchname'] ?? null);
+            $groep->regels()->create([
+                'volgorde' => ++$regelVolgorde,
+                'product_id' => isset($regel['product']['id']) ? Product::where('gripp_id', $regel['product']['id'])->value('id') : null,
+                'product_nummer' => $productNummer,
+                'product_naam' => $productNaam,
+                'omschrijving' => $this->platteTekst($regel['description'] ?? null),
+                'aantal' => $this->aantal($regel['amount'] ?? 0),
+                'eenheid' => isset($regel['unit']['id']) ? $this->eenheid($regel['unit'])->naam : null,
+                'verkoopprijs_cent' => $this->prijsCenten($regel['sellingprice'] ?? 0, $offerte->nummer),
+                'inkoopprijs_cent' => $this->prijsCenten($regel['buyingprice'] ?? 0, $offerte->nummer),
+                'korting_procent' => number_format((float) ($regel['discount'] ?? 0), 2, '.', ''),
+                'btw_procent' => isset($regel['vat']) ? $this->btw($regel['vat'])->percentage : 21,
+                'gripp_id' => $regel['id'] ?? null,
+            ]);
+        }
+    }
+
+    private function offerteStatus(array $r): OfferteStatus
+    {
+        $tekst = mb_strtolower(($r['status']['searchname'] ?? '').' '.($r['acceptancestatus']['searchname'] ?? '').' '.($r['phase']['searchname'] ?? ''));
+
+        return match (true) {
+            str_contains($tekst, 'afgewezen') || str_contains($tekst, 'verloren') || str_contains($tekst, 'declined') => OfferteStatus::Afgewezen,
+            str_contains($tekst, 'akkoord') || str_contains($tekst, 'geaccepteerd') || str_contains($tekst, 'gewonnen') || str_contains($tekst, 'accepted') || ! empty($r['acceptedon']) => OfferteStatus::Akkoord,
+            str_contains($tekst, 'verzonden') || str_contains($tekst, 'verstuurd') => OfferteStatus::Verzonden,
+            default => OfferteStatus::Concept,
+        };
+    }
+
+    /** "Arbeid (20015)" → ["Arbeid", 20015]; "Groep" → ["Groep", null] */
+    private function productUitZoeknaam(?string $zoeknaam): array
+    {
+        $zoeknaam = $this->tekst($zoeknaam);
+        if ($zoeknaam !== null && preg_match('/^(.*\S)\s*\((\d+)\)$/u', $zoeknaam, $m)) {
+            return [$m[1], (int) $m[2]];
+        }
+
+        return [$zoeknaam, null];
+    }
+
+    /** "Bedrijf B.V. - Jan Jansen" → "Jan Jansen" */
+    private function zonderBedrijf(?string $zoeknaam): ?string
+    {
+        $zoeknaam = $this->tekst($zoeknaam);
+
+        return $zoeknaam === null ? null : trim(preg_replace('/^.* - /u', '', $zoeknaam));
+    }
+
+    /** Aantal zo precies als Gripp het geeft (Gripp rekent met veel decimalen). */
+    private function aantal(mixed $waarde): string
+    {
+        if (is_float($waarde)) {
+            $waarde = json_encode($waarde); // kortste exacte weergave, geen afronding op 14 cijfers
+        }
+        $tekst = trim((string) $waarde);
+
+        return is_numeric($tekst) ? (string) \Brick\Math\BigDecimal::of($tekst) : '0';
+    }
+
+    /** Prijs naar centen; meer dan 2 decimalen wordt gemeld en afgerond. */
+    private function prijsCenten(mixed $waarde, int $offertenummer): int
+    {
+        try {
+            return $this->centen($waarde);
+        } catch (\InvalidArgumentException) {
+            $this->melding('offertes', "Offerte {$offertenummer}: prijs {$waarde} heeft meer dan 2 decimalen, afgerond.");
+
+            return (int) round(((float) $waarde) * 100);
+        }
+    }
+
     // ---------------------------------------------------------------- hulpjes
 
     /**
@@ -358,17 +501,17 @@ class GrippSync
     }
 
     /** Alles, of alleen wat sinds $vanaf nieuw of gewijzigd is (twee vragen: aangemaakt en gewijzigd). */
-    private function gewijzigdSinds(string $onderdeel, ?CarbonInterface $vanaf): iterable
+    private function gewijzigdSinds(string $onderdeel, ?CarbonInterface $vanaf, ?int $perPagina = null): iterable
     {
         if ($vanaf === null) {
-            yield from $this->gripp->alles($onderdeel);
+            yield from $this->gripp->alles($onderdeel, [], $perPagina);
 
             return;
         }
 
         $gezien = [];
         foreach (['createdon', 'updatedon'] as $veld) {
-            foreach ($this->gripp->alles($onderdeel, [$this->filter("{$onderdeel}.{$veld}", 'greaterequals', $vanaf)]) as $r) {
+            foreach ($this->gripp->alles($onderdeel, [$this->filter("{$onderdeel}.{$veld}", 'greaterequals', $vanaf)], $perPagina) as $r) {
                 if (! isset($gezien[$r['id']])) {
                     $gezien[$r['id']] = true;
                     yield $r;

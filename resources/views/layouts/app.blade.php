@@ -9,16 +9,28 @@
         :root { --blauw: #1e3a5f; --rand: #e5e7eb; --tekst: #1f2937; --zacht: #6b7280; --fout: #b91c1c; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f5f7; color: var(--tekst); }
-        header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1.25rem; background: var(--blauw); color: #fff; }
-        header .naam { font-weight: 600; }
-        header nav { display: flex; gap: 1.25rem; align-items: center; }
-        header a { color: #fff; text-decoration: none; }
-        header a:hover { text-decoration: underline; }
-        header .wie { font-size: .9rem; opacity: .9; }
-        header form { margin: 0; }
-        header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: .35rem .75rem; cursor: pointer; }
+        .schil { display: flex; flex-wrap: wrap; min-height: 100vh; }
+        aside.zijbalk { flex: 0 0 220px; background: #0f172a; padding: 20px 14px; display: flex; flex-direction: column; gap: 24px; }
+        .merk { display: flex; align-items: center; gap: 10px; padding: 4px 8px; color: #fff; text-decoration: none; font-weight: 600; }
+        .merk span.logo { width: 32px; height: 32px; border-radius: 8px; background: #1d4ed8; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+        nav.menu { display: flex; flex-direction: column; gap: 2px; }
+        nav.menu a { padding: 9px 12px; border-radius: 8px; color: #cbd5e1; font-size: 14px; text-decoration: none; }
+        nav.menu a:hover, nav.menu a.actief { background: #1e293b; color: #fff; }
+        nav.menu a.actief { font-weight: 600; }
+        .wie { margin-top: auto; padding: 12px; border-radius: 8px; background: #1e293b; color: #cbd5e1; font-size: 12px; line-height: 1.5; }
+        .wie strong { color: #fff; display: block; }
+        .wie button { margin-top: 8px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: .3rem .7rem; cursor: pointer; font-size: 12px; }
+        .wie form { margin: 0; }
+        .schil > main { flex: 999 1 560px; min-width: 0; }
+        @media (max-width: 800px) {
+            aside.zijbalk { flex: 1 1 100%; padding: 10px; gap: 10px; }
+            nav.menu { flex-direction: row; flex-wrap: wrap; }
+            .wie { margin-top: 0; }
+        }
         main { max-width: 30rem; margin: 8vh auto; padding: 0 1rem; }
         main.breed { max-width: 60rem; margin-top: 2rem; }
+        main.vol { max-width: none; margin: 0; padding: 28px 32px; }
+        @media (max-width: 800px) { main.vol { padding: 16px 12px; } }
         .kaart { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.1); padding: 1.75rem; }
         h1 { margin: 0 0 1rem; font-size: 1.4rem; }
         h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
@@ -51,25 +63,32 @@
         td.getal, th.getal { text-align: right; white-space: nowrap; }
         .codes span { background: #f3f4f6; border-radius: 6px; padding: .4rem; text-align: center; }
     </style>
+    @stack('stijl')
 </head>
 <body>
 @auth
-    <header>
-        <nav>
-            <a class="naam" href="{{ route('start') }}">{{ config('app.name') }}</a>
+<div class="schil">
+    <aside class="zijbalk">
+        <a class="merk" href="{{ route('start') }}"><span class="logo">HMW</span>{{ config('app.name') }}</a>
+        <nav class="menu">
+            @if (auth()->user()->rol->value === 'kantoor')
+                <a href="{{ route('offertes.index') }}" @class(['actief' => request()->routeIs('offertes.*')])>Offertes</a>
+            @endif
             @if (in_array(auth()->user()->rol->value, ['kantoor', 'werkplaats'], true))
-                <a href="{{ route('gebruikers.index') }}">Gebruikers</a>
+                <a href="{{ route('gebruikers.index') }}" @class(['actief' => request()->routeIs('gebruikers.*')])>Gebruikers</a>
             @endif
             @if (auth()->user()->rol->value === 'kantoor')
-                <a href="{{ route('controle.index') }}">Controle</a>
+                <a href="{{ route('controle.index') }}" @class(['actief' => request()->routeIs('controle.*')])>Controle</a>
             @endif
         </nav>
-        <span class="wie">{{ auth()->user()->name }} · {{ auth()->user()->rol->label() }}</span>
-        <form method="post" action="{{ route('uitloggen') }}">
-            @csrf
-            <button type="submit">Uitloggen</button>
-        </form>
-    </header>
+        <div class="wie">
+            <strong>Ingelogd: {{ auth()->user()->name }}</strong>{{ auth()->user()->rol->label() }}
+            <form method="post" action="{{ route('uitloggen') }}">
+                @csrf
+                <button type="submit">Uitloggen</button>
+            </form>
+        </div>
+    </aside>
 @endauth
 <main class="@yield('mainklasse')">
     @if (session('melding'))
@@ -77,5 +96,9 @@
     @endif
     @yield('inhoud')
 </main>
+@auth
+</div>
+@endauth
+@stack('script')
 </body>
 </html>

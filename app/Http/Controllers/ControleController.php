@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Gripp\GrippSync;
 use App\Models\Pakket;
+use App\Offertes\VergelijkMetGripp;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -19,6 +20,7 @@ class ControleController extends Controller
         'pakketregels' => 'Pakketregels',
         'relaties' => 'Relaties',
         'contactpersonen' => 'Contactpersonen',
+        'offertes' => 'Offertes',
     ];
 
     public function index(): View
@@ -46,5 +48,11 @@ class ControleController extends Controller
             ->firstOrFail();
 
         return view('controle.pakket', compact('pakket'));
+    }
+
+    /** Alle offertes narekenen en naast de totalen van Gripp leggen. */
+    public function offertes(): View
+    {
+        return view('controle.offertes', ['uitkomst' => VergelijkMetGripp::alles()]);
     }
 }

@@ -6,7 +6,10 @@ use App\Enums\FactuurVia;
 use App\Enums\GrootboekSoort;
 use App\Enums\RelatieSoort;
 use App\Models\Contactpersoon;
+use App\Enums\OfferteStatus;
 use App\Models\Grootboekrekening;
+use App\Models\Offerte;
+use App\Models\Offerteregel;
 use App\Models\Pakket;
 use App\Models\Pakketregel;
 use App\Models\Product;
@@ -111,6 +114,43 @@ class GrippSyncTest extends TestCase
                     'infix' => 'de', 'lastname' => 'Vries', 'email' => 'els@voorbeeld.test', 'active' => true, 'showoncompanycard' => true],
                 ['id' => 12, 'company' => ['id' => 999], 'firstname' => 'Zonder', 'lastname' => 'Relatie', 'active' => true],
             ],
+            'offer' => [$this->offerte()],
+        ];
+    }
+
+    /** Verzonnen offerte: twee groepen, regels door elkaar aangeleverd (Gripp-volgorde via _ordering). */
+    private function offerte(): array
+    {
+        $regel = fn ($id, $volgorde, $product, $aantal, $verkoop, $inkoop, $korting, $eenheid, $omschrijving = '') => [
+            'id' => $id, '_ordering' => $volgorde, 'rowtype' => ['id' => 1, 'searchname' => 'NORMAAL'],
+            'product' => $product, 'amount' => $aantal, 'sellingprice' => $verkoop, 'buyingprice' => $inkoop,
+            'discount' => $korting, 'unit' => $eenheid, 'vat' => ['id' => 27, 'searchname' => 'BTW 21%'],
+            'description' => $omschrijving, 'additionalsubject' => '',
+        ];
+        $groep = fn ($id, $volgorde, $naam, $aantal) => [
+            'id' => $id, '_ordering' => $volgorde, 'rowtype' => ['id' => 2, 'searchname' => 'GROEPLABEL'],
+            'product' => ['id' => 2, 'searchname' => 'Groep', 'discr' => 'dummyproduct'], 'amount' => $aantal,
+            'sellingprice' => '0.00', 'buyingprice' => '0.00', 'discount' => 0, 'unit' => ['id' => 3, 'searchname' => 'stuks'],
+            'additionalsubject' => $naam, 'description' => '<p>Hek&nbsp;volgens tekening</p>',
+        ];
+        $arbeid = ['id' => 57, 'searchname' => 'Arbeid (20015)', 'discr' => 'verkoopproduct'];
+        $waterjet = ['id' => 946, 'searchname' => 'Waterjet snijden (20946)', 'discr' => 'verkoopproduct'];
+
+        return [
+            'id' => 4000, 'number' => 18001, 'name' => 'Hekwerk', 'clientreference' => 'REF-1',
+            'date' => ['date' => '2026-11-03 00:00:00.000000'], 'createdon' => ['date' => '2026-11-03 10:00:00.000000'],
+            'status' => ['id' => 9, 'searchname' => 'Verzonden'], 'acceptancestatus' => null, 'phase' => ['searchname' => 'Acquisitie'],
+            'validity' => ['id' => 1, 'searchname' => 'Standaard (offerte 30 dagen geldig)'],
+            'company' => ['id' => 1, 'searchname' => 'Voorbeeld Staal B.V.'],
+            'contact' => ['id' => 11, 'searchname' => 'Voorbeeld Staal B.V. - Els de Vries'],
+            'description' => '<br>', 'totalexclvat' => '3952.50', 'totalinclvat' => '4782.53',
+            'offerlines' => [
+                $groep(10, 4, 'Hek 3 stuks', 3),
+                $regel(11, 5, $arbeid, 39.666666666667, '85.00', '0.00', 10, ['id' => 1, 'searchname' => 'uur'], 'Lassen 2 u'),
+                $groep(1, 1, 'Hek 1 stuk', 1),
+                $regel(2, 2, $arbeid, 12, '85.00', '0.00', 10, ['id' => 1, 'searchname' => 'uur']),
+                $regel(3, 3, $waterjet, 0, '1.90', '1.00', 0, ['id' => 215, 'searchname' => 'Minuten']),
+            ],
         ];
     }
 
@@ -207,6 +247,46 @@ class GrippSyncTest extends TestCase
         $this->assertSame(1, DB::table('gripp_sync_status')->where('onderdeel', 'contactpersonen')->value('overgeslagen'));
         $this->assertSame(3, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('nieuw'));
         $this->assertStringContainsString('1000001', DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('melding'));
+    }
+
+    public function test_offertes_met_groepen_en_regels_zoals_in_gripp(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $offerte = Offerte::firstWhere('nummer', 18001);
+        $this->assertSame('Hekwerk', $offerte->onderwerp);
+        $this->assertSame(OfferteStatus::Verzonden, $offerte->status);
+        $this->assertSame('Voorbeeld Staal B.V.', $offerte->relatie->naam);
+        $this->assertSame('Els de Vries', $offerte->contactpersoon_naam);
+        $this->assertSame('2026-11-03', $offerte->datum->toDateString());
+        $this->assertSame(30, $offerte->geldig_dagen);
+        $this->assertNull($offerte->omschrijving);
+
+        // Groepen en regels in Gripp-volgorde.
+        $groepen = $offerte->groepen;
+        $this->assertSame(['Hek 1 stuk', 'Hek 3 stuks'], $groepen->pluck('naam')->all());
+        $this->assertSame('Hek volgens tekening', $groepen[0]->omschrijving);
+        $this->assertSame(['Arbeid', 'Waterjet snijden'], $groepen[0]->regels->pluck('product_naam')->all());
+        $this->assertSame([20015, 20946], $groepen[0]->regels->pluck('product_nummer')->all());
+        $this->assertSame('minuten', $groepen[0]->regels[1]->eenheid);
+        $this->assertSame('39.666666666667', rtrim($groepen[1]->regels[0]->aantal, '0'), 'aantal zo precies als Gripp');
+        $this->assertSame('3', rtrim(rtrim($groepen[1]->aantal, '0'), '.'));
+
+        // Totalen tot op de cent gelijk aan Gripp.
+        $this->assertSame(['excl' => 395250, 'btw' => 83003, 'incl' => 478253], $offerte->totalen());
+        $this->assertTrue($offerte->gelijkAanGripp());
+    }
+
+    public function test_offerte_twee_keer_ophalen_geeft_geen_dubbele_regels(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $this->gripp['offer'][0]['offerlines'][1]['amount'] = 40;
+        Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $this->assertSame(1, Offerte::count());
+        $this->assertSame(3, Offerteregel::count());
+        $this->assertSame('40', rtrim(rtrim(Offerte::first()->groepen[1]->regels[0]->aantal, '0'), '.'));
     }
 
     public function test_laat_zien_waar_hij_mee_bezig_is(): void

@@ -42,7 +42,7 @@ bij offertes en facturen kunnen.
 - Geheimen (wachtwoorden, API-sleutels) alleen in `.env` op de server en in GitHub-secrets, nooit in de repository.
 
 ## Gripp-sync (stap 1.5)
-- Commando `php artisan hmw:gripp-sync` haalt grootboek, producten, pakketten, relaties en contactpersonen uit Gripp.
+- Commando `php artisan hmw:gripp-sync` haalt grootboek, producten, pakketten, relaties, contactpersonen en offertes (alle jaren, met groepen en regels) uit Gripp.
   Alleen lezen (alleen `.get`-verzoeken), één kant op: Gripp is leidend tot de overstap.
 - Weigert tijdens werktijd (ma–do 07:30–16:00, vr 07:30–13:30). Pauze van 1 seconde tussen verzoeken.
 - Eerste keer alles; daarna alleen wat sinds de vorige keer aangemaakt of gewijzigd is (`--alles` haalt alles opnieuw).

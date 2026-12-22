@@ -70,11 +70,12 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
 - Waarschuwing bij een vaste prijs als de marge door een hogere inkoop te klein wordt.
 
 ## Testen (moet kloppen voor oplevering)
-1. Offerte 18454 nabouwen: groep A € 1.798,95 en groep B € 16.952,18. Met B als optie is het totaal € 1.798,95.
+0. Alle offertes uit Gripp (alle jaren) narekenen: totaal excl. en incl. btw tot op de cent gelijk aan Gripp (Controle › offertes).
+1. Offerte 18454 nabouwen: groep A € 1.798,95 (over € 1.405,35, € 117 per werkuur) en groep B € 16.010,39 (aantal 17; zo staat het nu in Gripp). Hele offerte € 35.365,46 excl. en € 42.792,26 incl. btw. Met B als optie telt B niet mee.
 2. Nog 5 recente offertes nabouwen, met korting, nul-regels en meerdere groepen. De totalen zijn gelijk aan Gripp, tot op de cent.
 3. Een offerte omzetten naar een opdracht: alle regels gaan mee en de uren komen in de planning.
 4. Zoeken in Materiaalprijzen geeft dezelfde rijen als de Excel.
 
 ## Afspraken
-- Kleine stappen: eerst offerte en groepen, dan opbrengst, dan PDF, dan mail, dan akkoord → opdracht.
-- Gripp blijft parallel in gebruik tot Stefan zegt dat het werkt.
+- Kleine stappen: 2a oude offertes inzien (met het rekenwerk en "Wat levert het op?"), 2b offertes maken en wijzigen, 2c PDF, 2d mail, 2e materiaalprijzen; akkoord → opdracht in stap 3.
+- Stefan stapt helemaal over van Gripp. Tot dan haalt de app elke nacht de offertes uit Gripp (alleen lezen). Alle oude offertes, van alle jaren, blijven in de app in te zien.
