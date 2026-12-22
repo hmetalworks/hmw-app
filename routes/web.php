@@ -51,7 +51,11 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::get('/{nummer}/groepen/{groep}/wijzigen', [OfferteMakenController::class, 'groepEdit'])->whereNumber(['nummer', 'groep'])->name('groepen.edit');
         Route::put('/{nummer}/groepen/{groep}', [OfferteMakenController::class, 'groepUpdate'])->whereNumber(['nummer', 'groep'])->name('groepen.update');
-        Route::put('/{nummer}/groepen/{groep}/regels', [OfferteRegelsController::class, 'update'])->whereNumber(['nummer', 'groep'])->name('regels.update');
+        Route::patch('/{nummer}/regels/{regel}', [OfferteRegelsController::class, 'update'])->whereNumber(['nummer', 'regel'])->name('regels.update');
+        Route::post('/{nummer}/regels/{regel}/dupliceren', [OfferteRegelsController::class, 'dupliceer'])->whereNumber(['nummer', 'regel'])->name('regels.dupliceren');
+        Route::delete('/{nummer}/regels/{regel}', [OfferteRegelsController::class, 'destroy'])->whereNumber(['nummer', 'regel'])->name('regels.destroy');
+        Route::post('/{nummer}/groepen/{groep}/dupliceren', [OfferteRegelsController::class, 'dupliceerGroep'])->whereNumber(['nummer', 'groep'])->name('groepen.dupliceren');
+        Route::delete('/{nummer}/groepen/{groep}', [OfferteRegelsController::class, 'destroyGroep'])->whereNumber(['nummer', 'groep'])->name('groepen.destroy');
         Route::post('/{nummer}/groepen/{groep}/regels', [OfferteRegelsController::class, 'store'])->whereNumber(['nummer', 'groep'])->name('regels.store');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
