@@ -52,6 +52,36 @@ class OfferteMakenController extends Controller
             ->with('melding', "Offerte {$offerte->nummer} aangemaakt.");
     }
 
+    /**
+     * Kopie als nieuwe offerte (ook van een oude Gripp-offerte): nieuw nummer, datum vandaag, status concept,
+     * alle groepen, regels, opties en prijzen gelijk. De oude offerte blijft onaangeroerd.
+     */
+    public function dupliceer(int $nummer): RedirectResponse
+    {
+        $bron = Offerte::where('nummer', $nummer)->with('groepen.regels')->firstOrFail();
+
+        $kopie = DB::transaction(function () use ($bron) {
+            $kopie = Offerte::create($bron->only(['relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam',
+                'onderwerp', 'klantreferentie', 'geldig_dagen', 'omschrijving']) + [
+                    'nummer' => Nummering::volgende(),
+                    'datum' => now()->toDateString(),
+                    'status' => OfferteStatus::Concept,
+                ]);
+            foreach ($bron->groepen as $groep) {
+                $nieuweGroep = $kopie->groepen()->create($groep->only(['volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer']));
+                foreach ($groep->regels as $regel) {
+                    $nieuweGroep->regels()->create($regel->only(['volgorde', 'product_id', 'product_nummer', 'product_naam', 'omschrijving',
+                        'aantal', 'eenheid', 'verkoopprijs_cent', 'inkoopprijs_cent', 'korting_procent', 'btw_procent']));
+                }
+            }
+
+            return $kopie;
+        });
+
+        return redirect()->route('offertes.show', [$kopie->nummer, 'bewerken' => 1])
+            ->with('melding', "Offerte {$kopie->nummer} gemaakt als kopie van {$bron->nummer}. Datum vandaag, status concept.");
+    }
+
     public function edit(int $nummer): View
     {
         return view('offertes.wijzigen', ['offerte' => $this->bewerkbare($nummer)]);

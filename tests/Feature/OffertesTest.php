@@ -189,4 +189,45 @@ class OffertesTest extends TestCase
             ->assertSeeInOrder(['Gelijk aan Gripp', '1', 'Afwijkend', '1'])
             ->assertSee('17001');
     }
+
+    public function test_gripp_offerte_dupliceren_naar_nieuwe_offerte_tot_op_de_cent(): void
+    {
+        $this->travelTo('2027-01-05 10:00');
+        $oud = $this->offerte(bAlsOptie: true);
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('offertes.show', 18454))->assertSee('Dupliceren');
+        $this->als($kantoor)->post(route('offertes.dupliceren', 18454))
+            ->assertRedirect(route('offertes.show', [20000, 'bewerken' => 1]));
+
+        $nieuw = Offerte::firstWhere('nummer', 20000);
+        $this->assertNull($nieuw->gripp_id);
+        $this->assertTrue($nieuw->isBewerkbaar());
+        $this->assertSame(OfferteStatus::Concept, $nieuw->status);
+        $this->assertSame('2027-01-05', $nieuw->datum->toDateString());
+        $this->assertSame(['Trolley bouwpakket', 'Voorbeeld Klant B.V.', 'REF-51'], [$nieuw->onderwerp, $nieuw->relatie_naam, $nieuw->klantreferentie]);
+        $this->assertSame(['Afname 1 stuk', 'Afname 17 stuks', 'Montage 1 stuk', 'Montage 17 stuks'], $nieuw->groepen->pluck('naam')->all());
+        $this->assertSame([false, true, false, false], $nieuw->groepen->pluck('is_optie')->all());
+        $this->assertSame($oud->groepen->flatMap->regels->count(), $nieuw->groepen->flatMap->regels->count());
+
+        // Gripp telt alle groepen: € 35.365,46 excl., € 42.792,26 incl. Ook de kopie, tot op de cent.
+        $alles = $nieuw->totalen(metOpties: true);
+        $this->assertSame([3536546, 4279226], [$alles['excl'], $alles['incl']]);
+        $this->assertSame($oud->totalen(), $nieuw->totalen());
+
+        // De oude offerte blijft zoals hij was; de volgende kopie krijgt 20001.
+        $this->assertSame(4232, $oud->fresh()->gripp_id);
+        $this->assertSame(OfferteStatus::Verzonden, $oud->fresh()->status);
+        $this->als($kantoor)->post(route('offertes.dupliceren', 18454))->assertRedirect(route('offertes.show', [20001, 'bewerken' => 1]));
+        $this->assertSame(3, Offerte::count());
+    }
+
+    public function test_alleen_kantoor_mag_dupliceren(): void
+    {
+        $this->offerte();
+        foreach ([User::factory()->werkplaats()->create(), User::factory()->medewerker()->create()] as $gebruiker) {
+            $this->als($gebruiker)->post(route('offertes.dupliceren', 18454))->assertForbidden();
+        }
+        $this->assertSame(1, Offerte::count());
+    }
 }
