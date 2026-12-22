@@ -12,7 +12,8 @@ use Brick\Math\RoundingMode;
  * - groepsprijs en totaal excl. btw: de afgeronde regels optellen;
  * - btw: per regel de btw afronden en die optellen;
  * - kosten = aantal × inkoopprijs per regel, afgerond (waterjet staat al op € 1,00/min inkoop);
- * - over = prijs − kosten; per werkuur = over / uren (regels met eenheid "uur").
+ * - over = prijs − kosten; per werkuur = over / uren (regels met eenheid "uur");
+ * - winst = over − uren × kostprijs per werkuur (instelling).
  *
  * Een regel is hier een array met: aantal (string), verkoopprijs_cent, inkoopprijs_cent,
  * korting_procent (string), btw_procent (int), eenheid (string|null).
@@ -65,8 +66,13 @@ final class Berekening
         return $som;
     }
 
-    /** Arbeidsuren: de regels met eenheid "uur". */
+    /** Arbeidsuren (2 decimalen, voor op het scherm): de regels met eenheid "uur". */
     public static function uren(iterable $regels): string
+    {
+        return (string) self::urenExact($regels)->toScale(2, RoundingMode::HalfUp);
+    }
+
+    private static function urenExact(iterable $regels): BigDecimal
     {
         $som = BigDecimal::zero();
         foreach ($regels as $regel) {
@@ -75,26 +81,32 @@ final class Berekening
             }
         }
 
-        return (string) $som->toScale(2, RoundingMode::HalfUp);
+        return $som;
     }
 
     /**
      * Samenvatting voor "Wat levert het op?".
+     * loonkosten = uren × kostprijs per werkuur; winst = over − loonkosten.
      *
-     * @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int}
+     * @return array{prijs: int, kosten: int, over: int, uren: string, per_uur: ?int, loonkosten: int, winst: int}
      */
-    public static function opbrengst(array $regels): array
+    public static function opbrengst(array $regels, int $kostprijsPerUur = 0): array
     {
         $prijs = self::prijs($regels);
         $kosten = self::kosten($regels);
         $over = $prijs - $kosten;
-        $uren = self::uren($regels);
+        $uren = self::urenExact($regels);
 
-        $perUur = BigDecimal::of($uren)->isZero()
+        $perUur = $uren->isZero()
             ? null
             : self::cent(BigDecimal::of($over)->dividedBy($uren, 20, RoundingMode::HalfUp));
+        $loonkosten = self::cent($uren->multipliedBy($kostprijsPerUur));
 
-        return ['prijs' => $prijs, 'kosten' => $kosten, 'over' => $over, 'uren' => $uren, 'per_uur' => $perUur];
+        return [
+            'prijs' => $prijs, 'kosten' => $kosten, 'over' => $over,
+            'uren' => (string) $uren->toScale(2, RoundingMode::HalfUp), 'per_uur' => $perUur,
+            'loonkosten' => $loonkosten, 'winst' => $over - $loonkosten,
+        ];
     }
 
     private static function cent(BigDecimal $centen): int

@@ -1,5 +1,5 @@
 @use('App\Support\Bedrag')
-@use('App\Http\Controllers\OffertesController')
+@use('App\Models\Instelling')
 @php
     $opties = $groepen->filter(fn ($g) => $g['groep']->is_optie);
 @endphp
@@ -63,7 +63,8 @@
                     <div class="cijfers">
                         <div><div class="klein zacht">Prijs</div><strong>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
                         <div><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
-                        <div><div class="klein zacht">Per werkuur</div><strong><span class="bol {{ OffertesController::kleur($o['per_uur']) }}"></span> {{ $o['per_uur'] === null ? '—' : Bedrag::heleEuros($o['per_uur']) }}</strong></div>
+                        <div><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
+                        <div><div class="klein zacht">Per werkuur</div><strong><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ $o['per_uur'] === null ? '—' : Bedrag::heleEuros($o['per_uur']) }}</strong></div>
                     </div>
                 </summary>
                 @if ($groep->omschrijving)
@@ -107,9 +108,9 @@
                     <span class="letter klein-letter">{{ $g['letter'] }}</span>
                     <div class="groepnaam">
                         <div>{{ Bedrag::getal((string) $g['groep']->aantal) }} {{ (float) $g['groep']->aantal == 1.0 ? 'stuk' : 'stuks' }}@if ($g['groep']->is_optie) · optie @endif</div>
-                        <div class="zacht klein">{{ Bedrag::tekst($g['opbrengst']['prijs']) }} · over {{ Bedrag::tekst($g['opbrengst']['over']) }}</div>
+                        <div class="zacht klein">{{ Bedrag::tekst($g['opbrengst']['prijs']) }} · winst <span @class(['negatief' => $g['opbrengst']['winst'] < 0])>{{ Bedrag::tekst($g['opbrengst']['winst']) }}</span></div>
                     </div>
-                    <strong><span class="bol {{ OffertesController::kleur($g['opbrengst']['per_uur']) }}"></span> {{ $g['opbrengst']['per_uur'] === null ? '—' : Bedrag::heleEuros($g['opbrengst']['per_uur']).'/u' }}</strong>
+                    <strong class="nowrap"><span class="bol {{ Instelling::kleur($g['opbrengst']['per_uur']) }}"></span> {{ $g['opbrengst']['per_uur'] === null ? '—' : Bedrag::heleEuros($g['opbrengst']['per_uur']).'/u' }}</strong>
                 </div>
             @endforeach
             <div class="som">
@@ -118,10 +119,12 @@
                 @endforeach
                 <div class="regel"><span class="zacht">Totaal offerte{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong>{{ Bedrag::tekst($totaal['prijs']) }}</strong></div>
                 <div class="regel"><span class="zacht">Materiaal, inkoop, waterjet</span><span>− {{ Bedrag::tekst($totaal['kosten']) }}</span></div>
-                <div class="regel"><strong>Over voor loon + winst</strong><strong>{{ Bedrag::tekst($totaal['over']) }}</strong></div>
-                <div class="peruur"><span>Per werkuur ({{ Bedrag::getal($totaal['uren']) }} u)</span><span class="groot {{ OffertesController::kleur($totaal['per_uur']) }}">{{ $totaal['per_uur'] === null ? '—' : Bedrag::heleEuros($totaal['per_uur']) }}</span></div>
+                <div class="regel"><span>Over voor loon + winst</span><span>{{ Bedrag::tekst($totaal['over']) }}</span></div>
+                <div class="regel"><span class="zacht">Loonkosten {{ Bedrag::getal($totaal['uren']) }} u × {{ Bedrag::tekst(Instelling::kostprijsPerUur()) }}</span><span>− {{ Bedrag::tekst($totaal['loonkosten']) }}</span></div>
+                <div class="regel"><strong>Winst</strong><strong @class(['negatief' => $totaal['winst'] < 0])>{{ Bedrag::tekst($totaal['winst']) }}</strong></div>
+                <div class="peruur"><span>Per werkuur ({{ Bedrag::getal($totaal['uren']) }} u)</span><span class="groot {{ Instelling::kleur($totaal['per_uur']) }}">{{ $totaal['per_uur'] === null ? '—' : Bedrag::heleEuros($totaal['per_uur']) }}</span></div>
             </div>
-            <p class="zacht klein">Bolletje: groen = vanaf {{ Bedrag::heleEuros(config('hmw.per_uur_groen_vanaf')) }}/u, oranje = vanaf {{ Bedrag::heleEuros(config('hmw.per_uur_oranje_vanaf')) }}/u, rood = eronder. Voorlopig; "normaal" komt later uit de nacalculaties. Loonkosten zijn niet afgetrokken.</p>
+            <p class="zacht klein">Bolletje: rood = onder je kostprijs ({{ Bedrag::heleEuros(Instelling::kostprijsPerUur()) }}/u, je verliest geld), oranje = tussen kostprijs en normaal tarief, groen = vanaf normaal tarief ({{ Bedrag::heleEuros(Instelling::normaalTarief()) }}/u). Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
         </section>
 
         <section class="kaart klein-kaart">
@@ -188,6 +191,8 @@
     .peruur { background: #f9fafb; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; font-size: 13px; }
     .peruur .groot { font-size: 22px; font-weight: 700; }
     .peruur .groen { color: #15803d; } .peruur .oranje { color: #b45309; } .peruur .rood { color: #b91c1c; }
+    .negatief { color: #b91c1c; }
+    .nowrap { white-space: nowrap; }
     .voorgevormd { white-space: pre-line; font-size: 13px; }
 </style>
 @endpush

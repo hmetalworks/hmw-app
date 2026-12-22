@@ -79,6 +79,7 @@
             @endif
             @if (auth()->user()->rol->value === 'kantoor')
                 <a href="{{ route('controle.index') }}" @class(['actief' => request()->routeIs('controle.*')])>Controle</a>
+                <a href="{{ route('instellingen.index') }}" @class(['actief' => request()->routeIs('instellingen.*')])>Instellingen</a>
             @endif
         </nav>
         <div class="wie">
