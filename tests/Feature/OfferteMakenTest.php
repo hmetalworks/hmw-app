@@ -246,40 +246,51 @@ class OfferteMakenTest extends TestCase
         $this->als($this->kantoor)->get(route('offertes.groepen.edit', [20000, $vreemd->id]))->assertNotFound();
     }
 
-    public function test_regels_invullen_zoals_gripp_tot_op_de_cent(): void
+    private function patch20000(int $regel, array $velden): \Illuminate\Testing\TestResponse
+    {
+        return $this->als($this->kantoor)->patchJson(route('offertes.regels.update', [20000, $regel]), $velden);
+    }
+
+    public function test_regels_per_veld_opslaan_zoals_gripp_tot_op_de_cent(): void
     {
         $this->maak();
         $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
         [$arbeid, $waterjet] = $groep->regels->all();
 
-        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['regels' => [
-            $arbeid->id => ['omschrijving' => "Snijden 1,5 u\r\nZetten 4 u", 'aantal' => '0,75', 'eenheid' => 'uur', 'inkoop' => '0', 'verkoop' => '85,00', 'korting' => '10'],
-            $waterjet->id => ['omschrijving' => '', 'aantal' => '183', 'eenheid' => 'minuten', 'inkoop' => '€ 1,00', 'verkoop' => '1,90', 'korting' => ''],
-        ]])->assertRedirect();
+        $this->patch20000($arbeid->id, ['aantal' => '0,75'])->assertOk()->assertJson(['totaal_cent' => 6375]);
+        $this->patch20000($arbeid->id, ['korting' => '10'])->assertOk()->assertJson(['totaal_cent' => 5737, 'totaal' => '€ 57,37']);
+        $this->patch20000($arbeid->id, ['omschrijving' => "Snijden 1,5 u\r\nZetten 4 u"])->assertOk();
+        $this->patch20000($waterjet->id, ['aantal' => '183', 'inkoop' => '€ 1,00', 'verkoop' => '1,90', 'eenheid' => 'minuten'])
+            ->assertOk()->assertJson(['totaal_cent' => 34770]);
+        $this->patch20000($waterjet->id, ['korting' => ''])->assertOk();
 
         $groep->refresh()->load('regels');
         $this->assertSame("Snijden 1,5 u\nZetten 4 u", $groep->regels[0]->omschrijving);
-        $this->assertSame(5737, $groep->regels[0]->totaalCent(), '0,75 × 85 − 10% = € 57,37, zoals Gripp');
-        $this->assertSame(34770, $groep->regels[1]->totaalCent());
-        $this->assertSame(100, $groep->regels[1]->inkoopprijs_cent);
         $this->assertSame(5737 + 34770, Offerte::firstWhere('nummer', 20000)->totalen()['excl']);
     }
 
     public function test_foute_invoer_wordt_niet_opgeslagen(): void
     {
         $this->maak();
-        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
-        [$arbeid, $waterjet] = $groep->regels->all();
+        $waterjet = Offerte::firstWhere('nummer', 20000)->groepen->sole()->regels[1];
 
-        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['regels' => [
-            $arbeid->id => ['aantal' => '12', 'verkoop' => '85'],
-            $waterjet->id => ['aantal' => 'veel', 'verkoop' => '1,905', 'korting' => '120'],
-        ]])->assertSessionHasErrors(["regels.{$waterjet->id}.aantal", "regels.{$waterjet->id}.verkoop", "regels.{$waterjet->id}.korting"]);
+        $this->patch20000($waterjet->id, ['aantal' => 'veel'])->assertStatus(422)->assertJsonValidationErrors('aantal');
+        $this->patch20000($waterjet->id, ['verkoop' => '1,905'])->assertStatus(422)->assertJsonValidationErrors('verkoop');
+        $this->patch20000($waterjet->id, ['korting' => '120'])->assertStatus(422)->assertJsonValidationErrors('korting');
 
-        $this->assertSame('0', rtrim(rtrim($arbeid->fresh()->aantal, '0'), '.'), 'niets opgeslagen bij een fout');
+        $this->assertSame(190, $waterjet->fresh()->verkoopprijs_cent);
     }
 
-    public function test_regel_toevoegen_en_verwijderen(): void
+    public function test_regel_van_andere_offerte_geeft_404(): void
+    {
+        $this->maak();
+        $this->maak();
+        $vreemd = Offerte::firstWhere('nummer', 20001)->groepen->sole()->regels[0];
+
+        $this->patch20000($vreemd->id, ['aantal' => '5'])->assertNotFound();
+    }
+
+    public function test_regel_toevoegen_dupliceren_en_verwijderen(): void
     {
         $this->maak();
         $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
@@ -290,32 +301,75 @@ class OfferteMakenTest extends TestCase
         $regels = $groep->fresh()->regels;
         $this->assertCount(4, $regels);
         $this->assertSame('Waterjet snijden', $regels[2]->product_naam);
-        $this->assertSame(190, $regels[2]->verkoopprijs_cent);
         $this->assertSame('minuten', $regels[2]->eenheid);
         $this->assertNull($regels[3]->product_naam, 'vrije regel');
 
-        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['verwijder' => [$regels[0]->id, $regels[2]->id]])->assertRedirect();
+        // Dupliceren: kopie direct onder het origineel.
+        $regels[0]->update(['aantal' => '12', 'omschrijving' => 'Zetten']);
+        $this->als($this->kantoor)->post(route('offertes.regels.dupliceren', [20000, $regels[0]->id]))->assertRedirect();
+        $na = $groep->fresh()->regels;
+        $this->assertSame(['Arbeid', 'Arbeid', 'Waterjet snijden', 'Waterjet snijden', null], $na->pluck('product_naam')->all());
+        $this->assertSame([1, 2, 3, 4, 5], $na->pluck('volgorde')->all());
+        $this->assertSame('Zetten', $na[1]->omschrijving);
+        $this->assertSame(102000, $na[1]->totaalCent());
 
+        // Verwijderen en opnieuw nummeren.
+        $this->als($this->kantoor)->delete(route('offertes.regels.destroy', [20000, $na[0]->id]))->assertRedirect();
         $over = $groep->fresh()->regels;
-        $this->assertSame([$regels[1]->id, $regels[3]->id], $over->pluck('id')->all());
-        $this->assertSame([1, 2], $over->pluck('volgorde')->all(), 'opnieuw genummerd');
+        $this->assertCount(4, $over);
+        $this->assertSame([1, 2, 3, 4], $over->pluck('volgorde')->all());
+        $this->assertSame($na[1]->id, $over[0]->id);
     }
 
-    public function test_regels_van_gripp_offerte_niet_wijzigen(): void
+    public function test_groep_dupliceren_en_verwijderen(): void
+    {
+        $this->maak();
+        $offerte = Offerte::firstWhere('nummer', 20000);
+        $a = $offerte->groepen->sole();
+        $a->regels[0]->update(['aantal' => '12']);
+        $this->als($this->kantoor)->post(route('offertes.groepen.store', 20000), ['pakket' => 16, 'naam' => 'Montage']);
+
+        $this->als($this->kantoor)->post(route('offertes.groepen.dupliceren', [20000, $a->id]))->assertRedirect();
+
+        $groepen = $offerte->fresh()->groepen;
+        $this->assertSame(['Hekwerk 3 m', 'Hekwerk 3 m', 'Montage'], $groepen->pluck('naam')->all());
+        $this->assertSame([1, 2, 3], $groepen->pluck('volgorde')->all());
+        $this->assertSame(102000, $groepen[1]->regels->sum->totaalCent(), 'regels mee gekopieerd');
+        $this->assertNotSame($a->regels[0]->id, $groepen[1]->regels[0]->id);
+
+        // Origineel aanpassen verandert de kopie niet.
+        $a->regels[0]->update(['aantal' => '1']);
+        $this->assertSame(102000, $groepen[1]->fresh()->regels->sum->totaalCent());
+
+        $this->als($this->kantoor)->delete(route('offertes.groepen.destroy', [20000, $a->id]))->assertRedirect(route('offertes.show', 20000));
+        $over = $offerte->fresh()->groepen;
+        $this->assertSame([1, 2], $over->pluck('volgorde')->all());
+        $this->assertSame(2, $over->count());
+        $this->assertSame(0, \App\Models\Offerteregel::where('offertegroep_id', $a->id)->count());
+    }
+
+    public function test_regels_en_groepen_van_gripp_offerte_niet_wijzigen(): void
     {
         $offerte = Offerte::create(['nummer' => 18480, 'onderwerp' => 'Uit Gripp', 'datum' => '2026-12-20', 'gripp_id' => 5000]);
         $groep = $offerte->groepen()->create(['volgorde' => 1, 'aantal' => '1']);
+        $regel = $groep->regels()->create(['volgorde' => 1, 'aantal' => '1', 'verkoopprijs_cent' => 100]);
 
-        $this->als($this->kantoor)->put(route('offertes.regels.update', [18480, $groep->id]), [])->assertForbidden();
+        $this->als($this->kantoor)->patchJson(route('offertes.regels.update', [18480, $regel->id]), ['aantal' => '2'])->assertForbidden();
         $this->als($this->kantoor)->post(route('offertes.regels.store', [18480, $groep->id]), [])->assertForbidden();
+        $this->als($this->kantoor)->post(route('offertes.regels.dupliceren', [18480, $regel->id]))->assertForbidden();
+        $this->als($this->kantoor)->delete(route('offertes.regels.destroy', [18480, $regel->id]))->assertForbidden();
+        $this->als($this->kantoor)->post(route('offertes.groepen.dupliceren', [18480, $groep->id]))->assertForbidden();
+        $this->als($this->kantoor)->delete(route('offertes.groepen.destroy', [18480, $groep->id]))->assertForbidden();
+        $this->assertSame(1, $groep->regels()->count());
     }
 
-    public function test_bewerkbare_offerte_toont_invulvelden(): void
+    public function test_bewerkbare_offerte_toont_regels_zoals_gripp(): void
     {
         $this->maak();
 
         $this->als($this->kantoor)->get(route('offertes.show', 20000))
-            ->assertOk()->assertSee('Regels opslaan')->assertSee('+ Product')->assertSee('Waterjet snijden (20946)')
-            ->assertSee('name="regels[', false);
+            ->assertOk()->assertSee('data-regel', false)->assertSee('name="aantal"', false)->assertSee('Groep dupliceren')
+            ->assertSee('Regel verwijderen')->assertSee('+ Product')->assertSee('Waterjet snijden (20946)')
+            ->assertDontSee('Regels opslaan');
     }
 }

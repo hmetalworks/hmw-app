@@ -55,32 +55,43 @@
                 $zichtbaar = $groep->regels->reject->isLeeg();
                 $leeg = $groep->regels->filter->isLeeg();
             @endphp
-            <details class="groep" id="groep-{{ $groep->id }}" @if ($i === 0 || $offerte->isBewerkbaar()) open @endif>
+            <details class="groep" id="groep-{{ $groep->id }}" data-groep="{{ $groep->id }}" @if ($groep->is_optie) data-optie @endif @if ($i === 0 || $offerte->isBewerkbaar()) open @endif>
                 <summary>
                     <span class="pijl" aria-hidden="true"></span>
                     <span class="letter">{{ $g['letter'] }}</span>
                     <div class="groepnaam">
                         <div class="naam">{{ $groep->naam ?? 'Groep '.$g['letter'] }}</div>
-                        <div class="zacht klein">
+                        <div class="zacht klein" data-ververs="groep-{{ $groep->id }}-meta">
                             @if ($groep->pakket_nummer) Pakket {{ $groep->pakket_nummer }} · @endif
                             aantal {{ Bedrag::getal((string) $groep->aantal) }} · {{ Bedrag::getal($o['uren']) }} werkuren
                             @if ($groep->is_optie) <span class="optie">Optie</span> @endif
                         </div>
                     </div>
-                    <div class="cijfers">
-                        <div><div class="klein zacht">Prijs</div><strong>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
+                    <div class="cijfers" data-ververs="groep-{{ $groep->id }}-cijfers">
+                        <div><div class="klein zacht">Prijs</div><strong data-groep-prijs>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
                         <div class="intern"><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
                         <div class="intern"><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
                         @if ($o['per_uur'] !== null)
                             <div class="intern"><div class="klein zacht">Per werkuur</div><strong class="nowrap"><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ Bedrag::heleEuros($o['per_uur']) }}</strong></div>
                         @endif
                     </div>
+                    @if ($offerte->isBewerkbaar())
+                        <div class="groepknoppen">
+                            <a class="icoon" href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}" title="Naam, omschrijving en aantal wijzigen" aria-label="Groep wijzigen">✎</a>
+                            <button type="submit" class="icoon" form="dup-groep-{{ $groep->id }}" title="Groep dupliceren" aria-label="Groep dupliceren">⧉</button>
+                            <button type="submit" class="icoon" form="weg-groep-{{ $groep->id }}" title="Groep verwijderen" aria-label="Groep verwijderen">🗑</button>
+                        </div>
+                    @endif
                 </summary>
-                @if ($groep->omschrijving || $offerte->isBewerkbaar())
-                    <div class="groepomschrijving">@if ($groep->omschrijving){{ $groep->omschrijving }}@else<span class="zacht">Nog geen omschrijving voor de klant.</span>@endif</div>
-                @endif
                 @if ($offerte->isBewerkbaar())
-                    <div class="groepacties"><a href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}">Naam, omschrijving en aantal wijzigen</a></div>
+                    <form id="dup-groep-{{ $groep->id }}" method="post" action="{{ route('offertes.groepen.dupliceren', [$offerte->nummer, $groep->id]) }}" hidden>@csrf</form>
+                    <form id="weg-groep-{{ $groep->id }}" method="post" action="{{ route('offertes.groepen.destroy', [$offerte->nummer, $groep->id]) }}" hidden
+                          data-bevestig="Groep {{ $g['letter'] }} '{{ $groep->naam }}' met alle regels verwijderen?">@csrf @method('delete')</form>
+                @endif
+                @if ($groep->omschrijving)
+                    <div class="groepomschrijving">{{ $groep->omschrijving }}</div>
+                @elseif ($offerte->isBewerkbaar())
+                    <div class="groepomschrijving"><a class="zacht" href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}">+ Omschrijving voor de klant toevoegen</a></div>
                 @endif
                 @if ($offerte->isBewerkbaar())
                     @include('offertes.regels-bewerken', ['groep' => $groep])
@@ -132,8 +143,8 @@
     </div>
 
     <div class="rechts">
-        <section class="kaart klein-kaart">
-            <div class="regel"><span class="zacht">Totaal excl. btw{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
+        <section class="kaart klein-kaart" data-ververs="totalen">
+            <div class="regel"><span class="zacht">Totaal excl. btw{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong data-totaal-excl>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
             <div class="regel"><span class="zacht">Btw</span><span>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
             <div class="regel"><strong>Totaal incl. btw</strong><strong>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
             @foreach ($opties as $g)
@@ -144,6 +155,7 @@
         {{-- Standaard dicht: klanten die meekijken zien geen marge. Open/dicht wordt per computer onthouden. --}}
         <details class="kaart klein-kaart opbrengst" id="opbrengst">
             <summary><span class="pijl" aria-hidden="true"></span> Wat levert het op?</summary>
+            <div data-ververs="opbrengst">
             <div class="klein zacht">Hele offerte{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</div>
             @include('offertes.balk', ['opbrengst' => $totaal])
             @foreach ($groepen as $g)
@@ -165,6 +177,7 @@
                 <div class="regel"><span>Over voor loon + winst</span><span>{{ Bedrag::tekst($totaal['over']) }}</span></div>
                 <div class="regel"><span class="zacht">Loonkosten {{ Bedrag::getal($totaal['uren']) }} u × {{ Bedrag::tekst(Instelling::kostprijsPerUur()) }}</span><span>− {{ Bedrag::tekst($totaal['loonkosten']) }}</span></div>
                 <div class="regel"><strong>Winst</strong><strong @class(['negatief' => $totaal['winst'] < 0])>{{ Bedrag::tekst($totaal['winst']) }}</strong></div>
+            </div>
             </div>
             <p class="zacht klein">Score = (prijs − materiaal, inkoop/uitbesteed, waterjet) ÷ arbeidsuren. Kleuren: rood onder {{ Bedrag::heleEuros(Instelling::meter()['oranje']) }}, oranje tot {{ Bedrag::heleEuros(Instelling::meter()['groen']) }}, groen tot {{ Bedrag::heleEuros(Instelling::meter()['donkergroen']) }}, daarboven donkergroen. Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
         </details>
@@ -188,7 +201,7 @@
     .gripp.goed { background: #dcfce7; color: #166534; }
     .fout-blok { background: #fee2e2; color: #991b1b; }
     .tweekoloms { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 18px; }
-    .links { flex: 999 1 700px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .links { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .rechts { flex: 1 1 300px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
     .groepenkop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .groepenkop h2 { margin: 0; font-size: 16px; }
@@ -222,7 +235,8 @@
     .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
     .optietekst { color: #92400e; font-size: 13px; }
     .negatief { color: #b91c1c; }
-    .groepacties { padding: 6px 16px 8px 58px; font-size: 13px; border-bottom: 1px solid #eef0f3; }
+    .groepknoppen { display: flex; gap: 4px; }
+    .groepknoppen .icoon { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
     .groepform { display: flex; gap: 8px; flex-wrap: wrap; }
     .groepform input { flex: 1 1 14rem; width: auto; }
     .groepform select { flex: 1 1 14rem; width: auto; }
@@ -256,6 +270,10 @@
             try { localStorage.setItem('hmw-opbrengst-open', blok.open ? '1' : '0'); } catch (e) {}
         });
     })();
+    // Bevestigen bij verwijderen.
+    document.querySelectorAll('form[data-bevestig]').forEach(function (form) {
+        form.addEventListener('submit', function (e) { if (!confirm(form.dataset.bevestig)) e.preventDefault(); });
+    });
     document.querySelectorAll('[data-lege-regels]').forEach(function (knop) {
         knop.addEventListener('click', function () {
             var lijst = knop.closest('table').querySelector('.lege-regels');
