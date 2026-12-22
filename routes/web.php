@@ -6,6 +6,7 @@ use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
 use App\Http\Controllers\InstellingenController;
 use App\Http\Controllers\OfferteMakenController;
+use App\Http\Controllers\OfferteRegelsController;
 use App\Http\Controllers\OffertesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::get('/{nummer}/groepen/{groep}/wijzigen', [OfferteMakenController::class, 'groepEdit'])->whereNumber(['nummer', 'groep'])->name('groepen.edit');
         Route::put('/{nummer}/groepen/{groep}', [OfferteMakenController::class, 'groepUpdate'])->whereNumber(['nummer', 'groep'])->name('groepen.update');
+        Route::put('/{nummer}/groepen/{groep}/regels', [OfferteRegelsController::class, 'update'])->whereNumber(['nummer', 'groep'])->name('regels.update');
+        Route::post('/{nummer}/groepen/{groep}/regels', [OfferteRegelsController::class, 'store'])->whereNumber(['nummer', 'groep'])->name('regels.store');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');

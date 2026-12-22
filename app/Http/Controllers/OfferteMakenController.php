@@ -9,6 +9,7 @@ use App\Models\Pakket;
 use App\Models\Relatie;
 use App\Offertes\GroepUitPakket;
 use App\Offertes\Nummering;
+use App\Support\Invoer;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\JsonResponse;
@@ -92,7 +93,7 @@ class OfferteMakenController extends Controller
             'aantal' => ['required', 'string', 'max:20'],
             'schalen' => ['nullable', 'boolean'],
         ]);
-        $nieuw = $this->getal($data['aantal']);
+        $nieuw = Invoer::getal($data['aantal']);
         if ($nieuw === null || $nieuw->isNegativeOrZero()) {
             throw ValidationException::withMessages(['aantal' => 'Vul een aantal groter dan 0 in, bijvoorbeeld 17 of 2,5.']);
         }
@@ -174,17 +175,6 @@ class OfferteMakenController extends Controller
             'datum' => $data['datum'],
             'geldig_dagen' => (int) $data['geldig_dagen'],
         ];
-    }
-
-    /** "17", "2,5", "1.234,5" → BigDecimal; null als het geen getal is. */
-    private function getal(string $tekst): ?BigDecimal
-    {
-        $tekst = str_replace(' ', '', trim($tekst));
-        if (str_contains($tekst, ',')) {
-            $tekst = str_replace(['.', ','], ['', '.'], $tekst);
-        }
-
-        return is_numeric($tekst) ? BigDecimal::of($tekst) : null;
     }
 
     /** "Naam (1000306)" of alleen de naam. */

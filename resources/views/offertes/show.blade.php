@@ -34,6 +34,10 @@
     <p class="gripp fout-blok">Let op: Gripp gaf {{ Bedrag::tekst($offerte->gripp_totaal_excl_cent) }} excl. btw, de app rekent {{ Bedrag::tekst($offerte->totalen(metOpties: true)['excl']) }} (alle groepen, ook opties).</p>
 @endif
 
+@if ($errors->any())
+    <div class="gripp fout-blok">@foreach ($errors->all() as $fout)<div>{{ $fout }}</div>@endforeach</div>
+@endif
+
 <div class="tweekoloms">
     <div class="links">
         <div class="groepenkop">
@@ -51,7 +55,7 @@
                 $zichtbaar = $groep->regels->reject->isLeeg();
                 $leeg = $groep->regels->filter->isLeeg();
             @endphp
-            <details class="groep" @if ($i === 0) open @endif>
+            <details class="groep" id="groep-{{ $groep->id }}" @if ($i === 0 || $offerte->isBewerkbaar()) open @endif>
                 <summary>
                     <span class="pijl" aria-hidden="true"></span>
                     <span class="letter">{{ $g['letter'] }}</span>
@@ -78,6 +82,9 @@
                 @if ($offerte->isBewerkbaar())
                     <div class="groepacties"><a href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}">Naam, omschrijving en aantal wijzigen</a></div>
                 @endif
+                @if ($offerte->isBewerkbaar())
+                    @include('offertes.regels-bewerken', ['groep' => $groep])
+                @else
                 <div class="tabel-scroll">
                 <table class="regels">
                     <thead><tr><th>Regel</th><th>Omschrijving</th><th class="getal">Aantal</th><th class="getal intern">Inkoop</th><th class="getal">Verkoop</th><th class="getal">Korting</th><th class="getal">Totaal</th></tr></thead>
@@ -102,6 +109,7 @@
                     @endif
                 </table>
                 </div>
+                @endif
             </details>
         @empty
             <p class="zacht">Deze offerte heeft nog geen groepen.</p>

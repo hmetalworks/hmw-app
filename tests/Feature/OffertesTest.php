@@ -23,7 +23,7 @@ class OffertesTest extends TestCase
         $offerte = Offerte::create([
             'nummer' => 18454, 'relatie_naam' => 'Voorbeeld Klant B.V.', 'contactpersoon_naam' => 'Piet Test',
             'onderwerp' => 'Trolley bouwpakket', 'klantreferentie' => 'REF-51', 'datum' => '2026-12-08',
-            'status' => OfferteStatus::Verzonden, 'gripp_totaal_excl_cent' => $grippExcl, 'gripp_totaal_incl_cent' => $grippExcl ? 4279226 : null,
+            'status' => OfferteStatus::Verzonden, 'gripp_id' => 4232, 'gripp_totaal_excl_cent' => $grippExcl, 'gripp_totaal_incl_cent' => $grippExcl ? 4279226 : null,
         ]);
 
         $namen = ['Afname 1 stuk', 'Afname 17 stuks', 'Montage 1 stuk', 'Montage 17 stuks'];
