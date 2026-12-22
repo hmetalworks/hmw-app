@@ -39,6 +39,7 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
 - Kleurbolletje: de grenzen zijn voorlopig instelbaar. Later komen ze uit de nacalculaties.
 
 ### Prijs
+- Rekenregel (zoals Gripp): per regel aantal × prijs afronden op centen, daarna de korting apart afronden en aftrekken; de afgeronde regels optellen. Btw per regel afronden.
 - Totaal excl. btw, btw 21%, totaal incl. btw.
 - De regel "Correctie definitieve prijs" blijft voorlopig, zoals in Gripp. Prijs typen in plaats van een correctieregel komt in versie 2.
 
@@ -71,7 +72,7 @@ Offertes maken zoals nu in Gripp, maar overzichtelijker, en met per groep zichtb
 
 ## Testen (moet kloppen voor oplevering)
 0. Alle offertes uit Gripp (alle jaren) narekenen: totaal excl. en incl. btw tot op de cent gelijk aan Gripp (Controle › offertes).
-1. Offerte 18454 nabouwen: groep A € 1.798,95 (over € 1.405,35, € 117 per werkuur) en groep B € 16.010,39 (aantal 17; zo staat het nu in Gripp). Hele offerte € 35.365,46 excl. en € 42.792,26 incl. btw. Met B als optie telt B niet mee.
+1. Offerte 18454 nabouwen: groep A € 1.798,96 (over € 1.405,36, € 117 per werkuur) en groep B € 16.010,38 (aantal 17). Gripp toont bij de groepen € 1.798,95 en € 16.010,39, maar rekent het offertetotaal met afgeronde regels; de app doet dat overal, zodat de groepen optellen tot het totaal. Hele offerte € 35.365,46 excl. en € 42.792,26 incl. btw. Met B als optie telt B niet mee.
 2. Nog 5 recente offertes nabouwen, met korting, nul-regels en meerdere groepen. De totalen zijn gelijk aan Gripp, tot op de cent.
 3. Een offerte omzetten naar een opdracht: alle regels gaan mee en de uren komen in de planning.
 4. Zoeken in Materiaalprijzen geeft dezelfde rijen als de Excel.

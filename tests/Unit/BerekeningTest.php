@@ -36,16 +36,18 @@ class BerekeningTest extends TestCase
     {
         $prijzen = array_map(fn ($g) => Berekening::prijs($g['regels']), $this->offerte18454());
 
-        $this->assertSame([179895, 1601039, 145500, 1610113], $prijzen);
+        // Gripp toont op het scherm 1.798,95 en 16.010,39 (onafgeronde regels opgeteld), maar het
+        // offertetotaal rekent met afgeronde regels; de app doet dat overal, zodat alles optelt.
+        $this->assertSame([179896, 1601038, 145500, 1610112], $prijzen);
     }
 
     public function test_wat_levert_groep_a_op_zoals_in_het_ontwerp(): void
     {
         $a = Berekening::opbrengst($this->offerte18454()[0]['regels']);
 
-        $this->assertSame(179895, $a['prijs']);
+        $this->assertSame(179896, $a['prijs']);
         $this->assertSame(39360, $a['kosten'], 'materiaal, inkoop en waterjet € 393,60');
-        $this->assertSame(140535, $a['over'], 'over voor loon en winst € 1.405,35');
+        $this->assertSame(140536, $a['over'], 'over voor loon en winst € 1.405,36');
         $this->assertSame('12.00', $a['uren']);
         $this->assertSame(11711, $a['per_uur'], '€ 117 per werkuur');
     }
@@ -55,6 +57,24 @@ class BerekeningTest extends TestCase
         $regel = ['aantal' => '39.666666666667', 'verkoopprijs_cent' => 8500, 'korting_procent' => '10', 'inkoopprijs_cent' => 0];
 
         $this->assertSame(303450, Berekening::regelTotaal($regel));
+    }
+
+    /** Gevonden bij het narekenen: 0,75 × € 85,00 = € 63,75; 10% korting = € 6,375 → € 6,38; regel € 57,37. */
+    public function test_korting_wordt_apart_afgerond_zoals_gripp(): void
+    {
+        $this->assertSame(5737, Berekening::regelTotaal(['aantal' => '0.75', 'verkoopprijs_cent' => 8500, 'korting_procent' => '10']));
+        $this->assertSame(3442, Berekening::regelTotaal(['aantal' => '0.5', 'verkoopprijs_cent' => 7650, 'korting_procent' => '10']));
+    }
+
+    /** Gevonden bij het narekenen: 1,6 × € 42,26 = € 67,616 → € 67,62 per regel, niet pas aan het eind. */
+    public function test_elke_regel_wordt_afgerond_voor_het_optellen(): void
+    {
+        $regels = [
+            ['aantal' => '1.6', 'verkoopprijs_cent' => 4226, 'korting_procent' => '0'],
+            ['aantal' => '3.8', 'verkoopprijs_cent' => 4226, 'korting_procent' => '0'],
+        ];
+
+        $this->assertSame(6762 + 16059, Berekening::prijs($regels));
     }
 
     public function test_zonder_uren_geen_bedrag_per_uur(): void
