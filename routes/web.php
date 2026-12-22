@@ -46,6 +46,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::post('/{nummer}/groepen', [OfferteMakenController::class, 'groepToevoegen'])->whereNumber('nummer')->name('groepen.store');
+        Route::get('/{nummer}/wijzigen', [OfferteMakenController::class, 'edit'])->whereNumber('nummer')->name('edit');
+        Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
+        Route::get('/{nummer}/groepen/{groep}/wijzigen', [OfferteMakenController::class, 'groepEdit'])->whereNumber(['nummer', 'groep'])->name('groepen.edit');
+        Route::put('/{nummer}/groepen/{groep}', [OfferteMakenController::class, 'groepUpdate'])->whereNumber(['nummer', 'groep'])->name('groepen.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');

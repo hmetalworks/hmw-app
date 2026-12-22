@@ -163,4 +163,86 @@ class OfferteMakenTest extends TestCase
         $this->als($this->kantoor)->getJson(route('offertes.contactpersonen', $this->klant))
             ->assertOk()->assertExactJson([['id' => Contactpersoon::firstWhere('voornaam', 'Els')->id, 'naam' => 'Els Vries']]);
     }
+
+    public function test_kop_wijzigen_andere_relatie_en_contactpersoon(): void
+    {
+        $this->maak();
+        $ander = Relatie::create(['soort' => RelatieSoort::Bedrijf, 'naam' => 'Andere B.V.', 'klantnummer' => 1000002]);
+        $piet = Contactpersoon::create(['relatie_id' => $ander->id, 'voornaam' => 'Piet', 'achternaam' => 'Jansen']);
+
+        $this->als($this->kantoor)->get(route('offertes.edit', 20000))
+            ->assertOk()->assertSee('Voorbeeld Staal B.V. (1000001)')->assertSee('Hekwerk 3 m');
+
+        $this->als($this->kantoor)->put(route('offertes.update', 20000), [
+            'relatie' => 'Andere B.V. (1000002)', 'contactpersoon_id' => $piet->id, 'onderwerp' => 'Hekwerk 4 m',
+            'klantreferentie' => '', 'datum' => '2027-01-06', 'geldig_dagen' => '14',
+        ])->assertRedirect(route('offertes.show', 20000));
+
+        $offerte = Offerte::firstWhere('nummer', 20000);
+        $this->assertSame('Andere B.V.', $offerte->relatie_naam);
+        $this->assertSame('Piet Jansen', $offerte->contactpersoon_naam);
+        $this->assertSame('Hekwerk 4 m', $offerte->onderwerp);
+        $this->assertNull($offerte->klantreferentie);
+        $this->assertSame(14, $offerte->geldig_dagen);
+        $this->assertSame(1, $offerte->groepen()->count(), 'groepen blijven staan');
+    }
+
+    public function test_groep_naam_omschrijving_en_aantal_met_meeschalen(): void
+    {
+        $this->maak();
+        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
+        $groep->regels[0]->update(['aantal' => '12']);
+        $groep->regels[1]->update(['aantal' => '183']);
+
+        $this->als($this->kantoor)->get(route('offertes.groepen.edit', [20000, $groep->id]))->assertOk()->assertSee('Hekwerk 3 m');
+
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [20000, $groep->id]), [
+            'naam' => 'Trolley – afname 17 stuks', 'omschrijving' => "17x trolley\r\nPrijs per stuk.", 'aantal' => '17', 'schalen' => '1',
+        ])->assertRedirect(route('offertes.show', 20000));
+
+        $groep->refresh()->load('regels');
+        $this->assertSame('Trolley – afname 17 stuks', $groep->naam);
+        $this->assertSame("17x trolley\nPrijs per stuk.", $groep->omschrijving);
+        $this->assertSame('17', rtrim(rtrim($groep->aantal, '0'), '.'));
+        $this->assertSame(['204', '3111'], $groep->regels->map(fn ($r) => rtrim(rtrim($r->aantal, '0'), '.'))->all());
+
+        // Terug naar 3 zonder meeschalen: regels blijven.
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [20000, $groep->id]), ['naam' => 'X', 'aantal' => '3']);
+        $this->assertSame(['204', '3111'], $groep->fresh()->regels->map(fn ($r) => rtrim(rtrim($r->aantal, '0'), '.'))->all());
+
+        // Ongeldig aantal.
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [20000, $groep->id]), ['aantal' => '0'])->assertSessionHasErrors('aantal');
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [20000, $groep->id]), ['aantal' => 'veel'])->assertSessionHasErrors('aantal');
+    }
+
+    public function test_aantal_met_komma(): void
+    {
+        $this->maak();
+        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
+
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [20000, $groep->id]), ['aantal' => '2,5']);
+
+        $this->assertSame('2.5', rtrim(rtrim($groep->fresh()->aantal, '0'), '.'));
+    }
+
+    public function test_gripp_offerte_kop_en_groep_niet_wijzigen(): void
+    {
+        $offerte = Offerte::create(['nummer' => 18480, 'onderwerp' => 'Uit Gripp', 'datum' => '2026-12-20', 'gripp_id' => 5000]);
+        $groep = $offerte->groepen()->create(['volgorde' => 1, 'aantal' => '1']);
+
+        $this->als($this->kantoor)->get(route('offertes.edit', 18480))->assertForbidden();
+        $this->als($this->kantoor)->put(route('offertes.update', 18480), [])->assertForbidden();
+        $this->als($this->kantoor)->get(route('offertes.groepen.edit', [18480, $groep->id]))->assertForbidden();
+        $this->als($this->kantoor)->put(route('offertes.groepen.update', [18480, $groep->id]), ['aantal' => '2'])->assertForbidden();
+        $this->als($this->kantoor)->get(route('offertes.show', 18480))->assertDontSee('Wijzigen</a>', false);
+    }
+
+    public function test_groep_van_andere_offerte_geeft_404(): void
+    {
+        $this->maak();
+        $this->maak();
+        $vreemd = Offerte::firstWhere('nummer', 20001)->groepen->sole();
+
+        $this->als($this->kantoor)->get(route('offertes.groepen.edit', [20000, $vreemd->id]))->assertNotFound();
+    }
 }
