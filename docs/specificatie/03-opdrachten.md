@@ -42,6 +42,13 @@ Een opdracht is het hart van de app: calculeren, plannen, klokken, nacalculeren 
 - Bij **Nacalculatie** maakt de app een voorstel voor de factuur: goedgekeurde uren × tarief + waterjet-minuten × tarief + materiaal en inkoop uit de calculatie. Stefan past dat aan vóór het factureren.
 - Bij **Vaste prijs** laat de nacalculatie alleen zien of de klus binnen de begroting bleef (wat het werkelijk opleverde per werkuur).
 
+### Graadmeter (zelfde meter als bij de offerte)
+- Twee meters naast elkaar: score met de **gecalculeerde uren** en score met de **geklokte uren**.
+- Score = (verkoopprijs − inkoop materiaal − uitbesteed werk − waterjet) ÷ arbeidsuren. Uren van zzp'ers tellen als arbeidsuren (hun kosten niet als inkoop).
+- Kleuren en grenzen uit Instellingen (start: rood < € 80, oranje € 80–120, groen € 120–150, donkergroen > € 150; meter tot € 200, daarboven vol met het echte getal).
+- Erbij: hoeveel euro de klus boven of onder het doel (€ 120 per uur) zit.
+- Minder dan 2 arbeidsuren: geen meter, alleen het bedrag dat overblijft.
+
 ## Factureren en archiveren
 - Vaste prijs: factuur = het calculatiebedrag.
 - Nacalculatie: factuur = het voorstel, na aanpassing door Stefan.

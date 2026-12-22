@@ -13,11 +13,17 @@ class Instelling extends Model
 {
     protected $table = 'instellingen';
 
-    /** Standaardwaarden als er (nog) niets is opgeslagen. */
+    /** Standaardwaarden als er (nog) niets is opgeslagen. Bedragen in centen. */
     public const STANDAARD = [
         'kostprijs_per_uur_cent' => 5300,
-        'normaal_tarief_cent' => 8500,
+        'meter_oranje_vanaf_cent' => 8000,
+        'meter_groen_vanaf_cent' => 12000,      // ook het doel: "€ x boven/onder € 120 per uur"
+        'meter_donkergroen_vanaf_cent' => 15000,
+        'meter_max_cent' => 20000,
     ];
+
+    /** Onder dit aantal arbeidsuren geen meter, alleen wat er overblijft. */
+    public const MINIMUM_UREN_VOOR_METER = 2;
 
     /** @var array<string, ?string>|null */
     private static ?array $cache = null;
@@ -35,32 +41,44 @@ class Instelling extends Model
         self::$cache = null;
     }
 
+    public static function vergeet(): void
+    {
+        self::$cache = null;
+    }
+
     public static function kostprijsPerUur(): int
     {
         return self::geheelGetal('kostprijs_per_uur_cent');
     }
 
-    public static function normaalTarief(): int
+    /** @return array{oranje: int, groen: int, donkergroen: int, max: int} */
+    public static function meter(): array
     {
-        return self::geheelGetal('normaal_tarief_cent');
+        return [
+            'oranje' => self::geheelGetal('meter_oranje_vanaf_cent'),
+            'groen' => self::geheelGetal('meter_groen_vanaf_cent'),
+            'donkergroen' => self::geheelGetal('meter_donkergroen_vanaf_cent'),
+            'max' => self::geheelGetal('meter_max_cent'),
+        ];
     }
 
-    /**
-     * Kleur bij een bedrag per werkuur (centen):
-     * rood = onder kostprijs (verlies), oranje = tussen kostprijs en normaal tarief, groen = vanaf normaal tarief.
-     */
+    /** Het doel per werkuur (= begin van groen). */
+    public static function doelPerUur(): int
+    {
+        return self::meter()['groen'];
+    }
+
+    /** Kleur bij een bedrag per werkuur (centen): rood, oranje, groen, donkergroen (grijs = geen score). */
     public static function kleur(?int $perUur): string
     {
+        $m = self::meter();
+
         return match (true) {
             $perUur === null => 'grijs',
-            $perUur >= self::normaalTarief() => 'groen',
-            $perUur >= self::kostprijsPerUur() => 'oranje',
+            $perUur >= $m['donkergroen'] => 'donkergroen',
+            $perUur >= $m['groen'] => 'groen',
+            $perUur >= $m['oranje'] => 'oranje',
             default => 'rood',
         };
-    }
-
-    public static function vergeet(): void
-    {
-        self::$cache = null;
     }
 }

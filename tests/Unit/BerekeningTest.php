@@ -91,6 +91,41 @@ class BerekeningTest extends TestCase
         $this->assertSame(6762 + 16059, Berekening::prijs($regels));
     }
 
+    public function test_hoeveel_boven_of_onder_het_doel(): void
+    {
+        $a = Berekening::opbrengst($this->offerte18454()[0]['regels'], 5300, 12000, 2);
+
+        $this->assertSame(140536 - 144000, $a['tov_doel'], '€ 34,64 onder € 120/u (12 u)');
+        $this->assertSame(11711 - 12000, $a['tov_doel_per_uur']);
+    }
+
+    public function test_onder_2_arbeidsuren_geen_score(): void
+    {
+        $regels = [
+            ['aantal' => '1.5', 'verkoopprijs_cent' => 8500, 'inkoopprijs_cent' => 0, 'eenheid' => 'uur'],
+            ['aantal' => '1', 'verkoopprijs_cent' => 10000, 'inkoopprijs_cent' => 4000, 'eenheid' => 'stuks'],
+        ];
+        $o = Berekening::opbrengst($regels, 5300, 12000, 2);
+
+        $this->assertSame(12750 + 10000 - 4000, $o['over']);
+        $this->assertNull($o['per_uur']);
+        $this->assertNull($o['tov_doel']);
+
+        $this->assertNotNull(Berekening::opbrengst([['aantal' => '2', 'verkoopprijs_cent' => 8500, 'inkoopprijs_cent' => 0, 'eenheid' => 'uur']], 5300, 12000, 2)['per_uur']);
+    }
+
+    public function test_arbeid_telt_niet_als_kosten_ook_zzp_niet(): void
+    {
+        $regels = [
+            ['aantal' => '10', 'verkoopprijs_cent' => 8500, 'inkoopprijs_cent' => 5500, 'eenheid' => 'uur', 'arbeid' => true],
+            ['aantal' => '1', 'verkoopprijs_cent' => 50000, 'inkoopprijs_cent' => 20000, 'eenheid' => 'uur', 'arbeid' => false], // bijv. "Stalen pui" met eenheid uur
+        ];
+        $o = Berekening::opbrengst($regels);
+
+        $this->assertSame(20000, $o['kosten']);
+        $this->assertSame('10.00', $o['uren']);
+    }
+
     public function test_zonder_uren_geen_bedrag_per_uur(): void
     {
         $o = Berekening::opbrengst([['aantal' => '1', 'verkoopprijs_cent' => 5000, 'inkoopprijs_cent' => 2000, 'eenheid' => 'stuks']]);

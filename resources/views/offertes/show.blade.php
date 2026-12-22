@@ -64,7 +64,9 @@
                         <div><div class="klein zacht">Prijs</div><strong>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
                         <div><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
                         <div><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
-                        <div><div class="klein zacht">Per werkuur</div><strong><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ $o['per_uur'] === null ? '—' : Bedrag::heleEuros($o['per_uur']) }}</strong></div>
+                        @if ($o['per_uur'] !== null)
+                            <div><div class="klein zacht">Per werkuur</div><strong class="nowrap"><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ Bedrag::heleEuros($o['per_uur']) }}</strong></div>
+                        @endif
                     </div>
                 </summary>
                 @if ($groep->omschrijving)
@@ -103,6 +105,7 @@
     <div class="rechts">
         <section class="kaart klein-kaart">
             <h2>Wat levert het op?</h2>
+            @include('offertes.meter', ['opbrengst' => $totaal, 'titel' => $opties->isNotEmpty() ? 'Hele offerte (zonder opties)' : 'Hele offerte'])
             @foreach ($groepen as $g)
                 <div class="opbrengstregel">
                     <span class="letter klein-letter">{{ $g['letter'] }}</span>
@@ -110,7 +113,7 @@
                         <div>{{ Bedrag::getal((string) $g['groep']->aantal) }} {{ (float) $g['groep']->aantal == 1.0 ? 'stuk' : 'stuks' }}@if ($g['groep']->is_optie) · optie @endif</div>
                         <div class="zacht klein">{{ Bedrag::tekst($g['opbrengst']['prijs']) }} · winst <span @class(['negatief' => $g['opbrengst']['winst'] < 0])>{{ Bedrag::tekst($g['opbrengst']['winst']) }}</span></div>
                     </div>
-                    <strong class="nowrap"><span class="bol {{ Instelling::kleur($g['opbrengst']['per_uur']) }}"></span> {{ $g['opbrengst']['per_uur'] === null ? '—' : Bedrag::heleEuros($g['opbrengst']['per_uur']).'/u' }}</strong>
+                    @if ($g['opbrengst']['per_uur'] !== null)<strong class="nowrap"><span class="bol {{ Instelling::kleur($g['opbrengst']['per_uur']) }}"></span> {{ Bedrag::heleEuros($g['opbrengst']['per_uur']).'/u' }}</strong>@endif
                 </div>
             @endforeach
             <div class="som">
@@ -122,9 +125,9 @@
                 <div class="regel"><span>Over voor loon + winst</span><span>{{ Bedrag::tekst($totaal['over']) }}</span></div>
                 <div class="regel"><span class="zacht">Loonkosten {{ Bedrag::getal($totaal['uren']) }} u × {{ Bedrag::tekst(Instelling::kostprijsPerUur()) }}</span><span>− {{ Bedrag::tekst($totaal['loonkosten']) }}</span></div>
                 <div class="regel"><strong>Winst</strong><strong @class(['negatief' => $totaal['winst'] < 0])>{{ Bedrag::tekst($totaal['winst']) }}</strong></div>
-                <div class="peruur"><span>Per werkuur ({{ Bedrag::getal($totaal['uren']) }} u)</span><span class="groot {{ Instelling::kleur($totaal['per_uur']) }}">{{ $totaal['per_uur'] === null ? '—' : Bedrag::heleEuros($totaal['per_uur']) }}</span></div>
+
             </div>
-            <p class="zacht klein">Bolletje: rood = onder je kostprijs ({{ Bedrag::heleEuros(Instelling::kostprijsPerUur()) }}/u, je verliest geld), oranje = tussen kostprijs en normaal tarief, groen = vanaf normaal tarief ({{ Bedrag::heleEuros(Instelling::normaalTarief()) }}/u). Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
+            <p class="zacht klein">Score = (prijs − materiaal, inkoop/uitbesteed, waterjet) ÷ arbeidsuren. Kleuren: rood onder {{ Bedrag::heleEuros(Instelling::meter()['oranje']) }}, oranje tot {{ Bedrag::heleEuros(Instelling::meter()['groen']) }}, groen tot {{ Bedrag::heleEuros(Instelling::meter()['donkergroen']) }}, daarboven donkergroen. Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
         </section>
 
         <section class="kaart klein-kaart">
@@ -174,7 +177,7 @@
     .cijfers > div { text-align: right; }
     .optie { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid #b45309; background: #fffbeb; color: #92400e; font-weight: 600; }
     .bol { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; }
-    .bol.groen { background: #22c55e; } .bol.oranje { background: #f59e0b; } .bol.rood { background: #ef4444; }
+    .bol.groen { background: #22c55e; } .bol.donkergroen { background: #15803d; } .bol.oranje { background: #f59e0b; } .bol.rood { background: #ef4444; }
     .groepomschrijving { padding: 10px 16px 10px 58px; font-size: 13px; color: #374151; line-height: 1.5; border-bottom: 1px solid #eef0f3; white-space: pre-line; }
     table.regels { font-size: 13px; min-width: 860px; }
     table.regels th { background: #f9fafb; font-size: 12px; }
@@ -188,9 +191,6 @@
     .regel { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 14px; }
     .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
     .optietekst { color: #92400e; font-size: 13px; }
-    .peruur { background: #f9fafb; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; font-size: 13px; }
-    .peruur .groot { font-size: 22px; font-weight: 700; }
-    .peruur .groen { color: #15803d; } .peruur .oranje { color: #b45309; } .peruur .rood { color: #b91c1c; }
     .negatief { color: #b91c1c; }
     .nowrap { white-space: nowrap; }
     .voorgevormd { white-space: pre-line; font-size: 13px; }
