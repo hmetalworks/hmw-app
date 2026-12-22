@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\OfferteStatus;
 use App\Models\Instelling;
+use App\Models\Eenheid;
 use App\Models\Offerte;
+use App\Models\Pakket;
+use App\Models\Product;
 use App\Offertes\Berekening;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -52,13 +55,33 @@ class OffertesController extends Controller
                 Instelling::doelPerUur(), Instelling::MINIMUM_UREN_VOOR_METER),
             'totalen' => $offerte->totalen(),
             'gelijkAanGripp' => $offerte->gelijkAanGripp(),
-            'pakketten' => $offerte->isBewerkbaar()
-                ? \App\Models\Pakket::where('gearchiveerd', false)->orderBy('nummer')->get(['nummer', 'naam'])
-                : collect(),
-            'producten' => $offerte->isBewerkbaar()
-                ? \App\Models\Product::where('gearchiveerd', false)->orderBy('naam')->get(['nummer', 'naam'])
-                : collect(),
-            'eenheden' => \App\Http\Controllers\OfferteRegelsController::eenheden(),
+            'bewerkbaar' => $offerte->isBewerkbaar() ? $this->bewerkgegevens() : null,
         ]);
+    }
+
+    /** Keuzelijsten voor de Bewerken-stand: pakketten (met regels) en producten, als sjabloon voor de browser. */
+    private function bewerkgegevens(): array
+    {
+        $producten = Product::with(['eenheid', 'btwTarief'])->where('gearchiveerd', false)->orderBy('naam')->get();
+        $pakketten = Pakket::with(['regels.product.btwTarief', 'regels.eenheid'])->where('gearchiveerd', false)->orderBy('nummer')->get();
+
+        return [
+            'eenheden' => Eenheid::orderBy('naam')->pluck('naam')->all(),
+            'producten' => $producten->map(fn (Product $p) => [
+                'kopie_van' => null, 'product_nummer' => $p->nummer, 'product_naam' => $p->naam, 'omschrijving' => $p->omschrijving,
+                'aantal' => '1', 'eenheid' => $p->eenheid?->naam ?? 'stuks', 'verkoop' => $p->verkoopprijs_cent,
+                'inkoop' => $p->inkoopprijs_cent, 'korting' => '0', 'btw' => $p->btwTarief?->percentage ?? 21,
+            ])->values()->all(),
+            'pakketten' => $pakketten->map(fn (Pakket $p) => [
+                'nummer' => $p->nummer,
+                'naam' => $p->naam,
+                'regels' => $p->regels->map(fn ($r) => [
+                    'kopie_van' => null, 'product_nummer' => $r->product?->nummer, 'product_naam' => $r->product?->naam,
+                    'omschrijving' => $r->omschrijving, 'aantal' => (string) $r->aantal, 'eenheid' => $r->eenheid?->naam ?? 'stuks',
+                    'verkoop' => $r->verkoopprijs_cent, 'inkoop' => $r->inkoopprijs_cent, 'korting' => (string) $r->korting_procent,
+                    'btw' => $r->product?->btwTarief?->percentage ?? 21,
+                ])->values()->all(),
+            ])->values()->all(),
+        ];
     }
 }

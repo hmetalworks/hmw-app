@@ -9,9 +9,6 @@ use App\Models\Pakket;
 use App\Models\Relatie;
 use App\Offertes\GroepUitPakket;
 use App\Offertes\Nummering;
-use App\Support\Invoer;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,7 +48,7 @@ class OfferteMakenController extends Controller
             return $offerte;
         });
 
-        return redirect()->route('offertes.show', $offerte->nummer)
+        return redirect()->route('offertes.show', [$offerte->nummer, 'bewerken' => 1])
             ->with('melding', "Offerte {$offerte->nummer} aangemaakt.");
     }
 
@@ -66,70 +63,6 @@ class OfferteMakenController extends Controller
         $offerte->update($this->kopUit($request));
 
         return redirect()->route('offertes.show', $offerte->nummer)->with('melding', 'Offerte gewijzigd.');
-    }
-
-    public function groepEdit(int $nummer, int $groep): View
-    {
-        $offerte = $this->bewerkbare($nummer);
-
-        return view('offertes.groep-wijzigen', [
-            'offerte' => $offerte,
-            'groep' => $offerte->groepen()->with('regels')->findOrFail($groep),
-        ]);
-    }
-
-    /**
-     * Naam, omschrijving (voor de klant) en aantal van een groep. Net als in Gripp schalen de aantallen
-     * van de regels mee met het groepsaantal (regels zijn totalen voor de hele groep), tenzij uitgevinkt.
-     */
-    public function groepUpdate(Request $request, int $nummer, int $groep): RedirectResponse
-    {
-        $offerte = $this->bewerkbare($nummer);
-        $groep = $offerte->groepen()->with('regels')->findOrFail($groep);
-
-        $data = $request->validate([
-            'naam' => ['nullable', 'string', 'max:255'],
-            'omschrijving' => ['nullable', 'string', 'max:5000'],
-            'aantal' => ['required', 'string', 'max:20'],
-            'schalen' => ['nullable', 'boolean'],
-        ]);
-        $nieuw = Invoer::getal($data['aantal']);
-        if ($nieuw === null || $nieuw->isNegativeOrZero()) {
-            throw ValidationException::withMessages(['aantal' => 'Vul een aantal groter dan 0 in, bijvoorbeeld 17 of 2,5.']);
-        }
-
-        DB::transaction(function () use ($groep, $data, $nieuw) {
-            $oud = BigDecimal::of((string) $groep->aantal);
-            if (($data['schalen'] ?? false) && ! $oud->isZero() && ! $oud->isEqualTo($nieuw)) {
-                foreach ($groep->regels as $regel) {
-                    $regel->update(['aantal' => (string) BigDecimal::of((string) $regel->aantal)
-                        ->multipliedBy($nieuw)->dividedBy($oud, 12, RoundingMode::HalfUp)]);
-                }
-            }
-            $groep->update([
-                'naam' => $data['naam'] ?? null,
-                'omschrijving' => isset($data['omschrijving']) ? (trim(str_replace("\r\n", "\n", $data['omschrijving'])) ?: null) : null,
-                'aantal' => (string) $nieuw,
-            ]);
-        });
-
-        return redirect()->route('offertes.show', $offerte->nummer)->with('melding', 'Groep gewijzigd.');
-    }
-
-    public function groepToevoegen(Request $request, int $nummer): RedirectResponse
-    {
-        $offerte = Offerte::where('nummer', $nummer)->firstOrFail();
-        abort_unless($offerte->isBewerkbaar(), 403, 'Offertes uit Gripp kun je niet wijzigen.');
-
-        $data = $request->validate([
-            'pakket' => ['required', 'integer'],
-            'naam' => ['nullable', 'string', 'max:255'],
-        ]);
-        $pakket = Pakket::where('nummer', $data['pakket'])->where('gearchiveerd', false)->firstOrFail();
-
-        DB::transaction(fn () => GroepUitPakket::maak($offerte, $pakket, $data['naam'] ?? null));
-
-        return redirect()->route('offertes.show', $offerte->nummer)->with('melding', "Groep met pakket {$pakket->nummer} toegevoegd.");
     }
 
     /** Contactpersonen van een relatie, voor de keuzelijst op het formulier. */

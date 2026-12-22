@@ -69,6 +69,24 @@ class Offerteregel extends Model
         return (float) $this->aantal == 0.0 || ($this->verkoopprijs_cent === 0 && $this->inkoopprijs_cent === 0);
     }
 
+    /** Voor het bewerkscherm (en als sjabloon voor nieuwe regels in de browser). */
+    public function voorScherm(): array
+    {
+        return [
+            'id' => $this->id,
+            'kopie_van' => null,
+            'product_nummer' => $this->product_nummer,
+            'product_naam' => $this->product_naam,
+            'omschrijving' => $this->omschrijving,
+            'aantal' => (string) $this->aantal,
+            'eenheid' => $this->eenheid,
+            'verkoop' => $this->verkoopprijs_cent,
+            'inkoop' => $this->inkoopprijs_cent,
+            'korting' => (string) $this->korting_procent,
+            'btw' => $this->btw_procent,
+        ];
+    }
+
     /** Aantal leesbaar: 12 · 93,2 · 39,67 (max 2 decimalen op het scherm). */
     public function aantalTekst(): string
     {
