@@ -55,6 +55,10 @@ class OffertesController extends Controller
             'pakketten' => $offerte->isBewerkbaar()
                 ? \App\Models\Pakket::where('gearchiveerd', false)->orderBy('nummer')->get(['nummer', 'naam'])
                 : collect(),
+            'producten' => $offerte->isBewerkbaar()
+                ? \App\Models\Product::where('gearchiveerd', false)->orderBy('naam')->get(['nummer', 'naam'])
+                : collect(),
+            'eenheden' => \App\Http\Controllers\OfferteRegelsController::eenheden(),
         ]);
     }
 }

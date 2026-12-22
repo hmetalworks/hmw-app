@@ -245,4 +245,77 @@ class OfferteMakenTest extends TestCase
 
         $this->als($this->kantoor)->get(route('offertes.groepen.edit', [20000, $vreemd->id]))->assertNotFound();
     }
+
+    public function test_regels_invullen_zoals_gripp_tot_op_de_cent(): void
+    {
+        $this->maak();
+        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
+        [$arbeid, $waterjet] = $groep->regels->all();
+
+        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['regels' => [
+            $arbeid->id => ['omschrijving' => "Snijden 1,5 u\r\nZetten 4 u", 'aantal' => '0,75', 'eenheid' => 'uur', 'inkoop' => '0', 'verkoop' => '85,00', 'korting' => '10'],
+            $waterjet->id => ['omschrijving' => '', 'aantal' => '183', 'eenheid' => 'minuten', 'inkoop' => '€ 1,00', 'verkoop' => '1,90', 'korting' => ''],
+        ]])->assertRedirect();
+
+        $groep->refresh()->load('regels');
+        $this->assertSame("Snijden 1,5 u\nZetten 4 u", $groep->regels[0]->omschrijving);
+        $this->assertSame(5737, $groep->regels[0]->totaalCent(), '0,75 × 85 − 10% = € 57,37, zoals Gripp');
+        $this->assertSame(34770, $groep->regels[1]->totaalCent());
+        $this->assertSame(100, $groep->regels[1]->inkoopprijs_cent);
+        $this->assertSame(5737 + 34770, Offerte::firstWhere('nummer', 20000)->totalen()['excl']);
+    }
+
+    public function test_foute_invoer_wordt_niet_opgeslagen(): void
+    {
+        $this->maak();
+        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
+        [$arbeid, $waterjet] = $groep->regels->all();
+
+        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['regels' => [
+            $arbeid->id => ['aantal' => '12', 'verkoop' => '85'],
+            $waterjet->id => ['aantal' => 'veel', 'verkoop' => '1,905', 'korting' => '120'],
+        ]])->assertSessionHasErrors(["regels.{$waterjet->id}.aantal", "regels.{$waterjet->id}.verkoop", "regels.{$waterjet->id}.korting"]);
+
+        $this->assertSame('0', rtrim(rtrim($arbeid->fresh()->aantal, '0'), '.'), 'niets opgeslagen bij een fout');
+    }
+
+    public function test_regel_toevoegen_en_verwijderen(): void
+    {
+        $this->maak();
+        $groep = Offerte::firstWhere('nummer', 20000)->groepen->sole();
+
+        $this->als($this->kantoor)->post(route('offertes.regels.store', [20000, $groep->id]), ['product' => 20946])->assertRedirect();
+        $this->als($this->kantoor)->post(route('offertes.regels.store', [20000, $groep->id]), [])->assertRedirect();
+
+        $regels = $groep->fresh()->regels;
+        $this->assertCount(4, $regels);
+        $this->assertSame('Waterjet snijden', $regels[2]->product_naam);
+        $this->assertSame(190, $regels[2]->verkoopprijs_cent);
+        $this->assertSame('minuten', $regels[2]->eenheid);
+        $this->assertNull($regels[3]->product_naam, 'vrije regel');
+
+        $this->als($this->kantoor)->put(route('offertes.regels.update', [20000, $groep->id]), ['verwijder' => [$regels[0]->id, $regels[2]->id]])->assertRedirect();
+
+        $over = $groep->fresh()->regels;
+        $this->assertSame([$regels[1]->id, $regels[3]->id], $over->pluck('id')->all());
+        $this->assertSame([1, 2], $over->pluck('volgorde')->all(), 'opnieuw genummerd');
+    }
+
+    public function test_regels_van_gripp_offerte_niet_wijzigen(): void
+    {
+        $offerte = Offerte::create(['nummer' => 18480, 'onderwerp' => 'Uit Gripp', 'datum' => '2026-12-20', 'gripp_id' => 5000]);
+        $groep = $offerte->groepen()->create(['volgorde' => 1, 'aantal' => '1']);
+
+        $this->als($this->kantoor)->put(route('offertes.regels.update', [18480, $groep->id]), [])->assertForbidden();
+        $this->als($this->kantoor)->post(route('offertes.regels.store', [18480, $groep->id]), [])->assertForbidden();
+    }
+
+    public function test_bewerkbare_offerte_toont_invulvelden(): void
+    {
+        $this->maak();
+
+        $this->als($this->kantoor)->get(route('offertes.show', 20000))
+            ->assertOk()->assertSee('Regels opslaan')->assertSee('+ Product')->assertSee('Waterjet snijden (20946)')
+            ->assertSee('name="regels[', false);
+    }
 }
