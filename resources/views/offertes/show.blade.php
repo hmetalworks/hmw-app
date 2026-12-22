@@ -19,6 +19,9 @@
         </p>
     </div>
     <div class="knoppen">
+        @if ($offerte->isBewerkbaar())
+            <a class="knop klein licht" href="{{ route('offertes.edit', $offerte->nummer) }}">Wijzigen</a>
+        @endif
         <button type="button" class="knop klein licht" disabled title="Komt in stap 2c">PDF bekijken</button>
         <button type="button" class="knop klein licht" disabled title="Komt in stap 2d">Versturen per mail</button>
         <button type="button" class="knop klein" disabled title="Komt in stap 3">Akkoord → opdracht</button>
@@ -69,8 +72,11 @@
                         @endif
                     </div>
                 </summary>
-                @if ($groep->omschrijving)
-                    <div class="groepomschrijving">{{ $groep->omschrijving }}</div>
+                @if ($groep->omschrijving || $offerte->isBewerkbaar())
+                    <div class="groepomschrijving">@if ($groep->omschrijving){{ $groep->omschrijving }}@else<span class="zacht">Nog geen omschrijving voor de klant.</span>@endif</div>
+                @endif
+                @if ($offerte->isBewerkbaar())
+                    <div class="groepacties"><a href="{{ route('offertes.groepen.edit', [$offerte->nummer, $groep->id]) }}">Naam, omschrijving en aantal wijzigen</a></div>
                 @endif
                 <div class="tabel-scroll">
                 <table class="regels">
@@ -208,6 +214,7 @@
     .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
     .optietekst { color: #92400e; font-size: 13px; }
     .negatief { color: #b91c1c; }
+    .groepacties { padding: 6px 16px 8px 58px; font-size: 13px; border-bottom: 1px solid #eef0f3; }
     .groepform { display: flex; gap: 8px; flex-wrap: wrap; }
     .groepform input { flex: 1 1 14rem; width: auto; }
     .groepform select { flex: 1 1 14rem; width: auto; }
