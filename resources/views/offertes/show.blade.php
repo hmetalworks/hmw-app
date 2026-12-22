@@ -26,6 +26,10 @@
             <a class="knop klein licht alleen-lezen" href="{{ route('offertes.edit', $offerte->nummer) }}" title="Klant, contactpersoon, onderwerp, referentie, datum">Gegevens</a>
             <button type="button" class="knop klein alleen-lezen" data-bewerken>Bewerken</button>
         @endif
+        <form method="post" action="{{ route('offertes.dupliceren', $offerte->nummer) }}" class="alleen-lezen" style="margin:0">
+            @csrf
+            <button type="submit" class="knop klein licht" title="Kopie als nieuwe offerte met nieuw nummer; deze offerte blijft zoals hij is">Dupliceren</button>
+        </form>
         <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2c">PDF bekijken</button>
         <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2d">Versturen per mail</button>
         <button type="button" class="knop klein alleen-lezen" disabled title="Komt in stap 3">Akkoord → opdracht</button>
@@ -140,7 +144,7 @@
             @endphp
             <script type="application/json" id="bewerkgegevens">{!! json_encode($voorBrowser, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
         @else
-            <p class="zacht klein">Offerte uit Gripp: alleen inzien. Dupliceren naar een nieuwe offerte komt in een volgende stap.</p>
+            <p class="zacht klein">Offerte uit Gripp: alleen inzien. Wil je ermee verder? Klik op <strong>Dupliceren</strong>: dan wordt het een nieuwe offerte in de app.</p>
         @endif
     </div>
 
