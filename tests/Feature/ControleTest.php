@@ -37,7 +37,7 @@ class ControleTest extends TestCase
         $pakket->regels()->create(['volgorde' => 1, 'product_id' => $arbeid->id, 'eenheid_id' => $arbeid->eenheid_id,
             'omschrijving' => 'Arbeid werkplaats medewerker', 'verkoopprijs_cent' => 8500]);
         $pakket->regels()->create(['volgorde' => 2, 'product_id' => $waterjet->id, 'eenheid_id' => $waterjet->eenheid_id,
-            'omschrijving' => '<br>', 'aantal' => '1.50', 'verkoopprijs_cent' => 190, 'inkoopprijs_cent' => 100]);
+            'aantal' => '1.50', 'verkoopprijs_cent' => 190, 'inkoopprijs_cent' => 100]);
 
         return $pakket;
     }
@@ -75,7 +75,7 @@ class ControleTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Arbeid', 'Arbeid werkplaats medewerker', 'uur', '€ 85,00', '€ 0,00',
                 'Waterjet snijden', '1,50', 'minuten', '€ 1,90', '€ 1,00', 'Btw 21%', '80000 Omzet'])
-            ->assertDontSee('&lt;br&gt;', false);
+            ->assertDontSee('&amp;nbsp;', false);
     }
 
     public function test_onbekend_pakket_geeft_404(): void

@@ -33,7 +33,7 @@
             <tr>
                 <td class="getal">{{ $regel->volgorde }}</td>
                 <td>{{ $regel->product->naam }} <span class="zacht">({{ $regel->product->nummer }})</span></td>
-                <td>{{ strip_tags((string) $regel->omschrijving) }}</td>
+                <td style="white-space: pre-line">{{ $regel->omschrijving }}</td>
                 <td class="getal">{{ str_replace('.', ',', $regel->aantal) }}</td>
                 <td>{{ $regel->eenheid->naam }}</td>
                 <td class="getal">{{ \App\Support\Bedrag::tekst($regel->verkoopprijs_cent) }}</td>
