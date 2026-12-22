@@ -25,7 +25,7 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
    - 3b. Scherm Gebruikers: Kantoor en Werkplaats maken medewerkers aan, zetten wachtwoorden, zetten accounts uit.
 4. Datamodel voor: relaties, contactpersonen, producten (met grootboek en btw), pakketten, grootboekrekeningen. Zie `datamodel.md`.
 5. Sync vanuit Gripp (alleen lezen, elke nacht via een geplande taak, buiten werktijd): alleen wat sinds de vorige keer gewijzigd is. Inhoud: 2026-producten plus de producten uit de actieve pakketten, de actieve pakketten, alle relaties en contactpersonen, grootboekrekeningen. Gripp blijft leidend tot de overstap; daarna gaat de sync uit. Eigen Gripp-API-sleutel met alleen leesrechten, als geheim (niet in git).
-6. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp.
+6. Controle: aantallen kloppen met de export; pakket 19 heeft precies dezelfde regels en prijzen als in Gripp. In de app: pagina Controle (alleen Kantoor).
 
 Daarna laten zien aan Stefan, pas na zijn akkoord door naar stap 1b.
 

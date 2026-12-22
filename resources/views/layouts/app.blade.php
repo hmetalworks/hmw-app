@@ -48,6 +48,7 @@
         .vinkje input { width: 1.2rem; height: 1.2rem; }
         .blok { margin-top: 1.5rem; }
         .tabel-scroll { overflow-x: auto; }
+        td.getal, th.getal { text-align: right; white-space: nowrap; }
         .codes span { background: #f3f4f6; border-radius: 6px; padding: .4rem; text-align: center; }
     </style>
 </head>
@@ -58,6 +59,9 @@
             <a class="naam" href="{{ route('start') }}">{{ config('app.name') }}</a>
             @if (in_array(auth()->user()->rol->value, ['kantoor', 'werkplaats'], true))
                 <a href="{{ route('gebruikers.index') }}">Gebruikers</a>
+            @endif
+            @if (auth()->user()->rol->value === 'kantoor')
+                <a href="{{ route('controle.index') }}">Controle</a>
             @endif
         </nav>
         <span class="wie">{{ auth()->user()->name }} · {{ auth()->user()->rol->label() }}</span>
