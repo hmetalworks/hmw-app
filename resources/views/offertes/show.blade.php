@@ -98,8 +98,23 @@
                 </div>
             </details>
         @empty
-            <p class="zacht">Deze offerte heeft geen regels.</p>
+            <p class="zacht">Deze offerte heeft nog geen groepen.</p>
         @endforelse
+
+        @if ($offerte->isBewerkbaar())
+            <form method="post" action="{{ route('offertes.groepen.store', $offerte->nummer) }}" class="groepform">
+                @csrf
+                <input type="text" name="naam" placeholder="Naam van de nieuwe groep" aria-label="Naam van de nieuwe groep">
+                <select name="pakket" aria-label="Pakket">
+                    @foreach ($pakketten as $p)
+                        <option value="{{ $p->nummer }}" @selected($p->nummer === \App\Http\Controllers\OfferteMakenController::BASISPAKKET)>Pakket {{ $p->nummer }} – {{ $p->naam }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="knop klein">+ Groep</button>
+            </form>
+        @else
+            <p class="zacht klein">Offerte uit Gripp: alleen inzien. Dupliceren naar een nieuwe offerte komt in een volgende stap.</p>
+        @endif
     </div>
 
     <div class="rechts">
@@ -193,6 +208,9 @@
     .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
     .optietekst { color: #92400e; font-size: 13px; }
     .negatief { color: #b91c1c; }
+    .groepform { display: flex; gap: 8px; flex-wrap: wrap; }
+    .groepform input { flex: 1 1 14rem; width: auto; }
+    .groepform select { flex: 1 1 14rem; width: auto; }
     .intern { display: none; }
     body.intern-open .intern { display: revert; }
     details.opbrengst > summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 15px; }

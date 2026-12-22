@@ -29,6 +29,12 @@ class Offerte extends Model
         ];
     }
 
+    /** Alleen offertes die in de app zijn gemaakt; Gripp-offertes worden elke nacht overschreven. */
+    public function isBewerkbaar(): bool
+    {
+        return $this->gripp_id === null;
+    }
+
     public function groepen(): HasMany
     {
         return $this->hasMany(Offertegroep::class)->orderBy('volgorde');

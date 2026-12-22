@@ -37,7 +37,7 @@
         p { line-height: 1.5; }
         .zacht { color: var(--zacht); }
         label { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
-        input[type=text], input[type=email], input[type=password] { width: 100%; padding: .7rem .8rem; font-size: 1.05rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+        input[type=text], input[type=email], input[type=password], input[type=date] { width: 100%; padding: .7rem .8rem; font-size: 1.05rem; border: 1px solid #cbd5e1; border-radius: 8px; }
         input:focus { outline: 2px solid var(--blauw); outline-offset: 1px; }
         .knop { display: inline-block; width: 100%; margin-top: 1.25rem; padding: .8rem; font-size: 1.05rem; font-weight: 600; color: #fff; background: var(--blauw); border: 0; border-radius: 8px; cursor: pointer; text-align: center; text-decoration: none; }
         .fout { color: var(--fout); margin: .4rem 0 0; font-size: .95rem; }
