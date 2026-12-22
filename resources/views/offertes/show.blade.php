@@ -26,9 +26,9 @@
 </div>
 
 @if ($gelijkAanGripp === true)
-    <p class="gripp goed">✓ Totaal gelijk aan Gripp, tot op de cent.</p>
+    <p class="gripp goed">✓ Gelijk aan Gripp, tot op de cent{{ $opties->isNotEmpty() ? ' (Gripp telt de opties mee)' : '' }}.</p>
 @elseif ($gelijkAanGripp === false)
-    <p class="gripp fout-blok">Let op: Gripp gaf {{ Bedrag::tekst($offerte->gripp_totaal_excl_cent) }} excl. btw, de app rekent {{ Bedrag::tekst($totalen['excl']) }}.</p>
+    <p class="gripp fout-blok">Let op: Gripp gaf {{ Bedrag::tekst($offerte->gripp_totaal_excl_cent) }} excl. btw, de app rekent {{ Bedrag::tekst($offerte->totalen(metOpties: true)['excl']) }} (alle groepen, ook opties).</p>
 @endif
 
 <div class="tweekoloms">
@@ -62,10 +62,10 @@
                     </div>
                     <div class="cijfers">
                         <div><div class="klein zacht">Prijs</div><strong>{{ Bedrag::tekst($o['prijs']) }}</strong></div>
-                        <div><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
-                        <div><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
+                        <div class="intern"><div class="klein zacht">Over</div>{{ Bedrag::tekst($o['over']) }}</div>
+                        <div class="intern"><div class="klein zacht">Winst</div><span @class(['negatief' => $o['winst'] < 0])>{{ Bedrag::tekst($o['winst']) }}</span></div>
                         @if ($o['per_uur'] !== null)
-                            <div><div class="klein zacht">Per werkuur</div><strong class="nowrap"><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ Bedrag::heleEuros($o['per_uur']) }}</strong></div>
+                            <div class="intern"><div class="klein zacht">Per werkuur</div><strong class="nowrap"><span class="bol {{ Instelling::kleur($o['per_uur']) }}"></span> {{ Bedrag::heleEuros($o['per_uur']) }}</strong></div>
                         @endif
                     </div>
                 </summary>
@@ -74,7 +74,7 @@
                 @endif
                 <div class="tabel-scroll">
                 <table class="regels">
-                    <thead><tr><th>Regel</th><th>Omschrijving</th><th class="getal">Aantal</th><th class="getal">Inkoop</th><th class="getal">Verkoop</th><th class="getal">Korting</th><th class="getal">Totaal</th></tr></thead>
+                    <thead><tr><th>Regel</th><th>Omschrijving</th><th class="getal">Aantal</th><th class="getal intern">Inkoop</th><th class="getal">Verkoop</th><th class="getal">Korting</th><th class="getal">Totaal</th></tr></thead>
                     <tbody>
                     @foreach ($zichtbaar as $regel)
                         @include('offertes.regel', ['regel' => $regel])
@@ -104,8 +104,19 @@
 
     <div class="rechts">
         <section class="kaart klein-kaart">
-            <h2>Wat levert het op?</h2>
-            @include('offertes.meter', ['opbrengst' => $totaal, 'titel' => $opties->isNotEmpty() ? 'Hele offerte (zonder opties)' : 'Hele offerte'])
+            <div class="regel"><span class="zacht">Totaal excl. btw{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</span><strong>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
+            <div class="regel"><span class="zacht">Btw</span><span>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
+            <div class="regel"><strong>Totaal incl. btw</strong><strong>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
+            @foreach ($opties as $g)
+                <div class="regel optietekst"><span>Optie {{ $g['letter'] }}: {{ $g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
+            @endforeach
+        </section>
+
+        {{-- Standaard dicht: klanten die meekijken zien geen marge. Open/dicht wordt per computer onthouden. --}}
+        <details class="kaart klein-kaart opbrengst" id="opbrengst">
+            <summary><span class="pijl" aria-hidden="true"></span> Wat levert het op?</summary>
+            <div class="klein zacht">Hele offerte{{ $opties->isNotEmpty() ? ' (zonder opties)' : '' }}</div>
+            @include('offertes.balk', ['opbrengst' => $totaal])
             @foreach ($groepen as $g)
                 <div class="opbrengstregel">
                     <span class="letter klein-letter">{{ $g['letter'] }}</span>
@@ -125,19 +136,9 @@
                 <div class="regel"><span>Over voor loon + winst</span><span>{{ Bedrag::tekst($totaal['over']) }}</span></div>
                 <div class="regel"><span class="zacht">Loonkosten {{ Bedrag::getal($totaal['uren']) }} u × {{ Bedrag::tekst(Instelling::kostprijsPerUur()) }}</span><span>− {{ Bedrag::tekst($totaal['loonkosten']) }}</span></div>
                 <div class="regel"><strong>Winst</strong><strong @class(['negatief' => $totaal['winst'] < 0])>{{ Bedrag::tekst($totaal['winst']) }}</strong></div>
-
             </div>
             <p class="zacht klein">Score = (prijs − materiaal, inkoop/uitbesteed, waterjet) ÷ arbeidsuren. Kleuren: rood onder {{ Bedrag::heleEuros(Instelling::meter()['oranje']) }}, oranje tot {{ Bedrag::heleEuros(Instelling::meter()['groen']) }}, groen tot {{ Bedrag::heleEuros(Instelling::meter()['donkergroen']) }}, daarboven donkergroen. Aan te passen bij <a href="{{ route('instellingen.index') }}">Instellingen</a>.</p>
-        </section>
-
-        <section class="kaart klein-kaart">
-            <div class="regel"><span class="zacht">Totaal excl. btw</span><strong>{{ Bedrag::tekst($totalen['excl']) }}</strong></div>
-            <div class="regel"><span class="zacht">Btw</span><span>{{ Bedrag::tekst($totalen['btw']) }}</span></div>
-            <div class="regel"><strong>Totaal incl. btw</strong><strong>{{ Bedrag::tekst($totalen['incl']) }}</strong></div>
-            @foreach ($opties as $g)
-                <div class="regel optietekst"><span>Optie {{ $g['letter'] }}: {{ $g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
-            @endforeach
-        </section>
+        </details>
 
         @if ($offerte->omschrijving)
             <section class="kaart klein-kaart"><h2>Omschrijving</h2><div class="voorgevormd">{{ $offerte->omschrijving }}</div></section>
@@ -192,6 +193,11 @@
     .optieregel { font-size: 12px; color: #92400e; background: #fffbeb; border-radius: 6px; padding: 6px 8px; }
     .optietekst { color: #92400e; font-size: 13px; }
     .negatief { color: #b91c1c; }
+    .intern { display: none; }
+    body.intern-open .intern { display: revert; }
+    details.opbrengst > summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 15px; }
+    details.opbrengst > summary::-webkit-details-marker { display: none; }
+    details.opbrengst[open] > summary { margin-bottom: 8px; }
     .nowrap { white-space: nowrap; }
     .voorgevormd { white-space: pre-line; font-size: 13px; }
 </style>
@@ -205,6 +211,18 @@
             document.querySelectorAll('details.groep').forEach(function (d) { d.open = open; });
         });
     });
+    // "Wat levert het op?" standaard dicht; open/dicht onthouden op deze computer.
+    (function () {
+        var blok = document.getElementById('opbrengst');
+        if (!blok) return;
+        var zet = function () { document.body.classList.toggle('intern-open', blok.open); };
+        try { blok.open = localStorage.getItem('hmw-opbrengst-open') === '1'; } catch (e) {}
+        zet();
+        blok.addEventListener('toggle', function () {
+            zet();
+            try { localStorage.setItem('hmw-opbrengst-open', blok.open ? '1' : '0'); } catch (e) {}
+        });
+    })();
     document.querySelectorAll('[data-lege-regels]').forEach(function (knop) {
         knop.addEventListener('click', function () {
             var lijst = knop.closest('table').querySelector('.lege-regels');

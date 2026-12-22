@@ -62,30 +62,34 @@ class Offerte extends Model
     }
 
     /** @return list<array> regels van de groepen die meetellen (geen opties) */
-    public function telbareRegels(): array
+    public function telbareRegels(bool $metOpties = false): array
     {
-        return $this->groepen->reject->is_optie
+        return $this->groepen->reject(fn (Offertegroep $g) => $g->is_optie && ! $metOpties)
             ->flatMap(fn (Offertegroep $g) => $g->regels->map->rekenwaarden())
             ->values()->all();
     }
 
-    /** @return array{excl: int, btw: int, incl: int} */
-    public function totalen(): array
+    /**
+     * Totalen zonder opties; met $metOpties alle groepen (zoals Gripp, dat geen opties kent).
+     *
+     * @return array{excl: int, btw: int, incl: int}
+     */
+    public function totalen(bool $metOpties = false): array
     {
-        $regels = $this->telbareRegels();
+        $regels = $this->telbareRegels($metOpties);
         $excl = Berekening::prijs($regels);
         $btw = Berekening::btw($regels);
 
         return ['excl' => $excl, 'btw' => $btw, 'incl' => $excl + $btw];
     }
 
-    /** Klopt het met de totalen die Gripp gaf? (null = geen Gripp-totaal) */
+    /** Klopt het met de totalen die Gripp gaf (alle groepen, ook opties)? (null = geen Gripp-totaal) */
     public function gelijkAanGripp(): ?bool
     {
         if ($this->gripp_totaal_excl_cent === null) {
             return null;
         }
-        $t = $this->totalen();
+        $t = $this->totalen(metOpties: true);
 
         return $t['excl'] === $this->gripp_totaal_excl_cent
             && ($this->gripp_totaal_incl_cent === null || $t['incl'] === $this->gripp_totaal_incl_cent);

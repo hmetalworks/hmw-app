@@ -145,7 +145,7 @@ class GrippSyncTest extends TestCase
             'contact' => ['id' => 11, 'searchname' => 'Voorbeeld Staal B.V. - Els de Vries'],
             'description' => '<br>', 'totalexclvat' => '3952.50', 'totalinclvat' => '4782.53',
             'offerlines' => [
-                $groep(10, 4, 'Hek 3 stuks', 3),
+                $groep(10, 4, 'Optie: hek 3 stuks', 3),
                 $regel(11, 5, $arbeid, 39.666666666667, '85.00', '0.00', 10, ['id' => 1, 'searchname' => 'uur'], 'Lassen 2 u'),
                 $groep(1, 1, 'Hek 1 stuk', 1),
                 $regel(2, 2, $arbeid, 12, '85.00', '0.00', 10, ['id' => 1, 'searchname' => 'uur']),
@@ -264,7 +264,8 @@ class GrippSyncTest extends TestCase
 
         // Groepen en regels in Gripp-volgorde.
         $groepen = $offerte->groepen;
-        $this->assertSame(['Hek 1 stuk', 'Hek 3 stuks'], $groepen->pluck('naam')->all());
+        $this->assertSame(['Hek 1 stuk', 'Optie: hek 3 stuks'], $groepen->pluck('naam')->all());
+        $this->assertSame([false, true], $groepen->pluck('is_optie')->all(), 'naam begint met "Optie"');
         $this->assertSame('Hek volgens tekening', $groepen[0]->omschrijving);
         $this->assertSame(['Arbeid', 'Waterjet snijden'], $groepen[0]->regels->pluck('product_naam')->all());
         $this->assertSame([20015, 20946], $groepen[0]->regels->pluck('product_nummer')->all());
@@ -272,8 +273,9 @@ class GrippSyncTest extends TestCase
         $this->assertSame('39.666666666667', rtrim($groepen[1]->regels[0]->aantal, '0'), 'aantal zo precies als Gripp');
         $this->assertSame('3', rtrim(rtrim($groepen[1]->aantal, '0'), '.'));
 
-        // Totalen tot op de cent gelijk aan Gripp.
-        $this->assertSame(['excl' => 395250, 'btw' => 83003, 'incl' => 478253], $offerte->totalen());
+        // Totalen tot op de cent gelijk aan Gripp (Gripp telt de optie mee).
+        $this->assertSame(['excl' => 395250, 'btw' => 83003, 'incl' => 478253], $offerte->totalen(metOpties: true));
+        $this->assertSame(91800, $offerte->totalen()['excl'], 'zonder optie');
         $this->assertTrue($offerte->gelijkAanGripp());
     }
 
