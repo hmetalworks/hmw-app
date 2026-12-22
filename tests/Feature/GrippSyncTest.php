@@ -74,9 +74,9 @@ class GrippSyncTest extends TestCase
                     'archived' => false, 'unit' => $eenheid(3, 'stuks'), 'internalnote' => 'Pakket t.b.v. calculatie',
                     'packetlines' => [
                         ['id' => 124, '_ordering' => 2, 'product' => ['id' => 946], 'amount' => 0, 'sellingprice' => '1.90',
-                            'buyingprice' => '1.00', 'discount' => 0, 'description' => '', 'unit' => $eenheid(215, 'Minuten')],
+                            'buyingprice' => '1.00', 'discount' => 0, 'description' => '<br>', 'unit' => $eenheid(215, 'Minuten')],
                         ['id' => 123, '_ordering' => 1, 'product' => ['id' => 57], 'amount' => 0, 'sellingprice' => '85.00',
-                            'buyingprice' => '0.00', 'discount' => 0, 'description' => 'Arbeid werkplaats medewerker', 'unit' => $eenheid(1, 'uur')],
+                            'buyingprice' => '0.00', 'discount' => 0, 'description' => '&nbsp;Arbeid werkplaats&nbsp;medewerker<br>Ma&amp;di <b>alleen</b>', 'unit' => $eenheid(1, 'uur')],
                     ]],
                 ['id' => 9, 'number' => 9, 'name' => 'Oud pakket', 'archived' => true, 'unit' => $eenheid(3, 'stuks'),
                     'packetlines' => [['id' => 900, '_ordering' => 1, 'product' => ['id' => 500], 'amount' => 1,
@@ -172,7 +172,8 @@ class GrippSyncTest extends TestCase
         $this->assertSame(['Arbeid', 'Waterjet snijden'], $regels->map(fn ($r) => $r->product->naam)->all());
         $this->assertSame([8500, 190], $regels->pluck('verkoopprijs_cent')->all());
         $this->assertSame(100, $regels[1]->inkoopprijs_cent);
-        $this->assertSame('Arbeid werkplaats medewerker', $regels[0]->omschrijving);
+        $this->assertSame("Arbeid werkplaats medewerker\nMa&di alleen", $regels[0]->omschrijving, 'HTML uit Gripp wordt gewone tekst');
+        $this->assertNull($regels[1]->omschrijving, 'alleen <br> is leeg');
         $this->assertTrue(Pakket::firstWhere('nummer', 19)->details_verbergen);
 
         // Relaties

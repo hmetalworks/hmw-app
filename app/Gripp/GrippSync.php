@@ -141,7 +141,7 @@ class GrippSync
         $this->bewaar(Product::class, 'producten', $r['id'], [
             'nummer' => (int) $r['number'],
             'naam' => $this->tekst($r['name']) ?? 'Product '.$r['number'],
-            'omschrijving' => $this->tekst($r['description'] ?? null),
+            'omschrijving' => $this->platteTekst($r['description'] ?? null),
             'eenheid_id' => $this->eenheid($r['unit'] ?? null)->id,
             'verkoopprijs_cent' => $this->centen($r['sellingprice'] ?? 0),
             'inkoopprijs_cent' => $this->centen($r['buyingprice'] ?? 0),
@@ -167,7 +167,7 @@ class GrippSync
                 $pakket = $this->bewaar(Pakket::class, 'pakketten', $r['id'], [
                     'nummer' => (int) $r['number'],
                     'naam' => $this->tekst($r['name']) ?? 'Pakket '.$r['number'],
-                    'omschrijving' => $this->tekst($r['description'] ?? null),
+                    'omschrijving' => $this->platteTekst($r['description'] ?? null),
                     'interne_notitie' => $this->tekst($r['internalnote'] ?? null),
                     'eenheid_id' => isset($r['unit']['id']) ? $this->eenheid($r['unit'])->id : null,
                     'details_verbergen' => (bool) ($r['hidedetails'] ?? false),
@@ -188,7 +188,7 @@ class GrippSync
                     $pakket->regels()->create([
                         'volgorde' => $i + 1,
                         'product_id' => $product->id,
-                        'omschrijving' => $this->tekst($regel['description'] ?? null),
+                        'omschrijving' => $this->platteTekst($regel['description'] ?? null),
                         'aantal' => number_format((float) ($regel['amount'] ?? 0), 2, '.', ''),
                         'eenheid_id' => isset($regel['unit']['id']) ? $this->eenheid($regel['unit'])->id : $product->eenheid_id,
                         'verkoopprijs_cent' => $this->centen($regel['sellingprice'] ?? 0),
@@ -416,6 +416,26 @@ class GrippSync
     private function melding(string $onderdeel, string $tekst): void
     {
         $this->tellers[$onderdeel]['meldingen'][] = $tekst;
+    }
+
+    /**
+     * Omschrijvingen uit Gripp bevatten HTML (<br>, &nbsp;, <b>). Maak er gewone tekst van,
+     * met regelovergangen waar Gripp een nieuwe regel had.
+     */
+    private function platteTekst(mixed $waarde): ?string
+    {
+        $tekst = $this->tekst($waarde);
+        if ($tekst === null) {
+            return null;
+        }
+
+        $tekst = preg_replace('#<br\s*/?>|</p>|</div>|</li>#i', "\n", $tekst);
+        $tekst = html_entity_decode(strip_tags($tekst), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $tekst = str_replace("\u{00A0}", ' ', $tekst);
+        $regels = array_map(fn ($r) => trim(preg_replace('/[ \t]+/', ' ', $r)), explode("\n", $tekst));
+        $tekst = trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $regels)));
+
+        return $tekst === '' ? null : $tekst;
     }
 
     private function tekst(mixed $waarde): ?string
