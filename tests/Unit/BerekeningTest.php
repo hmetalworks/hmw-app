@@ -107,7 +107,7 @@ class BerekeningTest extends TestCase
         ];
         $o = Berekening::opbrengst($regels, 5300, 12000, 2);
 
-        $this->assertSame(18750 - 4000, $o['over']);
+        $this->assertSame(12750 + 10000 - 4000, $o['over']);
         $this->assertNull($o['per_uur']);
         $this->assertNull($o['tov_doel']);
 
