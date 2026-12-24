@@ -38,7 +38,9 @@ class ControleController extends Controller
 
         $pakketten = Pakket::withCount('regels')->orderBy('nummer')->get();
 
-        return view('controle.index', compact('aantallen', 'sync', 'pakketten'));
+        $logboek = \App\Models\Logregel::recent();
+
+        return view('controle.index', compact('aantallen', 'sync', 'pakketten', 'logboek'));
     }
 
     public function pakket(int $nummer): View

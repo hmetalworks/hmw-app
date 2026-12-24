@@ -62,3 +62,7 @@ Wanneer: nadat offertes maken af is (na 2b), als aparte kleine stap. Daarna verv
 ## Planning (globaal, geen belofte)
 Januari: stap 1 af, brug naar Informer, offertes. Februari: opdrachten, klokken, uren.
 Maart: planning, facturen uit de app. April: parallel draaien en overstappen.
+- **Verwijderen (24-12-2026, met Stefan nagelopen): flexibel.** Offertes uit de app in elke status (ook akkoord en verzonden);
+  relaties uit de app zonder offertes; contactpersonen die op geen offerte staan (anders uitzetten). Gripp-gegevens nooit.
+  Opdrachten (stap 3) ook, zelfs met geklokte uren (de uren van medewerkers niet kwijtraken). Facturen die in Informer
+  geboekt zijn niet: creditfactuur. Nummers nooit opnieuw uitgegeven. Logboek bij Controle, regels 60 dagen bewaard.

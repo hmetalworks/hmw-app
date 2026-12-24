@@ -107,6 +107,17 @@
         <button class="knop klein" type="submit">{{ $nieuw ? 'Relatie aanmaken' : 'Opslaan' }}</button>
     </div>
 </form>
+
+@unless ($nieuw)
+    <div style="max-width:980px">
+    @include('verwijderen', [
+        'actie' => route('relaties.destroy', $relatie),
+        'vraag' => "Relatie {$relatie->klantnummer} – {$relatie->naam} echt verwijderen, met de contactpersonen?\n\nDit kan niet ongedaan worden gemaakt.",
+        'knop' => 'Relatie verwijderen',
+        'geblokkeerd' => ($n = $relatie->offertes()->count()) ? "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie hierboven op niet actief.' : null,
+    ])
+    </div>
+@endunless
 @endsection
 
 @push('stijl')

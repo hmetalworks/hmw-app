@@ -62,6 +62,10 @@
         .knop.klein { width: auto; margin: 0; padding: .45rem .9rem; }
         .knop.licht, a.knop.licht, a.knop.licht:visited { background: #fff; color: var(--zwart); border: 1px solid #cfd4db; }
         .knop.licht:hover { background: var(--hover); border-color: #aab2bd; }
+        .knop.gevaar { background: #fff; color: var(--fout); border-color: #e8b4b4; }
+        .knop.gevaar:hover { background: var(--fout); color: #fff; border-color: var(--fout); }
+        .gevarenzone { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rand); }
+        .gevarenzone h2 { font-size: .95rem; }
         .fout { color: var(--fout); margin: .4rem 0 0; font-size: .95rem; }
         .melding { background: #fff; border: 1px solid var(--rand); border-left: 0; box-shadow: inset 3px 0 0 #2e9150; border-radius: 6px; padding: .6rem .9rem; margin-bottom: 1rem; }
         .qr { text-align: center; margin: 1rem 0; }
