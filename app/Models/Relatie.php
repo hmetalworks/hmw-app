@@ -43,6 +43,46 @@ class Relatie extends Model
         return $this->hasMany(Contactpersoon::class);
     }
 
+    public function offertes(): HasMany
+    {
+        return $this->hasMany(Offerte::class);
+    }
+
+    /** Uit Gripp gekomen: wordt elke nacht bijgewerkt vanuit Gripp, dus in de app alleen inzien. */
+    public function uitGripp(): bool
+    {
+        return $this->gripp_id !== null;
+    }
+
+    /** Zoeken op naam, klantnummer, plaats, e-mail of KvK. */
+    public function scopeZoek(Builder $query, ?string $zoek): void
+    {
+        $zoek = trim((string) $zoek);
+        if ($zoek === '') {
+            return;
+        }
+        $query->where(function (Builder $q) use ($zoek) {
+            if (ctype_digit($zoek)) {
+                $q->orWhere('klantnummer', (int) $zoek)->orWhere('kvk_nummer', $zoek);
+            }
+            foreach (['naam', 'statutaire_naam', 'plaats', 'email'] as $veld) {
+                $q->orWhere($veld, 'like', '%'.$zoek.'%');
+            }
+        });
+    }
+
+    /** "Konnetlaantje 32" */
+    public function adresregel(): string
+    {
+        return trim(implode(' ', array_filter([$this->straat, $this->huisnummer])));
+    }
+
+    /** Klant / Leverancier / Prospect */
+    public function soorten(): array
+    {
+        return array_keys(array_filter(['Klant' => $this->is_klant, 'Leverancier' => $this->is_leverancier, 'Prospect' => $this->is_prospect]));
+    }
+
     public function scopeKlanten(Builder $query): void
     {
         $query->where('is_klant', true);
