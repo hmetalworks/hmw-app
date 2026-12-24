@@ -95,4 +95,110 @@ class RelatiesTest extends TestCase
         $kantoor = User::factory()->kantoor()->create();
         $this->als($kantoor)->get(route('offertes.index'))->assertSee('href="'.route('relaties.index').'"', false);
     }
+
+    private function nieuwGegevens(array $extra = []): array
+    {
+        return $extra + ['soort' => 'bedrijf', 'naam' => 'Nieuwe Klant B.V.', 'is_klant' => '1', 'straat' => 'Industrieweg', 'huisnummer' => '5',
+            'postcode' => '1234 cd', 'plaats' => 'Testdorp', 'land' => 'nl', 'telefoon' => '0297 000 000', 'email' => 'info@nieuw.test',
+            'iban' => 'nl00 test 0123 4567 89', 'betaaltermijn_dagen' => '30', 'factuur_via' => 'email'];
+    }
+
+    public function test_nieuwe_relatie_nummert_door_na_het_hoogste_klantnummer(): void
+    {
+        $this->relaties();
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('relaties.create'))->assertOk()->assertSee('Krijgt klantnummer <strong>1000004</strong>', false);
+        $this->als($kantoor)->post(route('relaties.store'), $this->nieuwGegevens())->assertRedirect();
+
+        $nieuw = Relatie::firstWhere('naam', 'Nieuwe Klant B.V.');
+        $this->assertSame(1000004, $nieuw->klantnummer);
+        $this->assertNull($nieuw->gripp_id);
+        $this->assertTrue($nieuw->actief && $nieuw->is_klant && ! $nieuw->is_leverancier);
+        $this->assertSame(['1234 CD', 'NL', 'NL00TEST0123456789'], [$nieuw->postcode, $nieuw->land, $nieuw->iban]);
+        $this->assertFalse($nieuw->factuuradres_apart);
+
+        // Volgende: 1000005; direct te kiezen bij een nieuwe offerte.
+        $this->als($kantoor)->post(route('relaties.store'), $this->nieuwGegevens(['naam' => 'Tweede B.V.']));
+        $this->assertSame(1000005, Relatie::firstWhere('naam', 'Tweede B.V.')->klantnummer);
+        $this->als($kantoor)->get(route('offertes.create'))->assertSee('Nieuwe Klant B.V. (1000004)');
+    }
+
+    public function test_foute_invoer_bij_nieuwe_relatie(): void
+    {
+        $kantoor = User::factory()->kantoor()->create();
+        $this->als($kantoor)->from(route('relaties.create'))
+            ->post(route('relaties.store'), $this->nieuwGegevens(['naam' => '', 'email' => 'geen-mail']))
+            ->assertRedirect(route('relaties.create'))
+            ->assertSessionHasErrors(['naam' => 'Vul een naam in.', 'email' => 'Dit is geen geldig e-mailadres.']);
+        $this->assertSame(0, Relatie::count());
+    }
+
+    public function test_relatie_uit_de_app_wijzigen_met_factuuradres(): void
+    {
+        [, $lev] = $this->relaties();
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('relaties.show', $lev))->assertSee('href="'.route('relaties.edit', $lev).'"', false);
+        $this->als($kantoor)->get(route('relaties.edit', $lev))->assertOk()->assertSee('value="Plaatleverancier Test"', false);
+        $this->als($kantoor)->put(route('relaties.update', $lev), $this->nieuwGegevens([
+            'naam' => 'Plaatleverancier Nieuw', 'is_klant' => null, 'is_leverancier' => '1', 'actief' => '1',
+            'factuuradres_apart' => '1', 'factuur_straat' => 'Postbus', 'factuur_huisnummer' => '99', 'factuur_postcode' => '1000 AA', 'factuur_plaats' => 'Stad',
+        ]))->assertRedirect(route('relaties.show', $lev));
+
+        $lev->refresh();
+        $this->assertSame('Plaatleverancier Nieuw', $lev->naam);
+        $this->assertTrue($lev->is_leverancier && ! $lev->is_klant && $lev->actief);
+        $this->assertSame('Postbus', $lev->factuurAdres()['straat']);
+        $this->assertSame(1000002, $lev->klantnummer, 'klantnummer verandert niet');
+
+        // Niet actief zetten, factuuradres weer uit: velden leeg.
+        $this->als($kantoor)->put(route('relaties.update', $lev), $this->nieuwGegevens(['naam' => 'Plaatleverancier Nieuw']));
+        $lev->refresh();
+        $this->assertFalse($lev->actief);
+        $this->assertFalse($lev->factuuradres_apart);
+        $this->assertNull($lev->factuur_straat);
+    }
+
+    public function test_relatie_uit_gripp_kan_niet_gewijzigd_worden(): void
+    {
+        [$staal] = $this->relaties();
+        $kantoor = User::factory()->kantoor()->create();
+        $contact = $staal->contactpersonen()->first();
+
+        $this->als($kantoor)->get(route('relaties.show', $staal))->assertDontSee(route('relaties.edit', $staal))->assertDontSee('+ Contactpersoon');
+        $this->als($kantoor)->get(route('relaties.edit', $staal))->assertForbidden();
+        $this->als($kantoor)->put(route('relaties.update', $staal), $this->nieuwGegevens())->assertForbidden();
+        $this->als($kantoor)->post(route('relaties.contact.store', $staal), ['voornaam' => 'X'])->assertForbidden();
+        $this->als($kantoor)->put(route('relaties.contact.update', [$staal, $contact]), ['voornaam' => 'X'])->assertForbidden();
+        $this->assertSame('Voorbeeld Staal B.V.', $staal->fresh()->naam);
+        $this->assertSame('Els', $contact->fresh()->voornaam);
+    }
+
+    public function test_contactpersonen_toevoegen_wijzigen_en_uitzetten(): void
+    {
+        [$staal, $lev] = $this->relaties();
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('relaties.contact.create', $lev))->assertOk();
+        $this->als($kantoor)->from(route('relaties.contact.create', $lev))->post(route('relaties.contact.store', $lev), ['functie' => 'Inkoop'])
+            ->assertSessionHasErrors(['achternaam' => 'Vul een voornaam of achternaam in.']);
+        $this->als($kantoor)->post(route('relaties.contact.store', $lev), ['aanhef' => 'mevr', 'voornaam' => 'Anna', 'achternaam' => 'Bakker',
+            'functie' => 'Inkoop', 'email' => 'anna@lev.test', 'mobiel' => '06 11111111'])->assertRedirect(route('relaties.show', $lev));
+
+        $anna = $lev->contactpersonen()->first();
+        $this->assertSame(['Anna Bakker', 'Inkoop', true], [$anna->volledigeNaam(), $anna->functie, $anna->actief]);
+        $this->als($kantoor)->get(route('relaties.show', $lev))->assertSee('href="'.route('relaties.contact.edit', [$lev, $anna]).'"', false);
+
+        // Werkt er niet meer: uitzetten (niet weggooien; oude offertes noemen haar nog).
+        $this->als($kantoor)->put(route('relaties.contact.update', [$lev, $anna]), ['voornaam' => 'Anna', 'achternaam' => 'Bakker-de Vries'])
+            ->assertRedirect(route('relaties.show', $lev));
+        $anna->refresh();
+        $this->assertSame('Anna Bakker-de Vries', $anna->volledigeNaam());
+        $this->assertFalse($anna->actief);
+
+        // Contactpersoon van een andere relatie via deze relatie: 404.
+        $vanStaal = $staal->contactpersonen()->first();
+        $this->als($kantoor)->get(route('relaties.contact.edit', [$lev, $vanStaal]))->assertNotFound();
+    }
 }

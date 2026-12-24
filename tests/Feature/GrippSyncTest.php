@@ -249,6 +249,19 @@ class GrippSyncTest extends TestCase
         $this->assertStringContainsString('1000001', DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('melding'));
     }
 
+    public function test_relatie_uit_de_app_houdt_haar_klantnummer(): void
+    {
+        // In de app aangemaakt (geen gripp_id) met 1000003; Gripp geeft dat nummer later aan J. Jansen.
+        $app = Relatie::create(['klantnummer' => 1000003, 'soort' => RelatieSoort::Bedrijf, 'naam' => 'Nieuw In De App B.V.']);
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $this->assertSame(1000003, $app->fresh()->klantnummer);
+        $jansen = Relatie::firstWhere('gripp_id', 3);
+        $this->assertNull($jansen->klantnummer);
+        $this->assertStringContainsString('klantnummer 1000003 is al in gebruik', $jansen->notitie);
+        $this->assertStringContainsString('1000003', DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('melding'));
+    }
+
     public function test_offertes_met_groepen_en_regels_zoals_in_gripp(): void
     {
         $this->artisan('hmw:gripp-sync')->assertSuccessful();

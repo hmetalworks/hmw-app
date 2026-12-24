@@ -46,6 +46,10 @@ hergebruikt voor de facturen uit de app (stap 7).
   offertes uit de app (Gripp-archief niet), echt verwijderen. Nummers worden **niet** hergebruikt (een verstuurde 20012 mag nooit
   een tweede betekenis krijgen; gaten zijn bij offertes geen probleem; factuurnummers moeten wél doorlopend zijn en zijn nooit te verwijderen).
   Opdrachten verwijderen: zelfde regels, in stap 3.
+- **Relaties (24-12-2026):** overzicht en relatiekaart; nieuwe relatie krijgt het **eerstvolgende klantnummer na het hoogste
+  Gripp-klantnummer** (afgesproken met Stefan). Relaties uit Gripp alleen inzien tot de app Gripp overneemt; relaties uit de app
+  wijzigen, contactpersonen toevoegen/wijzigen/uitzetten. Geeft Gripp later hetzelfde nummer uit, dan houdt de app-relatie het
+  nummer en meldt de sync het bij Controle. Verwijderen: eerst samen nalopen.
 - **Nachtelijke backup naar voren:** moet er zijn vóórdat de app echt gebruikt wordt (echt verwijderd = weg zonder backup).
 - 2c PDF · 2d mail · 2e materiaalprijzen.
 

@@ -4,6 +4,7 @@
 @section('inhoud')
 <div class="kop">
     <h1>Relaties</h1>
+    <a class="knop klein" href="{{ route('relaties.create') }}">+ Nieuwe relatie</a>
 </div>
 
 <form method="get" action="{{ route('relaties.index') }}" class="zoekbalk" role="search">

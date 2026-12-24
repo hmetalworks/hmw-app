@@ -2,11 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Aanhef;
+use App\Enums\FactuurVia;
+use App\Enums\RelatieSoort;
+use App\Models\Contactpersoon;
 use App\Models\Relatie;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Relaties inzien (stap 1 van de relatiepagina). Wijzigen en aanmaken volgen apart. */
+/**
+ * Relaties inzien, aanmaken en wijzigen. Relaties uit Gripp zijn alleen in te zien: de nachtelijke sync
+ * zou wijzigingen in de app terugzetten. Verwijderen volgt pas na overleg met Stefan.
+ */
 class RelatiesController extends Controller
 {
     public const FILTERS = ['klant' => 'Klanten', 'leverancier' => 'Leveranciers', 'prospect' => 'Prospects', 'inactief' => 'Niet actief'];
@@ -36,5 +46,143 @@ class RelatiesController extends Controller
             'offertes' => $relatie->offertes()->with('groepen.regels')->orderByDesc('nummer')->limit(100)->get(),
             'aantalOffertes' => $relatie->offertes()->count(),
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('relaties.form', ['relatie' => new Relatie(['soort' => RelatieSoort::Bedrijf, 'is_klant' => true, 'land' => 'NL',
+            'factuur_via' => FactuurVia::Email, 'actief' => true, 'betaaltermijn_dagen' => 30]), 'volgendNummer' => self::volgendKlantnummer()]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $velden = $this->gegevensUit($request);
+        $relatie = DB::transaction(function () use ($velden) {
+            return Relatie::create($velden + ['klantnummer' => self::volgendKlantnummer(true), 'actief' => true]);
+        });
+
+        return redirect()->route('relaties.show', $relatie)->with('melding', "Relatie {$relatie->klantnummer} aangemaakt.");
+    }
+
+    public function edit(Relatie $relatie): View
+    {
+        $this->magWijzigen($relatie);
+
+        return view('relaties.form', ['relatie' => $relatie, 'volgendNummer' => null]);
+    }
+
+    public function update(Request $request, Relatie $relatie): RedirectResponse
+    {
+        $this->magWijzigen($relatie);
+        $relatie->update($this->gegevensUit($request) + ['actief' => $request->boolean('actief')]);
+
+        return redirect()->route('relaties.show', $relatie)->with('melding', 'Gegevens opgeslagen.');
+    }
+
+    public function contactCreate(Relatie $relatie): View
+    {
+        $this->magWijzigen($relatie);
+
+        return view('relaties.contactpersoon', ['relatie' => $relatie, 'contact' => new Contactpersoon(['actief' => true])]);
+    }
+
+    public function contactStore(Request $request, Relatie $relatie): RedirectResponse
+    {
+        $this->magWijzigen($relatie);
+        $relatie->contactpersonen()->create($this->contactUit($request) + ['actief' => true]);
+
+        return redirect()->route('relaties.show', $relatie)->with('melding', 'Contactpersoon toegevoegd.');
+    }
+
+    public function contactEdit(Relatie $relatie, Contactpersoon $contact): View
+    {
+        $this->magWijzigen($relatie, $contact);
+
+        return view('relaties.contactpersoon', ['relatie' => $relatie, 'contact' => $contact]);
+    }
+
+    public function contactUpdate(Request $request, Relatie $relatie, Contactpersoon $contact): RedirectResponse
+    {
+        $this->magWijzigen($relatie, $contact);
+        $contact->update($this->contactUit($request) + ['actief' => $request->boolean('actief')]);
+
+        return redirect()->route('relaties.show', $relatie)->with('melding', 'Contactpersoon opgeslagen.');
+    }
+
+    /** Doornummeren na het hoogste klantnummer (Gripp en app samen). */
+    public static function volgendKlantnummer(bool $vastleggen = false): int
+    {
+        $q = Relatie::query();
+        if ($vastleggen) {
+            $q->lockForUpdate();
+        }
+
+        return ((int) $q->max('klantnummer') ?: 1000000) + 1;
+    }
+
+    private function magWijzigen(Relatie $relatie, ?Contactpersoon $contact = null): void
+    {
+        abort_if($relatie->uitGripp(), 403, 'Deze relatie komt uit Gripp en wordt elke nacht bijgewerkt. Wijzig hem in Gripp.');
+        abort_if($contact && $contact->relatie_id !== $relatie->id, 404);
+    }
+
+    private function gegevensUit(Request $request): array
+    {
+        $tekst = ['nullable', 'string', 'max:255'];
+        $v = $request->validate([
+            'soort' => ['required', Rule::enum(RelatieSoort::class)],
+            'naam' => ['required', 'string', 'max:255'],
+            'statutaire_naam' => $tekst,
+            'aanhef' => ['nullable', Rule::enum(Aanhef::class)],
+            'voornaam' => $tekst, 'tussenvoegsel' => ['nullable', 'string', 'max:20'], 'achternaam' => $tekst,
+            'straat' => $tekst, 'huisnummer' => ['nullable', 'string', 'max:20'], 'postcode' => ['nullable', 'string', 'max:12'],
+            'plaats' => $tekst, 'land' => ['required', 'string', 'size:2'],
+            'telefoon' => ['nullable', 'string', 'max:30'], 'mobiel' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'], 'website' => $tekst,
+            'kvk_nummer' => ['nullable', 'string', 'max:20'], 'btw_nummer' => ['nullable', 'string', 'max:30'],
+            'iban' => ['nullable', 'string', 'max:40'], 'iban_tenaamstelling' => $tekst, 'bic' => ['nullable', 'string', 'max:15'],
+            'betaaltermijn_dagen' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'factuur_via' => ['required', Rule::enum(FactuurVia::class)],
+            'factuur_email' => ['nullable', 'email', 'max:255'],
+            'factuur_tav' => $tekst, 'factuur_straat' => $tekst, 'factuur_huisnummer' => ['nullable', 'string', 'max:20'],
+            'factuur_postcode' => ['nullable', 'string', 'max:12'], 'factuur_plaats' => $tekst,
+            'notitie' => ['nullable', 'string', 'max:5000'],
+        ], [
+            'naam.required' => 'Vul een naam in.',
+            'email.email' => 'Dit is geen geldig e-mailadres.',
+            'factuur_email.email' => 'Dit is geen geldig e-mailadres.',
+        ]);
+
+        $v['land'] = strtoupper($v['land']);
+        $v['iban'] = isset($v['iban']) ? strtoupper(str_replace(' ', '', $v['iban'])) : null;
+        $v['postcode'] = isset($v['postcode']) ? strtoupper($v['postcode']) : null;
+        foreach (['is_klant', 'is_leverancier', 'is_prospect', 'factuuradres_apart'] as $vinkje) {
+            $v[$vinkje] = $request->boolean($vinkje);
+        }
+        if (! $v['factuuradres_apart']) {
+            foreach (['factuur_tav', 'factuur_straat', 'factuur_huisnummer', 'factuur_postcode', 'factuur_plaats'] as $veld) {
+                $v[$veld] = null;
+            }
+        }
+        $v['factuur_land'] = $v['factuuradres_apart'] ? $v['land'] : null;
+
+        return $v;
+    }
+
+    private function contactUit(Request $request): array
+    {
+        $tekst = ['nullable', 'string', 'max:255'];
+        $v = $request->validate([
+            'aanhef' => ['nullable', Rule::enum(Aanhef::class)],
+            'voornaam' => $tekst, 'tussenvoegsel' => ['nullable', 'string', 'max:20'], 'achternaam' => ['required_without:voornaam', 'nullable', 'string', 'max:255'],
+            'functie' => $tekst, 'afdeling' => $tekst,
+            'email' => ['nullable', 'email', 'max:255'],
+            'telefoon' => ['nullable', 'string', 'max:30'], 'mobiel' => ['nullable', 'string', 'max:30'],
+        ], [
+            'achternaam.required_without' => 'Vul een voornaam of achternaam in.',
+            'email.email' => 'Dit is geen geldig e-mailadres.',
+        ]);
+
+        return $v;
     }
 }
