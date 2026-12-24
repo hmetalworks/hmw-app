@@ -214,12 +214,12 @@
     .groepenkop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .groepenkop h2 { margin: 0; font-size: 16px; }
     details.groep { background: #fff; border: 1px solid var(--rand); border-radius: 10px; overflow: hidden; }
-    details.groep > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #f8fafc; }
+    details.groep > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #fafbfc; }
     details.groep[open] > summary { border-bottom: 1px solid var(--rand); }
     details.groep > summary::-webkit-details-marker { display: none; }
     .pijl::before { content: "▸"; display: inline-block; width: 14px; color: #374151; }
     details[open] > summary .pijl::before { content: "▾"; }
-    .letter { width: 26px; height: 26px; border-radius: 6px; background: #0f172a; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
+    .letter { width: 26px; height: 26px; border-radius: 6px; background: #111; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
     .klein-letter { width: 22px; height: 22px; font-size: 12px; }
     .groepnaam { flex: 1 1 260px; min-width: 0; }
     .groepnaam .naam { font-weight: 600; font-size: 15px; }
@@ -234,7 +234,7 @@
     table.regels th { background: #f9fafb; font-size: 12px; }
     table.regels th:first-child, table.regels td:first-child { padding-left: 28px; }
     table.regels td.omschrijving { color: #374151; white-space: pre-line; }
-    .linkknop { background: none; border: 0; padding: 0; color: #1d4ed8; cursor: pointer; font: inherit; }
+    .linkknop { background: none; border: 0; padding: 0; color: #111; font-weight: 600; text-decoration: underline; cursor: pointer; font: inherit; }
     .klein-kaart { padding: 16px; border-radius: 12px; }
     .klein-kaart h2 { font-size: 15px; }
     .opbrengstregel { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef0f3; font-size: 13px; }

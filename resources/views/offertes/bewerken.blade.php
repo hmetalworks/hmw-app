@@ -8,7 +8,7 @@
     #groepen select.stil:disabled { appearance: none; -webkit-appearance: none; opacity: 1; color: inherit; cursor: default; }
     body.bewerken #groepen .stil { cursor: text; }
     body.bewerken #groepen .stil:hover { border-color: #cbd5e1; background: #fff; }
-    body.bewerken #groepen .stil:focus { border-color: #3b82f6; background: #fff; outline: none; box-shadow: 0 0 0 2px #bfdbfe; }
+    body.bewerken #groepen .stil:focus { border-color: #111; background: #fff; outline: none; box-shadow: 0 0 0 1px #111; }
     body.bewerken #groepen select.stil { cursor: pointer; border-color: #e5e7eb; background: #fff; }
     body.bewerken #groepen .c-aantal .stil, body.bewerken #groepen .groepaantal .stil { border-color: #fcd34d; background: #fff; }
     #groepen .getal { text-align: right; }
@@ -20,7 +20,7 @@
     #groepen .groepnaam input.naam { font-weight: 600; font-size: 15px; margin-left: -5px; }
     .groepaantal { display: flex; align-items: center; gap: 4px; }
     #groepen .groepaantal input.stil { width: 3.6rem; text-align: center; font-weight: 600; }
-    .pm { width: 22px; height: 22px; border-radius: 5px; border: 0; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
+    .pm { width: 22px; height: 22px; border-radius: 5px; border: 0; background: #111; color: #fff; font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
     body:not(.bewerken) .pm, body:not(.bewerken) .groepknoppen, body:not(.bewerken) .c-acties { display: none; }
     .groepknoppen { display: flex; gap: 4px; }
     #groepen [data-groep] .groepomschrijving { white-space: normal; padding-top: 8px; padding-bottom: 8px; }
@@ -33,7 +33,7 @@
     .kolomkop .r { text-align: right; }
     .rij { border-bottom: 1px solid #eef0f3; font-size: 14px; }
     .rij.leeg { background: #f6f7f9; color: #6b7280; }
-    body.bewerken .rij:hover { background: #f8fbff; }
+    body.bewerken .rij:hover { background: #fafafa; }
     .rij-naam { font-weight: 600; }
     #groepen .c-tekst textarea { font-size: 12px; color: #6b7280; margin-left: -5px; }
     #groepen .c-eenheid select { font-size: 13px; }
@@ -50,8 +50,8 @@
     body.intern-open .c-totaal .marge { display: block; }
     .c-acties { display: flex; flex-direction: column; gap: 2px; opacity: .3; }
     .rij:hover .c-acties, .rij:focus-within .c-acties { opacity: 1; }
-    .icoon { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
-    .icoon:hover { border-color: #93c5fd; }
+    .icoon { background: #fff; border: 1px solid #e3e6eb; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+    .icoon:hover { border-color: #111; }
     .regelknoppen { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 16px; align-items: center; }
     .regelknoppen select { width: auto; max-width: 22rem; font-size: 14px; padding: .45rem .6rem; }
     .opslaanbalk { position: sticky; bottom: 10px; z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap;

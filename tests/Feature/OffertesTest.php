@@ -63,6 +63,10 @@ class OffertesTest extends TestCase
 
         $this->als($kantoor)->get(route('offertes.index'))
             ->assertOk()->assertSeeInOrder(['18454', '€ 35.365,46', '17001', 'Akkoord']);
+        // Hele rij klikbaar; status filter met één klik (knoppen, geen keuzelijst).
+        $this->als($kantoor)->get(route('offertes.index'))
+            ->assertSee('data-href="'.route('offertes.show', 18454).'"', false)
+            ->assertSee('href="'.route('offertes.index', ['status' => 'akkoord']).'"', false);
 
         $this->als($kantoor)->get(route('offertes.index', ['zoek' => 'trap']))
             ->assertOk()->assertSee('17001')->assertDontSee('Trolley');
