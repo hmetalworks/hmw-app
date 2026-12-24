@@ -30,7 +30,7 @@
                 <td>{{ $g->notitie }}</td>
                 <td>
                     @if ($g->actief)
-                        <span class="label">Actief</span>
+                        <span class="label status-akkoord">Actief</span>
                     @else
                         <span class="label uit">Uitgezet</span>
                     @endif
