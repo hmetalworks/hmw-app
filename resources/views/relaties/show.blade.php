@@ -19,6 +19,9 @@
     <div style="display:flex;gap:.5rem;align-items:center">
         @if ($relatie->uitGripp())
             <span class="zacht klein" title="Deze relatie wordt elke nacht bijgewerkt vanuit Gripp. Wijzigen doe je voorlopig in Gripp.">Uit Gripp · alleen inzien</span>
+        @else
+            <a class="knop klein licht" href="{{ route('relaties.contact.create', $relatie) }}">+ Contactpersoon</a>
+            <a class="knop klein" href="{{ route('relaties.edit', $relatie) }}">Wijzigen</a>
         @endif
     </div>
 </div>
@@ -58,7 +61,12 @@
         <h2>Contactpersonen <span class="zacht" style="font-weight:400">({{ $contactpersonen->where('actief', true)->count() }})</span></h2>
         @forelse ($contactpersonen as $c)
             <div @class(['contact', 'uit' => ! $c->actief])>
-                <strong>{{ $c->volledigeNaam() }}</strong>@if ($c->functie) <span class="zacht">· {{ $c->functie }}</span>@endif
+                @if ($relatie->uitGripp())
+                    <strong>{{ $c->volledigeNaam() }}</strong>
+                @else
+                    <a href="{{ route('relaties.contact.edit', [$relatie, $c]) }}" title="Wijzigen">{{ $c->volledigeNaam() }}</a>
+                @endif
+                @if ($c->functie) <span class="zacht">· {{ $c->functie }}</span>@endif
                 @unless ($c->actief) <span class="zacht">· niet actief</span>@endunless
                 <div class="zacht klein">
                     {!! implode(' · ', array_filter([$link('mailto:', $c->email), $link('tel:', $c->telefoon), $link('tel:', $c->mobiel)])) !!}
@@ -111,5 +119,6 @@
     .contact:last-child { border-bottom: 0; }
     .contact.uit { opacity: .6; }
     .contact .klein a { font-weight: 400; }
+    .contact > a { font-weight: 700; }
 </style>
 @endpush

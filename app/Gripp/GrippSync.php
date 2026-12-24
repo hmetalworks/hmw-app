@@ -263,9 +263,11 @@ class GrippSync
 
         // Klantnummer dubbel in Gripp: de oudste relatie houdt het nummer.
         $nummer = $r['customernumber'] ?? null;
-        if ($nummer !== null && Relatie::where('klantnummer', $nummer)->where('gripp_id', '!=', $r['id'])->exists()) {
-            $notities[] = "Let op: klantnummer {$nummer} staat in Gripp ook bij een andere relatie.";
-            $this->melding('relaties', "Klantnummer {$nummer} dubbel in Gripp ({$velden['naam']}).");
+        // Ook een relatie die in de app is aangemaakt (geen gripp_id) houdt haar nummer.
+        if ($nummer !== null && Relatie::where('klantnummer', $nummer)
+            ->where(fn ($q) => $q->whereNull('gripp_id')->orWhere('gripp_id', '!=', $r['id']))->exists()) {
+            $notities[] = "Let op: klantnummer {$nummer} is al in gebruik bij een andere relatie (in Gripp of in de app).";
+            $this->melding('relaties', "Klantnummer {$nummer} al in gebruik ({$velden['naam']}).");
             $nummer = null;
         }
         $velden['klantnummer'] = $nummer;
