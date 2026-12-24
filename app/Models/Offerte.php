@@ -15,6 +15,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'gripp_totaal_excl_cent', 'gripp_totaal_incl_cent', 'gripp_status', 'gripp_id'])]
 class Offerte extends Model
 {
+    /** Elk uitgegeven app-nummer onthouden, zodat het na verwijderen niet terugkomt. */
+    protected static function booted(): void
+    {
+        static::created(function (Offerte $offerte) {
+            if ($offerte->nummer >= \App\Offertes\Nummering::START) {
+                \App\Offertes\Nummering::onthoud($offerte->nummer);
+            }
+        });
+    }
+
     protected $table = 'offertes';
 
     protected function casts(): array

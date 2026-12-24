@@ -109,15 +109,41 @@ class RelatiesController extends Controller
         return redirect()->route('relaties.show', $relatie)->with('melding', 'Contactpersoon opgeslagen.');
     }
 
-    /** Doornummeren na het hoogste klantnummer (Gripp en app samen). */
+    /** Alleen relaties uit de app zonder offertes; anders: op niet actief zetten. */
+    public function destroy(Relatie $relatie): RedirectResponse
+    {
+        $this->magWijzigen($relatie);
+        if ($n = $relatie->offertes()->count()) {
+            return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie op niet actief.']);
+        }
+        DB::transaction(function () use ($relatie) {
+            $relatie->contactpersonen()->delete();
+            $relatie->delete();
+            \App\Models\Logregel::schrijf('relatie verwijderd', "Relatie {$relatie->klantnummer} ({$relatie->naam}) verwijderd.");
+        });
+
+        return redirect()->route('relaties.index')->with('melding', "Relatie {$relatie->naam} verwijderd.");
+    }
+
+    /** Alleen als de contactpersoon op geen enkele offerte staat; anders uitzetten. */
+    public function contactDestroy(Relatie $relatie, Contactpersoon $contact): RedirectResponse
+    {
+        $this->magWijzigen($relatie, $contact);
+        if ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count()) {
+            return back()->withErrors(['verwijderen' => "{$contact->volledigeNaam()} staat op {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Zet de contactpersoon uit in plaats van verwijderen.']);
+        }
+        DB::transaction(function () use ($relatie, $contact) {
+            $contact->delete();
+            \App\Models\Logregel::schrijf('contactpersoon verwijderd', "Contactpersoon {$contact->volledigeNaam()} van {$relatie->naam} ({$relatie->klantnummer}) verwijderd.");
+        });
+
+        return redirect()->route('relaties.show', $relatie)->with('melding', "Contactpersoon {$contact->volledigeNaam()} verwijderd.");
+    }
+
+    /** Doornummeren na het hoogste klantnummer (Gripp en app samen); een verwijderd nummer komt niet terug. */
     public static function volgendKlantnummer(bool $vastleggen = false): int
     {
-        $q = Relatie::query();
-        if ($vastleggen) {
-            $q->lockForUpdate();
-        }
-
-        return ((int) $q->max('klantnummer') ?: 1000000) + 1;
+        return \App\Offertes\Nummering::volgendKlantnummer($vastleggen);
     }
 
     private function magWijzigen(Relatie $relatie, ?Contactpersoon $contact = null): void

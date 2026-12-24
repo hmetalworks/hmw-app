@@ -50,6 +50,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/{nummer}/dupliceren', [OfferteMakenController::class, 'dupliceer'])->whereNumber('nummer')->name('dupliceren');
         Route::get('/{nummer}/wijzigen', [OfferteMakenController::class, 'edit'])->whereNumber('nummer')->name('edit');
         Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
+        Route::delete('/{nummer}', [OfferteMakenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
         Route::put('/{nummer}/inhoud', [OfferteInhoudController::class, 'update'])->whereNumber('nummer')->name('inhoud.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
@@ -60,10 +61,12 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/{relatie}', [RelatiesController::class, 'show'])->whereNumber('relatie')->name('show');
         Route::get('/{relatie}/wijzigen', [RelatiesController::class, 'edit'])->whereNumber('relatie')->name('edit');
         Route::put('/{relatie}', [RelatiesController::class, 'update'])->whereNumber('relatie')->name('update');
+        Route::delete('/{relatie}', [RelatiesController::class, 'destroy'])->whereNumber('relatie')->name('destroy');
         Route::get('/{relatie}/contactpersonen/nieuw', [RelatiesController::class, 'contactCreate'])->whereNumber('relatie')->name('contact.create');
         Route::post('/{relatie}/contactpersonen', [RelatiesController::class, 'contactStore'])->whereNumber('relatie')->name('contact.store');
         Route::get('/{relatie}/contactpersonen/{contact}', [RelatiesController::class, 'contactEdit'])->whereNumber(['relatie', 'contact'])->name('contact.edit');
         Route::put('/{relatie}/contactpersonen/{contact}', [RelatiesController::class, 'contactUpdate'])->whereNumber(['relatie', 'contact'])->name('contact.update');
+        Route::delete('/{relatie}/contactpersonen/{contact}', [RelatiesController::class, 'contactDestroy'])->whereNumber(['relatie', 'contact'])->name('contact.destroy');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');
     Route::view('/mijn-dag', 'start.mijn-dag')->name('medewerker.start');

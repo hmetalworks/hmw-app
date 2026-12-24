@@ -63,5 +63,21 @@
         </table>
         </div>
     </div>
+
+    <div class="blok">
+        <h2>Logboek <span class="zacht" style="font-weight:400">(verwijderd, laatste 60 dagen)</span></h2>
+        <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Wanneer</th><th>Door</th><th>Wat</th></tr></thead>
+            <tbody>
+            @forelse ($logboek as $regel)
+                <tr><td class="zacht" style="white-space:nowrap">{{ $regel->created_at->timezone('Europe/Amsterdam')->format('d-m-Y H:i') }}</td><td>{{ $regel->gebruiker }}</td><td>{{ $regel->omschrijving }}</td></tr>
+            @empty
+                <tr><td colspan="3" class="zacht">Niets verwijderd in de laatste 60 dagen.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+        </div>
+    </div>
 </div>
 @endsection

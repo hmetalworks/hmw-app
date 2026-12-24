@@ -26,7 +26,7 @@ class OfferteMakenController extends Controller
     public function create(): View
     {
         return view('offertes.nieuw', [
-            'volgendNummer' => DB::transaction(fn () => Nummering::volgende()),
+            'volgendNummer' => Nummering::volgende(false),
         ]);
     }
 
@@ -80,6 +80,22 @@ class OfferteMakenController extends Controller
 
         return redirect()->route('offertes.show', [$kopie->nummer, 'bewerken' => 1])
             ->with('melding', "Offerte {$kopie->nummer} gemaakt als kopie van {$bron->nummer}. Datum vandaag, status concept.");
+    }
+
+    /** Offerte uit de app verwijderen (elke status; nummer wordt niet opnieuw gebruikt). Gripp-offertes nooit. */
+    public function destroy(int $nummer): RedirectResponse
+    {
+        $offerte = Offerte::where('nummer', $nummer)->firstOrFail();
+        abort_unless($offerte->isBewerkbaar(), 403, 'Offertes uit Gripp kun je niet verwijderen.');
+
+        $omschrijving = "Offerte {$offerte->nummer} ({$offerte->onderwerp}, {$offerte->relatie_naam}, {$offerte->status->label()}, "
+            .\App\Support\Bedrag::tekst($offerte->totalen()['excl']).' excl. btw) verwijderd.';
+        DB::transaction(function () use ($offerte, $omschrijving) {
+            $offerte->delete(); // groepen en regels gaan mee (cascade)
+            \App\Models\Logregel::schrijf('offerte verwijderd', $omschrijving);
+        });
+
+        return redirect()->route('offertes.index')->with('melding', "Offerte {$nummer} verwijderd.");
     }
 
     public function edit(int $nummer): View
