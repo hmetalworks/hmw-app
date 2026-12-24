@@ -8,6 +8,7 @@ use App\Http\Controllers\InstellingenController;
 use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
+use App\Http\Controllers\RelatiesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -51,6 +52,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::put('/{nummer}/inhoud', [OfferteInhoudController::class, 'update'])->whereNumber('nummer')->name('inhoud.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
+    });
+    Route::middleware('rol:kantoor')->prefix('relaties')->name('relaties.')->group(function () {
+        Route::get('/', [RelatiesController::class, 'index'])->name('index');
+        Route::get('/{relatie}', [RelatiesController::class, 'show'])->whereNumber('relatie')->name('show');
     });
     Route::view('/werkplaats', 'start.werkplaats')->middleware('rol:kantoor,werkplaats')->name('werkplaats.start');
     Route::view('/mijn-dag', 'start.mijn-dag')->name('medewerker.start');
