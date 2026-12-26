@@ -76,7 +76,7 @@
                         @if ($p->leeftijd() === 'oud') <span class="tag oud">&gt; 1 jaar</span> @elseif ($p->leeftijd() === 'nieuw') <span class="tag nieuw">nieuw</span> @endif
                     </td>
                     <td>{{ $p->leverancier }}</td>
-                    <td style="white-space:nowrap">{{ $p->ordernummer }}</td>
+                    <td style="white-space:nowrap">@if ($p->orderLink())<a href="{{ $p->orderLink() }}" target="_blank" rel="noopener" title="Orderbevestiging zoeken in SharePoint">{{ $p->ordernummer }}</a>@else{{ $p->ordernummer }}@endif</td>
                 </tr>
             @endforeach
         </tbody>

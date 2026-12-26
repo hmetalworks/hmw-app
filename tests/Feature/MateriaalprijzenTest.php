@@ -140,7 +140,8 @@ class MateriaalprijzenTest extends TestCase
             ->assertSee('data-dikte="1.5"', false)
             ->assertSeeInOrder(['26-05-2025', '&gt; 1 jaar'], false) // ouder dan een jaar
             ->assertSeeInOrder(['19-11-2026', 'nieuw'])
-            ->assertSee('onbekend');
+            ->assertSee('onbekend')
+            ->assertSee('href="https://haanmetal.sharepoint.com/sites/algemeen/_layouts/15/search.aspx/siteall?q=%22VK-2618113%22"', false);
     }
 
     public function test_foute_bestanden_veranderen_niets(): void

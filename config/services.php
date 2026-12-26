@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    // Stap 2e: klik op een ordernummer bij Materiaalprijzen = zoeken in SharePoint (orderbevestigingen van Fisher en MCB).
+    'sharepoint' => [
+        'zoeken' => env('SHAREPOINT_ZOEK_URL', 'https://haanmetal.sharepoint.com/sites/algemeen/_layouts/15/search.aspx/siteall?q='),
+    ],
+
     // Stap 2d: offertes versturen via Microsoft 365 (Graph), vanaf info@. Geheimen alleen in .env.
     'microsoft' => [
         'tenant' => env('MS_TENANT_ID'),
