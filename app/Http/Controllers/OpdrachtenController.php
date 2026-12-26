@@ -90,6 +90,23 @@ class OpdrachtenController extends Controller
         return redirect()->route('opdrachten.concept', $token);
     }
 
+    /** Stap 3.3: opdrachtbon als PDF, zonder prijzen, om te printen. */
+    public function bon(int $nummer): \Illuminate\Http\Response
+    {
+        $opdracht = Opdracht::where('nummer', $nummer)->firstOrFail();
+
+        return response(\App\Opdrachten\OpdrachtbonPdf::maak($opdracht), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.\App\Opdrachten\OpdrachtbonPdf::bestandsnaam($opdracht).'"',
+        ]);
+    }
+
+    /** QR van de bon gescand: klokken komt in stap 4; tot dan alleen welke opdracht het is. */
+    public function klokken(int $nummer): View
+    {
+        return view('opdrachten.klokken', ['opdracht' => Opdracht::where('nummer', $nummer)->firstOrFail()]);
+    }
+
     public function show(int $nummer): View
     {
         return $this->scherm(Opdracht::where('nummer', $nummer)->with('groepen.regels', 'medewerkers', 'offerte')->firstOrFail());
