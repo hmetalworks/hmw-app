@@ -6,10 +6,12 @@ use App\Enums\OfferteStatus;
 use App\Models\Offerte;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\MaaktConcepten;
 use Tests\TestCase;
 
 class OffertesTest extends TestCase
 {
+    use MaaktConcepten;
     use RefreshDatabase;
 
     private function als(User $user): static
@@ -201,10 +203,18 @@ class OffertesTest extends TestCase
         $kantoor = User::factory()->kantoor()->create();
 
         $this->als($kantoor)->get(route('offertes.show', 18454))->assertSee('Dupliceren');
-        $this->als($kantoor)->post(route('offertes.dupliceren', 18454))
-            ->assertRedirect(route('offertes.show', [20000, 'bewerken' => 1]));
+        $concept = $this->als($kantoor)->post(route('offertes.dupliceren', 18454));
+        $this->assertSame(1, Offerte::count(), 'nog geen nieuwe offerte');
+        $this->als($kantoor)->get(route('offertes.concept', $this->conceptToken($concept)))->assertOk()
+            ->assertSee('Kopie van 18454')->assertSee('nummer bij opslaan')->assertSee('Afname 17 stuks');
 
-        $nieuw = Offerte::firstWhere('nummer', 20000);
+        // Annuleren laat niets achter en gaat terug naar de oude offerte.
+        $this->als($kantoor)->get(route('offertes.concept.annuleren', $this->conceptToken($concept)))
+            ->assertRedirect(route('offertes.show', 18454));
+        $this->assertSame(1, Offerte::count());
+
+        $nieuw = $this->conceptOpslaan($this->als($kantoor)->post(route('offertes.dupliceren', 18454)), $kantoor);
+        $this->assertSame(20000, $nieuw->nummer);
         $this->assertNull($nieuw->gripp_id);
         $this->assertTrue($nieuw->isBewerkbaar());
         $this->assertSame(OfferteStatus::Concept, $nieuw->status);
@@ -222,7 +232,7 @@ class OffertesTest extends TestCase
         // De oude offerte blijft zoals hij was; de volgende kopie krijgt 20001.
         $this->assertSame(4232, $oud->fresh()->gripp_id);
         $this->assertSame(OfferteStatus::Verzonden, $oud->fresh()->status);
-        $this->als($kantoor)->post(route('offertes.dupliceren', 18454))->assertRedirect(route('offertes.show', [20001, 'bewerken' => 1]));
+        $this->assertSame(20001, $this->conceptOpslaan($this->als($kantoor)->post(route('offertes.dupliceren', 18454)), $kantoor)->nummer);
         $this->assertSame(3, Offerte::count());
     }
 

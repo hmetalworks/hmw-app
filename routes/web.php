@@ -47,6 +47,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/nieuw', [OfferteMakenController::class, 'create'])->name('create');
         Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::get('/concept/{token}', [OffertesController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
+        Route::put('/concept/{token}', [OfferteInhoudController::class, 'concept'])->whereAlphaNumeric('token')->name('concept.opslaan');
+        Route::get('/concept/{token}/annuleren', [OfferteMakenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');
         Route::post('/{nummer}/dupliceren', [OfferteMakenController::class, 'dupliceer'])->whereNumber('nummer')->name('dupliceren');
         Route::get('/{nummer}/wijzigen', [OfferteMakenController::class, 'edit'])->whereNumber('nummer')->name('edit');
         Route::put('/{nummer}', [OfferteMakenController::class, 'update'])->whereNumber('nummer')->name('update');
