@@ -223,6 +223,11 @@ class OfferteMakenTest extends TestCase
         $this->assertTrue($groep->is_optie);
         $this->assertSame('17', rtrim(rtrim((string) $groep->aantal, '0'), '.'));
         $this->assertSame(0, $offerte->fresh()->totalen()['excl'], 'optie telt niet mee');
+        $this->als($this->kantoor)->get(route('offertes.show', 20000))->assertSee('Optie A: Hekwerk 3 m');
+
+        // Naam begint al met "Optie": niet dubbel.
+        $offerte->groepen()->update(['naam' => 'Optie: montage']);
+        $this->als($this->kantoor)->get(route('offertes.show', 20000))->assertSee('Optie: montage')->assertDontSee('Optie A: Optie');
     }
 
     public function test_dupliceren_toevoegen_en_verwijderen_in_een_keer(): void

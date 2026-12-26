@@ -47,6 +47,10 @@ hergebruikt voor de facturen uit de app (stap 7).
   een tweede betekenis krijgen; gaten zijn bij offertes geen probleem; factuurnummers moeten wél doorlopend zijn en zijn nooit te verwijderen).
   *Gebouwd:* verwijderen in #32; nummer pas bij Opslaan op 26-12-2026 (tot dan is het een concept in de sessie, zonder nummer).
   Opdrachten verwijderen: zelfde regels, in stap 3.
+- **2b.6 nagebouwd (26-12-2026):** vijf offertes uit Gripp via het scherm opnieuw ingevoerd (+ Nieuwe offerte, pakket 19 invullen,
+  groepen erbij, opties aangevinkt): 18454 (4 groepen, 2 opties, kortingen), 18438 (4 groepen), 18432 (kortingen), 18422 (7 groepen,
+  veel kommagetallen) en 18411 (6 groepen, allemaal opties). Alle vijf **tot op de cent gelijk** aan Gripp, excl. en incl. btw
+  (Gripp telt opties mee in het totaal; de app toont het totaal zonder opties en de opties apart).
 - **Relaties (24-12-2026):** overzicht en relatiekaart; nieuwe relatie krijgt het **eerstvolgende klantnummer na het hoogste
   Gripp-klantnummer** (afgesproken met Stefan). Relaties uit Gripp alleen inzien tot de app Gripp overneemt; relaties uit de app
   wijzigen, contactpersonen toevoegen/wijzigen/uitzetten. Geeft Gripp later hetzelfde nummer uit, dan houdt de app-relatie het
