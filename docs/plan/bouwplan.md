@@ -69,7 +69,8 @@ hergebruikt voor de facturen uit de app (stap 7).
 - **2e.1 Materiaalprijzen (26-12-2026):** scherm zoals Prijsoverzicht.xlsx (Platen €/kg per dikte, goedkoopste eerst;
   Profielen €/m per soort profiel), één zoekbalk ("316 3mm", ordernummer), filter per materiaal, labels "> 1 jaar" en "nieuw"
   (30 dagen). Inlezen: Kantoor uploadt de Excel (uit SharePoint › Fisher en MCB extract), alles wordt vervangen. Prijzen niet in git.
-  Later (als de ICT SharePoint-toegang geeft): elke ochtend vanzelf inlezen. "Vast" en ordernummer klikbaar: versie 2.
+  Ordernummer klikbaar: zoekt de orderbevestiging in SharePoint (Stefan, 26-12-2026). Later (als de ICT SharePoint-toegang
+  geeft via Sites.Selected): elke ochtend vanzelf inlezen en het ordernummer opent de PDF direct. "Vast": versie 2.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen
