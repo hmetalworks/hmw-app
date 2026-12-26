@@ -61,7 +61,11 @@ hergebruikt voor de facturen uit de app (stap 7).
   briefpapier, kop OFFERTE, adresblok met grijs vak, per groep één regel (aantal, prijs per stuk, totaal), totalen, slotblok
   met handtekening. Afgesproken: **opties apart** onder "Opties (niet in het totaal)" met prijs excl. en incl. btw; is alles
   optie, dan "Kies uw optie" en geen totaal. Handtekening en naam bij Instellingen; de handtekening staat alleen op de server,
-  niet in git. Nog te doen: Metaalunievoorwaarden als achterkant, verzonden PDF bewaren (met 2d).
+  niet in git. Metaalunievoorwaarden gaan als **bijlage** mee in de mail (met Stefan afgesproken, i.p.v. achterkant).
+- **2d.1 Offerte mailen (26-12-2026):** scherm met aan/cc/onderwerp/tekst (NL of EN), bijlagen offerte-PDF + Metaalunievoorwaarden
+  (NL of Engels). Verzenden via **Microsoft 365 (Graph)** vanaf info@, komt in Verzonden items. Verstuurde PDF bewaard bij de
+  offerte, status concept → verzonden. **Testsite stuurt nooit naar klanten**: alles naar het testadres, met "[TEST]" erbij.
+  Sleutels (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) alleen als GitHub-geheim / .env.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

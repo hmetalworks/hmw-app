@@ -6,6 +6,7 @@ use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
 use App\Http\Controllers\InstellingenController;
 use App\Http\Controllers\OfferteMakenController;
+use App\Http\Controllers\OfferteVersturenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
 use App\Http\Controllers\RelatiesController;
@@ -50,6 +51,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/pdf', [OffertesController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
+        Route::get('/{nummer}/versturen', [OfferteVersturenController::class, 'create'])->whereNumber('nummer')->name('versturen');
+        Route::post('/{nummer}/versturen', [OfferteVersturenController::class, 'store'])->whereNumber('nummer')->name('versturen.store');
+        Route::get('/{nummer}/verstuurd/{verzending}', [OfferteVersturenController::class, 'pdf'])->whereNumber('nummer')->name('verstuurd');
         Route::get('/concept/{token}', [OffertesController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
         Route::put('/concept/{token}', [OfferteInhoudController::class, 'concept'])->whereAlphaNumeric('token')->name('concept.opslaan');
         Route::get('/concept/{token}/annuleren', [OfferteMakenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');
