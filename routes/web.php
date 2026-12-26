@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\TweestapsController;
 use App\Http\Controllers\ControleController;
 use App\Http\Controllers\GebruikersController;
 use App\Http\Controllers\InstellingenController;
+use App\Http\Controllers\MateriaalprijzenController;
 use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OfferteVersturenController;
 use App\Http\Controllers\OfferteInhoudController;
@@ -63,6 +64,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::delete('/{nummer}', [OfferteMakenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
         Route::put('/{nummer}/inhoud', [OfferteInhoudController::class, 'update'])->whereNumber('nummer')->name('inhoud.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
+    });
+    Route::middleware('rol:kantoor')->prefix('materiaalprijzen')->name('materiaalprijzen.')->group(function () {
+        Route::get('/', [MateriaalprijzenController::class, 'index'])->name('index');
+        Route::post('/inlezen', [MateriaalprijzenController::class, 'inlezen'])->name('inlezen');
     });
     Route::middleware('rol:kantoor')->prefix('relaties')->name('relaties.')->group(function () {
         Route::get('/', [RelatiesController::class, 'index'])->name('index');

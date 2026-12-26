@@ -7,7 +7,7 @@ Elke stap: bouwen → automatische tests → testen uit de specificatie → Stef
 | 1 | Basis: techniek, inloggen met rollen, data inladen | – | Stefan, Iwan en een medewerker kunnen inloggen; 44 producten, pakket 19, relaties en grootboeken staan erin |
 | 1b | Brug: Gripp-verkoopfacturen elke nacht naar Informer | 04 | Facturen van januari 2027 staan juist in Informer (bedragen, btw, klant, nummer); Tim akkoord |
 | 2 | Offertes: 2a inzien (alle jaren, uit Gripp), 2b maken/wijzigen, 2c PDF, 2d mail, 2e materiaalprijzen | 02 | Alle offertes + 18454 tot op de cent gelijk aan Gripp; 5 offertes nagebouwd |
-| 3 | Opdrachten + opdrachtbon | 03 | Offerte → opdracht; opdracht zonder offerte; bon zonder prijzen |
+| 3 | Opdrachten + opdrachtbon + **opdrachtbevestiging** (PDF, mailen naar de klant) | 03 | Offerte → opdracht; opdracht zonder offerte; bon zonder prijzen; opdrachtbevestiging mailen |
 | 3b | Archief: oude offertes en opdrachten (alle jaren) inzien, met PDF uit Gripp | 02, 03 | Oude offerte/opdracht op nummer en klant te vinden, regels gelijk aan Gripp |
 | 4 | Klokken (telefoon, QR, Mijn dag, waterjet, opmerking) | 03, 05 | Scannen → start → stop → uren op juiste opdracht |
 | 5 | Uren controleren (Iwan) | 05 | Signalen, corrigeren met historie, goedkeuren |
@@ -66,6 +66,10 @@ hergebruikt voor de facturen uit de app (stap 7).
   (NL of Engels). Verzenden via **Microsoft 365 (Graph)** vanaf info@, komt in Verzonden items. Verstuurde PDF bewaard bij de
   offerte, status concept → verzonden. **Testsite stuurt nooit naar klanten**: alles naar het testadres, met "[TEST]" erbij.
   Sleutels (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET) alleen als GitHub-geheim / .env.
+- **2e.1 Materiaalprijzen (26-12-2026):** scherm zoals Prijsoverzicht.xlsx (Platen €/kg per dikte, goedkoopste eerst;
+  Profielen €/m per soort profiel), één zoekbalk ("316 3mm", ordernummer), filter per materiaal, labels "> 1 jaar" en "nieuw"
+  (30 dagen). Inlezen: Kantoor uploadt de Excel (uit SharePoint › Fisher en MCB extract), alles wordt vervangen. Prijzen niet in git.
+  Later (als de ICT SharePoint-toegang geeft): elke ochtend vanzelf inlezen. "Vast" en ordernummer klikbaar: versie 2.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

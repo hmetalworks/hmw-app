@@ -120,6 +120,7 @@
             $rol = auth()->user()->rol->value;
             $ico = [
                 'offertes' => '<path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/>',
+                'materiaalprijzen' => '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>',
                 'relaties' => '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M21 20c0-2-1-4-4-5"/>',
                 'gebruikers' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
                 'controle' => '<path d="M4 12l5 5L20 6"/>',
@@ -132,6 +133,7 @@
                 <div class="groep">Verkoop</div>
                 {!! $item('offertes', 'Offertes', $ico['offertes']) !!}
                 @if (Route::has('relaties.index')) {!! $item('relaties', 'Relaties', $ico['relaties']) !!} @endif
+                {!! $item('materiaalprijzen', 'Materiaalprijzen', $ico['materiaalprijzen']) !!}
             @endif
             @if (in_array($rol, ['kantoor', 'werkplaats'], true))
                 <div class="groep">Beheer</div>
