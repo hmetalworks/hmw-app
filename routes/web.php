@@ -10,6 +10,7 @@ use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OfferteVersturenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
+use App\Http\Controllers\OpdrachtbevestigingController;
 use App\Http\Controllers\OpdrachtenController;
 use App\Http\Controllers\RelatiesController;
 use Illuminate\Http\Request;
@@ -78,6 +79,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/{nummer}/wijzigen', [OpdrachtenController::class, 'edit'])->whereNumber('nummer')->name('edit');
         Route::put('/{nummer}', [OpdrachtenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::delete('/{nummer}', [OpdrachtenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
+        Route::get('/{nummer}/bevestiging', [OpdrachtbevestigingController::class, 'pdf'])->whereNumber('nummer')->name('bevestiging');
+        Route::get('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'create'])->whereNumber('nummer')->name('versturen');
+        Route::post('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'store'])->whereNumber('nummer')->name('versturen.store');
+        Route::get('/{nummer}/verstuurd/{verzending}', [OpdrachtbevestigingController::class, 'verstuurd'])->whereNumber('nummer')->name('verstuurd');
         Route::put('/{nummer}/inhoud', [OpdrachtenController::class, 'inhoud'])->whereNumber('nummer')->name('inhoud.update');
     });
     Route::middleware('rol:kantoor')->prefix('materiaalprijzen')->name('materiaalprijzen.')->group(function () {

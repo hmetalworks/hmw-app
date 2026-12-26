@@ -8,7 +8,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<title>Offerte {{ $offerte->nummer }}</title>
+<title>{{ ucfirst(mb_strtolower($titel)) }} {{ $offerte->nummer }}</title>
 <style>
     @font-face { font-family: 'Roboto'; font-weight: normal; src: url('{{ $fonts }}/Roboto-Light.ttf') format('truetype'); }
     @font-face { font-family: 'Roboto'; font-weight: bold; src: url('{{ $fonts }}/Roboto-Medium.ttf') format('truetype'); }
@@ -60,7 +60,7 @@
 <body>
 <img id="achtergrond" src="{{ $achtergrond }}" alt="">
 
-<h1>OFFERTE</h1>
+<h1>{{ $titel }}</h1>
 <p class="onderwerp">{{ $offerte->onderwerp }}</p>
 <div class="lijn"></div>
 
@@ -72,10 +72,9 @@
         </td>
         <td style="width:84mm; padding-top: 4mm">
             <div class="vak"><table>
-                <tr><td class="label">Offertenummer</td><td class="w">{{ $offerte->nummer }}</td></tr>
-                <tr><td class="label">Datum</td><td class="w">{{ $offerte->datum->format('d-m-Y') }}</td></tr>
-                @if ($offerte->klantreferentie)<tr><td class="label">Uw referentie</td><td class="w">{{ $offerte->klantreferentie }}</td></tr>@endif
-                <tr><td class="label">Geldig tot</td><td class="w">{{ $offerte->geldig_dagen }} dagen na datum</td></tr>
+                @foreach ($kenmerken as $label => $waarde)
+                    <tr><td class="label">{{ $label }}</td><td class="w">{{ $waarde }}</td></tr>
+                @endforeach
             </table></div>
         </td>
     </tr>
@@ -105,18 +104,19 @@
 @endforeach
 
 <div class="slot">
-    <p>Deze offerte is {{ $offerte->geldig_dagen }} dagen geldig. Alle genoemde prijzen zijn in euro’s exclusief btw, tenzij anders vermeld, en omvatten
-        alleen de werkzaamheden genoemd in deze offerte en de bijbehorende specificatie. Ondergetekende heeft de algemene
-        voorwaarden gelezen en begrepen, en gaat akkoord met deze voorwaarden.</p>
-    <p>Wij vertrouwen erop u hiermee een passende offerte te hebben gedaan en zien uw reactie graag tegemoet.</p>
+    @foreach ($slot as $alinea)
+        <p>{{ $alinea }}</p>
+    @endforeach
     <table class="teken">
         <tr>
             <td>Met vriendelijke groet
                 <div class="handtekening">@if ($handtekening)<img src="{{ $handtekening }}" alt="">@endif</div>
                 H. Metal Works B.V.<br>{{ $ondertekenaar }}</td>
+            @if ($voorAkkoord)
             <td>Voor akkoord
                 <div class="handtekening"></div>
                 {{ $offerte->relatie_naam }}<br>{{ $offerte->contactpersoon_naam }}</td>
+            @endif
         </tr>
     </table>
 </div>

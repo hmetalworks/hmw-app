@@ -38,7 +38,10 @@
             @endunless
         @endif
         @unless ($concept)
-            <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 3.2">Opdrachtbevestiging</button>
+            @if ($bewerkbaar)
+                <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.bevestiging', $opdracht->nummer) }}" target="_blank" rel="noopener">Opdrachtbevestiging bekijken</a>
+                <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.versturen', $opdracht->nummer) }}">Bevestiging mailen</a>
+            @endif
             <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 3.3">Opdrachtbon</button>
         @endunless
     </div>
@@ -111,6 +114,20 @@
                 <div class="regel optietekst"><span>{{ \App\Models\Offertegroep::isOptieNaam($g['groep']->naam) ? $g['groep']->naam : 'Optie '.$g['letter'].': '.$g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
             @endforeach
         </section>
+
+        @if (! $concept && $opdracht->exists && $opdracht->verzendingen->isNotEmpty())
+            <section class="kaart klein-kaart">
+                <h2 style="margin-top:0">Bevestiging verstuurd</h2>
+                @foreach ($opdracht->verzendingen as $v)
+                    <div class="regel" style="display:block">
+                        <a href="{{ route('opdrachten.verstuurd', [$opdracht->nummer, $v->id]) }}" target="_blank" rel="noopener">{{ $v->created_at->format('d-m-Y H:i') }}</a>
+                        <span class="zacht klein">· {{ $v->verzonden_door }}</span>
+                        @if ($v->test) <span class="label">test</span> @endif
+                        <div class="zacht klein">aan {{ $v->aan }}@if ($v->cc), cc {{ $v->cc }}@endif</div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
 
         @include('offertes.opbrengst', ['soort' => 'opdracht'])
 

@@ -31,6 +31,7 @@ class Opdracht extends Model
                 Nummering::onthoud($opdracht->nummer);
             }
         });
+        static::deleted(fn (Opdracht $opdracht) => \Illuminate\Support\Facades\File::deleteDirectory($opdracht->pdfMap()));
     }
 
     protected function casts(): array
@@ -53,6 +54,17 @@ class Opdracht extends Model
     public function groepen(): HasMany
     {
         return $this->hasMany(Offertegroep::class)->orderBy('volgorde');
+    }
+
+    /** Map met de opdrachtbevestigingen zoals ze verstuurd zijn (storage, niet in git). */
+    public function pdfMap(): string
+    {
+        return storage_path('app/private/opdrachten/'.$this->nummer);
+    }
+
+    public function verzendingen(): HasMany
+    {
+        return $this->hasMany(OfferteVerzending::class)->latest('id');
     }
 
     public function offerte(): BelongsTo

@@ -4,6 +4,8 @@ namespace App\Offertes;
 
 use App\Models\Instelling;
 use App\Models\Offerte;
+use App\Models\Opdracht;
+use App\Enums\FacturerenOp;
 use App\Models\Offertegroep;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\File;
  * Stap 2c: PDF van een offerte, zoals het Gripp-sjabloon "Offerte kort": briefpapier, kop OFFERTE, adresblok met grijs vak,
  * per groep één regel (aantal, prijs per stuk, totaal), totalen en het slotblok met handtekening.
  * Anders dan Gripp (afgesproken met Stefan): opties staan apart en tellen niet mee in het totaal.
+ * Stap 3.2: de opdrachtbevestiging gebruikt hetzelfde sjabloon (kop OPDRACHTBEVESTIGING, eigen kenmerken en slottekst).
  */
 final class OffertePdf
 {
@@ -25,13 +28,13 @@ final class OffertePdf
         return storage_path('app/private/'.self::HANDTEKENING);
     }
 
-    public static function bestandsnaam(Offerte $offerte): string
+    public static function bestandsnaam(Offerte|Opdracht $offerte): string
     {
-        return "Offerte_{$offerte->nummer}.pdf";
+        return ($offerte instanceof Opdracht ? 'Opdrachtbevestiging_' : 'Offerte_')."{$offerte->nummer}.pdf";
     }
 
     /** Alles wat op de PDF komt, los van de opmaak (ook handig voor tests). */
-    public static function gegevens(Offerte $offerte): array
+    public static function gegevens(Offerte|Opdracht $offerte): array
     {
         $offerte->loadMissing('groepen.regels', 'relatie');
         $regel = function (Offertegroep $groep, int $i) {
@@ -63,6 +66,7 @@ final class OffertePdf
 
         return [
             'offerte' => $offerte,
+            ...($offerte instanceof Opdracht ? self::bevestiging($offerte) : self::offerteTeksten($offerte)),
             'aan' => array_values(array_filter([$offerte->relatie_naam,
                 $offerte->contactpersoon_naam ? 'T.a.v. '.$offerte->contactpersoon_naam : null, ...$adres])),
             'vast' => $groepen->reject(fn ($g) => $g['optie'])->values()->all(),
@@ -76,7 +80,56 @@ final class OffertePdf
         ];
     }
 
-    public static function maak(Offerte $offerte): string
+    private static function offerteTeksten(Offerte $offerte): array
+    {
+        return [
+            'titel' => 'OFFERTE',
+            'kenmerken' => array_filter([
+                'Offertenummer' => $offerte->nummer,
+                'Datum' => $offerte->datum->format('d-m-Y'),
+                'Uw referentie' => $offerte->klantreferentie,
+                'Geldig tot' => $offerte->geldig_dagen.' dagen na datum',
+            ]),
+            'slot' => [
+                "Deze offerte is {$offerte->geldig_dagen} dagen geldig. Alle genoemde prijzen zijn in euro’s exclusief btw, tenzij anders vermeld, en omvatten "
+                .'alleen de werkzaamheden genoemd in deze offerte en de bijbehorende specificatie. Ondergetekende heeft de algemene '
+                .'voorwaarden gelezen en begrepen, en gaat akkoord met deze voorwaarden.',
+                'Wij vertrouwen erop u hiermee een passende offerte te hebben gedaan en zien uw reactie graag tegemoet.',
+            ],
+            'voorAkkoord' => true,
+        ];
+    }
+
+    /** Opdrachtbevestiging: datum = vandaag (de dag van bevestigen). */
+    private static function bevestiging(Opdracht $opdracht): array
+    {
+        $opdracht->loadMissing('offerte');
+        $prijzen = match ($opdracht->factureren_op) {
+            FacturerenOp::Nacalculatie => 'Wij factureren op basis van nacalculatie: de werkelijk bestede uren en het gebruikte materiaal. '
+                .'De bedragen hierboven zijn een indicatie.',
+            FacturerenOp::Delen => 'Wij factureren deze opdracht in delen, in overleg.',
+            default => 'Alle genoemde prijzen zijn in euro’s exclusief btw, tenzij anders vermeld.',
+        };
+
+        return [
+            'titel' => 'OPDRACHTBEVESTIGING',
+            'kenmerken' => array_filter([
+                'Opdrachtnummer' => $opdracht->nummer,
+                'Datum' => now()->format('d-m-Y'),
+                'Uw referentie' => $opdracht->klantreferentie,
+                'Onze offerte' => $opdracht->offerte?->nummer,
+                'Leverdatum' => $opdracht->leverdatum?->format('d-m-Y'),
+            ]),
+            'slot' => [
+                'Hartelijk dank voor uw opdracht. Hierbij bevestigen wij deze opdracht zoals hierboven omschreven.',
+                $prijzen.' De opdracht omvat alleen de werkzaamheden die hierboven genoemd zijn; meer- of minderwerk stemmen wij met u af.',
+                'Op deze opdracht zijn de Metaalunievoorwaarden van toepassing. Klopt er iets niet, laat het ons dan zo snel mogelijk weten.',
+            ],
+            'voorAkkoord' => false,
+        ];
+    }
+
+    public static function maak(Offerte|Opdracht $offerte): string
     {
         $fontCache = storage_path('framework/cache/pdf-fonts');
         File::ensureDirectoryExists($fontCache);
