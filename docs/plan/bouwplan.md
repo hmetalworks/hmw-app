@@ -45,6 +45,7 @@ hergebruikt voor de facturen uit de app (stap 7).
   **Annuleren** laat niets achter (geen offerte, geen verloren nummer). **Offerte verwijderen**: knop met bevestiging, alleen
   offertes uit de app (Gripp-archief niet), echt verwijderen. Nummers worden **niet** hergebruikt (een verstuurde 20012 mag nooit
   een tweede betekenis krijgen; gaten zijn bij offertes geen probleem; factuurnummers moeten wél doorlopend zijn en zijn nooit te verwijderen).
+  *Gebouwd:* verwijderen in #32; nummer pas bij Opslaan op 26-12-2026 (tot dan is het een concept in de sessie, zonder nummer).
   Opdrachten verwijderen: zelfde regels, in stap 3.
 - **Relaties (24-12-2026):** overzicht en relatiekaart; nieuwe relatie krijgt het **eerstvolgende klantnummer na het hoogste
   Gripp-klantnummer** (afgesproken met Stefan). Relaties uit Gripp alleen inzien tot de app Gripp overneemt; relaties uit de app

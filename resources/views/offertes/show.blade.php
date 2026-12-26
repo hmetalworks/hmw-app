@@ -3,12 +3,19 @@
 @php
     $opties = $groepen->filter(fn ($g) => $g['groep']->is_optie);
     $eenheden = $bewerkbaar['eenheden'] ?? [];
+    $concept ??= null;
 @endphp
 @extends('layouts.app')
-@section('titel', 'Offerte '.$offerte->nummer)
+@section('titel', $concept ? $concept['titel'] : 'Offerte '.$offerte->nummer)
 @section('mainklasse', 'vol')
 @section('inhoud')
-<div class="kruimel"><a href="{{ route('offertes.index') }}">Offertes</a> / {{ $offerte->nummer }} · {{ mb_strtolower($offerte->status->label()) }} {{ $offerte->datum->format('j-n-Y') }}</div>
+<div class="kruimel"><a href="{{ route('offertes.index') }}">Offertes</a> /
+    @if ($concept)
+        <strong>{{ $concept['titel'] }}</strong> · <span class="nognummer">nummer bij opslaan</span> · {{ $offerte->datum->format('j-n-Y') }}
+    @else
+        {{ $offerte->nummer }} · {{ mb_strtolower($offerte->status->label()) }} {{ $offerte->datum->format('j-n-Y') }}
+    @endif
+</div>
 
 <div class="offertekop">
     <div>
@@ -23,9 +30,12 @@
         @if ($bewerkbaar)
             <button type="button" class="knop klein licht alleen-bewerken" data-annuleren>Annuleren</button>
             <button type="button" class="knop klein alleen-bewerken" data-opslaan>Opslaan</button>
+            @unless ($concept)
             <a class="knop klein licht alleen-lezen" href="{{ route('offertes.edit', $offerte->nummer) }}" title="Klant, contactpersoon, onderwerp, referentie, datum">Gegevens</a>
             <button type="button" class="knop klein alleen-lezen" data-bewerken>Bewerken</button>
+            @endunless
         @endif
+        @unless ($concept)
         <form method="post" action="{{ route('offertes.dupliceren', $offerte->nummer) }}" class="alleen-lezen" style="margin:0">
             @csrf
             <button type="submit" class="knop klein licht" title="Kopie als nieuwe offerte met nieuw nummer; deze offerte blijft zoals hij is">Dupliceren</button>
@@ -33,6 +43,7 @@
         <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2c">PDF bekijken</button>
         <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2d">Versturen per mail</button>
         <button type="button" class="knop klein alleen-lezen" disabled title="Komt in stap 3">Akkoord → opdracht</button>
+        @endunless
     </div>
 </div>
 
@@ -140,7 +151,9 @@
             <template id="sjabloon-rij">@include('offertes.rij', ['r' => null, 'eenheden' => $bewerkbaar['eenheden']])</template>
             @php
                 $voorBrowser = ['producten' => $bewerkbaar['producten'], 'pakketten' => $bewerkbaar['pakketten'],
-                    'opslaan' => route('offertes.inhoud.update', $offerte->nummer), 'terug' => route('offertes.show', $offerte->nummer)];
+                    'opslaan' => $concept ? $concept['opslaan'] : route('offertes.inhoud.update', $offerte->nummer),
+                    'terug' => $concept ? $concept['annuleren'] : route('offertes.show', $offerte->nummer),
+                    'concept' => (bool) $concept];
             @endphp
             <script type="application/json" id="bewerkgegevens">{!! json_encode($voorBrowser, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
         @else
@@ -200,6 +213,7 @@
 @push('stijl')
 <style>
     .kruimel { font-size: 13px; color: var(--zacht); margin-bottom: .75rem; }
+    .nognummer { display: inline-block; padding: 0 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 600; }
     .offertekop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
     .offertekop h1 { margin: 0; font-size: 26px; }
     .offertekop p { margin: 4px 0 0; }

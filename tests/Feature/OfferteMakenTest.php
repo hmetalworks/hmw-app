@@ -16,10 +16,12 @@ use App\Models\Product;
 use App\Models\Relatie;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\MaaktConcepten;
 use Tests\TestCase;
 
 class OfferteMakenTest extends TestCase
 {
+    use MaaktConcepten;
     use RefreshDatabase;
 
     private User $kantoor;
@@ -59,7 +61,13 @@ class OfferteMakenTest extends TestCase
         return $pakket;
     }
 
-    private function maak(array $velden = []): \Illuminate\Testing\TestResponse
+    /** + Nieuwe offerte en meteen Opslaan (zoals in de browser). */
+    private function maak(array $velden = []): Offerte
+    {
+        return $this->conceptOpslaan($this->nieuwConcept($velden)->assertRedirect(), $this->kantoor);
+    }
+
+    private function nieuwConcept(array $velden = []): \Illuminate\Testing\TestResponse
     {
         return $this->als($this->kantoor)->post(route('offertes.store'), $velden + [
             'relatie' => 'Voorbeeld Staal B.V. (1000001)', 'onderwerp' => 'Hekwerk 3 m',
@@ -86,7 +94,7 @@ class OfferteMakenTest extends TestCase
         Offerte::create(['nummer' => 18480, 'onderwerp' => 'Uit Gripp', 'datum' => '2026-12-20', 'gripp_id' => 5000]);
         $contact = Contactpersoon::create(['relatie_id' => $this->klant->id, 'voornaam' => 'Els', 'achternaam' => 'Vries', 'tussenvoegsel' => 'de']);
 
-        $this->maak(['contactpersoon_id' => $contact->id])->assertRedirect(route('offertes.show', [20000, 'bewerken' => 1]));
+        $this->maak(['contactpersoon_id' => $contact->id]);
 
         $offerte = Offerte::firstWhere('nummer', 20000);
         $this->assertSame(OfferteStatus::Concept, $offerte->status);
@@ -107,7 +115,7 @@ class OfferteMakenTest extends TestCase
         $this->assertSame(21, $groep->regels[0]->btw_procent);
 
         // Volgende krijgt 20001.
-        $this->maak()->assertRedirect(route('offertes.show', [20001, 'bewerken' => 1]));
+        $this->assertSame(20001, $this->maak()->nummer);
     }
 
     public function test_pakket_is_een_kopie(): void
@@ -120,12 +128,12 @@ class OfferteMakenTest extends TestCase
 
     public function test_relatie_moet_bestaan_en_contact_moet_bij_relatie_horen(): void
     {
-        $this->maak(['relatie' => 'Bestaat Niet B.V.'])->assertSessionHasErrors('relatie');
+        $this->nieuwConcept(['relatie' => 'Bestaat Niet B.V.'])->assertSessionHasErrors('relatie');
         $this->assertSame(0, Offerte::count());
 
         $ander = Relatie::create(['soort' => RelatieSoort::Bedrijf, 'naam' => 'Ander B.V.']);
         $vreemd = Contactpersoon::create(['relatie_id' => $ander->id, 'voornaam' => 'Piet', 'achternaam' => 'Vreemd']);
-        $this->maak(['relatie' => 'Voorbeeld Staal B.V.', 'contactpersoon_id' => $vreemd->id])->assertRedirect();
+        $this->maak(['relatie' => 'Voorbeeld Staal B.V.', 'contactpersoon_id' => $vreemd->id]);
 
         $this->assertNull(Offerte::first()->contactpersoon_id);
         $this->assertSame($this->klant->id, Offerte::first()->relatie_id, 'ook te vinden op alleen de naam');
@@ -163,18 +171,9 @@ class OfferteMakenTest extends TestCase
         $this->assertSame(1, $offerte->groepen()->count(), 'groepen blijven staan');
     }
 
-    /** De inhoud zoals de browser hem bij "Opslaan" stuurt. */
     private function inhoud(Offerte $offerte): array
     {
-        return ['groepen' => $offerte->fresh()->groepen->map(fn ($g) => [
-            'id' => $g->id, 'naam' => $g->naam, 'omschrijving' => $g->omschrijving, 'aantal' => (string) $g->aantal,
-            'is_optie' => $g->is_optie, 'pakket_nummer' => $g->pakket_nummer,
-            'regels' => $g->regels->map(fn ($r) => [
-                'id' => $r->id, 'omschrijving' => $r->omschrijving, 'aantal' => (string) $r->aantal, 'eenheid' => $r->eenheid,
-                'verkoop' => number_format($r->verkoopprijs_cent / 100, 2, ',', ''), 'inkoop' => number_format($r->inkoopprijs_cent / 100, 2, ',', ''),
-                'korting' => (string) $r->korting_procent,
-            ])->all(),
-        ])->all()];
+        return $this->inhoudVan($offerte);
     }
 
     private function opslaan(int $nummer, array $inhoud): \Illuminate\Testing\TestResponse
@@ -325,5 +324,68 @@ class OfferteMakenTest extends TestCase
             ->assertSee('name="aantal"', false)->assertSee('Prijs p.e.')->assertSee('Groep dupliceren')->assertSee('Regel verwijderen')
             ->assertSee('Waterjet snijden (20946)')->assertSee('Pakket 19 – A-Opdracht / offerte calculeren')
             ->assertSee('id="bewerkgegevens"', false)->assertSee('data-factor', false)->assertSee('value="1,9"', false);
+    }
+
+    public function test_nieuwe_offerte_krijgt_pas_een_nummer_bij_opslaan(): void
+    {
+        $concept = $this->nieuwConcept();
+        $token = $this->conceptToken($concept);
+        $this->assertSame(0, Offerte::count(), 'nog geen offerte');
+
+        $this->als($this->kantoor)->get(route('offertes.concept', $token))->assertOk()
+            ->assertSee('Nieuwe offerte')->assertSee('nummer bij opslaan')->assertSee('Hekwerk 3 m')
+            ->assertSee('Waterjet snijden (20946)')->assertSee('data-opslaan', false)->assertDontSee('Dupliceren</button>', false)
+            ->assertDontSee('20000');
+
+        // Annuleren: niets achter, nummer niet verbruikt, concept weg.
+        $this->als($this->kantoor)->get(route('offertes.concept.annuleren', $token))->assertRedirect(route('offertes.index'));
+        $this->assertSame(0, Offerte::count());
+        $this->als($this->kantoor)->get(route('offertes.concept', $token))->assertNotFound();
+        $this->als($this->kantoor)->get(route('offertes.create'))->assertSee('20000');
+
+        // Opslaan met wijzigingen: pas nu 20000, met wat er op het scherm stond.
+        $token = $this->conceptToken($this->nieuwConcept());
+        $inhoud = $this->inhoudVan(\App\Offertes\Concept::alsOfferte(session('offerteconcepten')[$token]));
+        $inhoud['groepen'][0]['regels'][0]['aantal'] = '2';
+        $inhoud['groepen'][0]['regels'][] = ['id' => null, 'kopie_van' => $inhoud['groepen'][0]['regels'][1]['id'], 'aantal' => '10']
+            + $inhoud['groepen'][0]['regels'][1];
+        $inhoud['groepen'][] = ['id' => null, 'naam' => 'Optie', 'is_optie' => true, 'aantal' => '1', 'regels' => [
+            ['id' => null, 'omschrijving' => 'Transport', 'aantal' => '1', 'verkoop' => '75']]];
+        $this->als($this->kantoor)->putJson(route('offertes.concept.opslaan', $token), $inhoud)
+            ->assertOk()->assertJson(['nummer' => 20000, 'url' => route('offertes.show', 20000)]);
+
+        $offerte = Offerte::firstWhere('nummer', 20000);
+        $this->assertSame('Hekwerk 3 m', $offerte->onderwerp);
+        $this->assertSame(['Arbeid', 'Waterjet snijden', 'Waterjet snijden'], $offerte->groepen[0]->regels->pluck('product_naam')->all());
+        $this->assertSame([17000, 0, 1900], $offerte->groepen[0]->regels->map->totaalCent()->all());
+        $this->assertSame(21, $offerte->groepen[0]->regels[2]->btw_procent);
+        $this->assertTrue($offerte->groepen[1]->is_optie);
+        $this->assertSame(17000 + 1900, $offerte->totalen()['excl']);
+
+        // Nogmaals opslaan van hetzelfde concept kan niet (geen dubbele offerte bij dubbelklik).
+        $this->als($this->kantoor)->putJson(route('offertes.concept.opslaan', $token), $inhoud)->assertNotFound();
+        $this->assertSame(1, Offerte::count());
+    }
+
+    public function test_foute_invoer_in_concept_maakt_niets_aan(): void
+    {
+        $token = $this->conceptToken($this->nieuwConcept());
+        $inhoud = $this->inhoudVan(\App\Offertes\Concept::alsOfferte(session('offerteconcepten')[$token]));
+        $inhoud['groepen'][0]['regels'][0]['aantal'] = 'veel';
+
+        $this->als($this->kantoor)->putJson(route('offertes.concept.opslaan', $token), $inhoud)->assertStatus(422)
+            ->assertJsonValidationErrors('groepen.0.regels.0.aantal');
+        $this->assertSame(0, Offerte::count());
+        $this->als($this->kantoor)->get(route('offertes.concept', $token))->assertOk(); // concept blijft, je kunt verbeteren
+    }
+
+    public function test_concept_alleen_voor_kantoor(): void
+    {
+        $token = $this->conceptToken($this->nieuwConcept());
+        foreach ([User::factory()->werkplaats()->create(), User::factory()->medewerker()->create()] as $gebruiker) {
+            $this->als($gebruiker)->get(route('offertes.concept', $token))->assertForbidden();
+            $this->als($gebruiker)->putJson(route('offertes.concept.opslaan', $token), ['groepen' => []])->assertForbidden();
+        }
+        $this->assertSame(0, Offerte::count());
     }
 }

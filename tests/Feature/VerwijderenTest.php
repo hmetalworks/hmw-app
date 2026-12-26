@@ -11,10 +11,12 @@ use App\Models\Offerteregel;
 use App\Models\Relatie;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\MaaktConcepten;
 use Tests\TestCase;
 
 class VerwijderenTest extends TestCase
 {
+    use MaaktConcepten;
     use RefreshDatabase;
 
     private User $kantoor;
@@ -68,8 +70,9 @@ class VerwijderenTest extends TestCase
         // Nummer wordt niet opnieuw gebruikt; het nummer vooraf tonen legt niets vast.
         $this->als($this->kantoor)->get(route('offertes.create'))->assertSee('20004');
         $this->als($this->kantoor)->get(route('offertes.create'))->assertSee('20004');
-        $this->als($this->kantoor)->post(route('offertes.store'), ['relatie' => $this->relatie()->naam.' (1000001)', 'onderwerp' => 'Nieuw', 'datum' => '2026-12-24', 'geldig_dagen' => 30]);
-        $this->assertSame(20004, Offerte::max('nummer'));
+        $nieuw = $this->conceptOpslaan($this->als($this->kantoor)->post(route('offertes.store'),
+            ['relatie' => $this->relatie()->naam.' (1000001)', 'onderwerp' => 'Nieuw', 'datum' => '2026-12-24', 'geldig_dagen' => 30]), $this->kantoor);
+        $this->assertSame(20004, $nieuw->nummer);
     }
 
     public function test_gripp_offerte_en_andere_rollen_kunnen_niet_verwijderen(): void

@@ -9,6 +9,7 @@ use App\Models\Offerte;
 use App\Models\Pakket;
 use App\Models\Product;
 use App\Offertes\Berekening;
+use App\Offertes\Concept;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -40,8 +41,24 @@ class OffertesController extends Controller
 
     public function show(int $nummer): View
     {
-        $offerte = Offerte::where('nummer', $nummer)->with('groepen.regels')->firstOrFail();
+        return $this->scherm(Offerte::where('nummer', $nummer)->with('groepen.regels')->firstOrFail());
+    }
 
+    /** Stap 2b.7: nieuwe of gedupliceerde offerte die nog niet bestaat (geen nummer tot Opslaan). */
+    public function concept(string $token): View
+    {
+        $concept = Concept::haal($token);
+
+        return $this->scherm(Concept::alsOfferte($concept), [
+            'token' => $token,
+            'titel' => $concept['titel'],
+            'opslaan' => route('offertes.concept.opslaan', $token),
+            'annuleren' => route('offertes.concept.annuleren', $token),
+        ]);
+    }
+
+    private function scherm(Offerte $offerte, ?array $concept = null): View
+    {
         $groepen = $offerte->groepen->values()->map(fn ($groep, $i) => [
             'groep' => $groep,
             'letter' => $groep->letter($i),
@@ -50,6 +67,7 @@ class OffertesController extends Controller
 
         return view('offertes.show', [
             'offerte' => $offerte,
+            'concept' => $concept,
             'groepen' => $groepen,
             'totaal' => Berekening::opbrengst($offerte->telbareRegels(), Instelling::kostprijsPerUur(),
                 Instelling::doelPerUur(), Instelling::MINIMUM_UREN_VOOR_METER),

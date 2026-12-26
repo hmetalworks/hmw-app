@@ -7,7 +7,7 @@ use App\Models\Contactpersoon;
 use App\Models\Offerte;
 use App\Models\Pakket;
 use App\Models\Relatie;
-use App\Offertes\GroepUitPakket;
+use App\Offertes\Concept;
 use App\Offertes\Nummering;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,56 +30,46 @@ class OfferteMakenController extends Controller
         ]);
     }
 
+    /** Stap 2b.7: nog geen offerte en geen nummer; eerst een concept met pakket 19. Nummer pas bij Opslaan. */
     public function store(Request $request): RedirectResponse
     {
         $kop = $this->kopUit($request);
+        $pakket = Pakket::where('nummer', self::BASISPAKKET)->first();
+        $token = Concept::bewaar([
+            'kop' => $kop,
+            'groepen' => $pakket ? [Concept::groepUitPakket($pakket, $kop['onderwerp'])] : [],
+            'terug' => route('offertes.index'),
+            'titel' => 'Nieuwe offerte',
+        ]);
 
-        $offerte = DB::transaction(function () use ($kop) {
-            $offerte = Offerte::create($kop + [
-                'nummer' => Nummering::volgende(),
-                'status' => OfferteStatus::Concept,
-            ]);
-
-            $pakket = Pakket::where('nummer', self::BASISPAKKET)->first();
-            if ($pakket) {
-                GroepUitPakket::maak($offerte, $pakket, $kop['onderwerp']);
-            }
-
-            return $offerte;
-        });
-
-        return redirect()->route('offertes.show', [$offerte->nummer, 'bewerken' => 1])
-            ->with('melding', "Offerte {$offerte->nummer} aangemaakt.");
+        return redirect()->route('offertes.concept', $token);
     }
 
     /**
-     * Kopie als nieuwe offerte (ook van een oude Gripp-offerte): nieuw nummer, datum vandaag, status concept,
-     * alle groepen, regels, opties en prijzen gelijk. De oude offerte blijft onaangeroerd.
+     * Kopie als nieuwe offerte (ook van een oude Gripp-offerte): datum vandaag, status concept, alle groepen, regels,
+     * opties en prijzen gelijk. Eerst een concept: pas bij Opslaan een nieuw nummer. De oude offerte blijft onaangeroerd.
      */
     public function dupliceer(int $nummer): RedirectResponse
     {
         $bron = Offerte::where('nummer', $nummer)->with('groepen.regels')->firstOrFail();
+        $token = Concept::bewaar([
+            'kop' => $bron->only(['relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam',
+                'onderwerp', 'klantreferentie', 'geldig_dagen', 'omschrijving']) + ['datum' => now()->toDateString()],
+            'groepen' => Concept::groepenVan($bron),
+            'terug' => route('offertes.show', $bron->nummer),
+            'titel' => "Kopie van {$bron->nummer}",
+        ]);
 
-        $kopie = DB::transaction(function () use ($bron) {
-            $kopie = Offerte::create($bron->only(['relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam',
-                'onderwerp', 'klantreferentie', 'geldig_dagen', 'omschrijving']) + [
-                    'nummer' => Nummering::volgende(),
-                    'datum' => now()->toDateString(),
-                    'status' => OfferteStatus::Concept,
-                ]);
-            foreach ($bron->groepen as $groep) {
-                $nieuweGroep = $kopie->groepen()->create($groep->only(['volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer']));
-                foreach ($groep->regels as $regel) {
-                    $nieuweGroep->regels()->create($regel->only(['volgorde', 'product_id', 'product_nummer', 'product_naam', 'omschrijving',
-                        'aantal', 'eenheid', 'verkoopprijs_cent', 'inkoopprijs_cent', 'korting_procent', 'btw_procent']));
-                }
-            }
+        return redirect()->route('offertes.concept', $token);
+    }
 
-            return $kopie;
-        });
+    /** Annuleren: concept weggooien, er blijft niets achter. */
+    public function conceptAnnuleren(string $token): RedirectResponse
+    {
+        $terug = Concept::haal($token)['terug'];
+        Concept::vergeet($token);
 
-        return redirect()->route('offertes.show', [$kopie->nummer, 'bewerken' => 1])
-            ->with('melding', "Offerte {$kopie->nummer} gemaakt als kopie van {$bron->nummer}. Datum vandaag, status concept.");
+        return redirect($terug);
     }
 
     /** Offerte uit de app verwijderen (elke status; nummer wordt niet opnieuw gebruikt). Gripp-offertes nooit. */

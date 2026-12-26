@@ -144,15 +144,15 @@
         bewerkbaar(groepenVak, true);
         $$('[data-groep]', groepenVak).forEach(function (g) { g.open = true; veld(g, 'aantal').dataset.vorig = veld(g, 'aantal').value; });
         $$('textarea.stil').forEach(groei);
-        status('Bewerken: niets wordt bewaard tot je op Opslaan klikt.');
+        status(gegevens.concept ? 'Nieuwe offerte: krijgt pas een nummer als je op Opslaan klikt. Annuleren laat niets achter.' : 'Bewerken: niets wordt bewaard tot je op Opslaan klikt.');
     }
     $$('[data-bewerken]').forEach(function (k) { k.addEventListener('click', start); });
     $$('[data-annuleren]').forEach(function (k) { k.addEventListener('click', function () {
-        if (gewijzigd && !confirm('Wijzigingen niet opslaan? Alles blijft zoals het was.')) return;
+        if (gewijzigd && !confirm(gegevens.concept ? 'Deze offerte niet aanmaken? Er wordt niets bewaard.' : 'Wijzigingen niet opslaan? Alles blijft zoals het was.')) return;
         gewijzigd = false;
         location.href = gegevens.terug;
     }); });
-    if (new URLSearchParams(location.search).get('bewerken')) {
+    if (gegevens.concept || new URLSearchParams(location.search).get('bewerken')) {
         history.replaceState(null, '', location.pathname + location.hash);
         start();
     }
@@ -373,7 +373,7 @@
             body: JSON.stringify(verzamel())
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); }).then(function (a) {
             bezig = false;
-            if (a.ok) { gewijzigd = false; location.href = gegevens.terug; return; }
+            if (a.ok) { gewijzigd = false; location.href = a.j.url || gegevens.terug; return; }
             status('Niet opgeslagen');
             toonFouten(a.j.errors || { fout: [a.j.message || ('Opslaan mislukt (' + a.status + ').')] });
         }).catch(function () {
