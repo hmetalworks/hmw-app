@@ -54,8 +54,8 @@ class OfferteVersturenController extends Controller
             'tekst' => ['required', 'string', 'max:10000'],
             'taal' => ['required', 'in:nl,en'],
         ], ['aan.required' => 'Vul een e-mailadres in.', 'onderwerp.required' => 'Vul een onderwerp in.', 'tekst.required' => 'Vul een tekst in.']);
-        $aan = $this->adressen($data['aan'], 'aan');
-        $cc = $this->adressen($data['cc'] ?? '', 'cc');
+        $aan = self::adressen($data['aan'], 'aan');
+        $cc = self::adressen($data['cc'] ?? '', 'cc');
 
         if (! Microsoft365::ingesteld()) {
             return back()->withInput()->withErrors(['versturen' => 'Versturen via Microsoft 365 is nog niet ingesteld.']);
@@ -116,7 +116,7 @@ class OfferteVersturenController extends Controller
     }
 
     /** "a@b.nl, c@d.nl; e@f.nl" → lijst; fout als er één niet klopt. */
-    private function adressen(string $tekst, string $veld): array
+    public static function adressen(string $tekst, string $veld): array
     {
         $lijst = array_values(array_filter(array_map('trim', preg_split('/[,;\s]+/', $tekst))));
         foreach ($lijst as $adres) {
@@ -131,12 +131,19 @@ class OfferteVersturenController extends Controller
         return $lijst;
     }
 
+    /** Ondertekening onder elke mail: voornaam, bedrijf en adresblok. */
+    public static function handtekening(): string
+    {
+        $ik = strtok(Instelling::tekst('pdf_ondertekenaar', OffertePdf::ONDERTEKENAAR), ' ');
+
+        return "{$ik}\nH. Metal Works\nKonnetlaantje 32, 1435 HW Rijsenhout\n0297-36 57 10\ninfo@h-metalworks.nl\nwww.h-metalworks.nl";
+    }
+
     private function standaardTekst(Offerte $offerte, string $taal): string
     {
         $c = $offerte->contactpersoon;
         $voornaam = $c?->voornaam ?: ($offerte->contactpersoon_naam ? strtok($offerte->contactpersoon_naam, ' ') : null);
-        $ik = strtok(Instelling::tekst('pdf_ondertekenaar', OffertePdf::ONDERTEKENAAR), ' ');
-        $handtekening = "{$ik}\nH. Metal Works\nKonnetlaantje 32, 1435 HW Rijsenhout\n0297-36 57 10\ninfo@h-metalworks.nl\nwww.h-metalworks.nl";
+        $handtekening = self::handtekening();
 
         if ($taal === 'en') {
             return ($voornaam ? "Dear {$voornaam}," : 'Dear Sir or Madam,')."\n\n"

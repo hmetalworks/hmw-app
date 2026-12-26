@@ -84,6 +84,10 @@ hergebruikt voor de facturen uit de app (stap 7).
   map met tekeningen, factureren op (vaste prijs / nacalculatie / in delen), medewerkers (werkplaats standaard aangevinkt).
   Nummer pas bij Opslaan. Verwijderen zoals offertes. Voorlopig alleen Kantoor; de werkplaats krijgt in 3.3 de weergave zonder prijzen.
   Geplande weken/uren komen met de Planning (stap 6).
+- **3.2 Opdrachtbevestiging (26-12-2026):** zelfde sjabloon als de offerte-PDF, kop OPDRACHTBEVESTIGING; kenmerken opdrachtnummer,
+  datum (dag van bevestigen), uw referentie, onze offerte, leverdatum. Geen "voor akkoord"-handtekening van de klant. Slottekst volgt
+  "factureren op" (bij nacalculatie: bedragen zijn een indicatie). Mailen zoals de offerte (vanaf info@, Metaalunievoorwaarden als
+  bijlage, NL/EN, testsite mailt nooit klanten); verstuurde PDF bewaard bij de opdracht.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen
