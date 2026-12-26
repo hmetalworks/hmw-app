@@ -137,6 +137,10 @@
                 @if (Route::has('relaties.index')) {!! $item('relaties', 'Relaties', $ico['relaties']) !!} @endif
                 {!! $item('materiaalprijzen', 'Materiaalprijzen', $ico['materiaalprijzen']) !!}
             @endif
+            @if ($rol === 'werkplaats')
+                <div class="groep">Werkplaats</div>
+                {!! $item('opdrachten', 'Opdrachten', $ico['opdrachten']) !!}
+            @endif
             @if (in_array($rol, ['kantoor', 'werkplaats'], true))
                 <div class="groep">Beheer</div>
                 {!! $item('gebruikers', 'Gebruikers', $ico['gebruikers']) !!}

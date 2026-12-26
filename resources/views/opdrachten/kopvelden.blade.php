@@ -1,5 +1,5 @@
 {{-- Kopvelden van een opdracht: nieuw ($opdracht = null) en wijzigen. $mensen, $standaardMensen. --}}
-        @include('offertes.relatievelden', ['doc' => $opdracht])
+        @include('offertes.relatievelden', ['doc' => $opdracht, 'contactUrl' => route('opdrachten.contactpersonen', '__ID__')])
 
         <label for="onderwerp">Naam van de opdracht</label>
         <input type="text" id="onderwerp" name="onderwerp" value="{{ old('onderwerp', $opdracht?->onderwerp) }}" required>
@@ -15,12 +15,14 @@
         <label for="map">Map met tekeningen</label>
         <input type="text" id="map" name="map" value="{{ old('map', $opdracht?->map) }}" placeholder="Link naar de HMW-map in SharePoint, of het pad">
 
+        @if (auth()->user()->rol === \App\Enums\Rol::Kantoor)
         <fieldset class="keuzes">
             <legend>Factureren op</legend>
             @foreach (\App\Enums\FacturerenOp::cases() as $f)
                 <label><input type="radio" name="factureren_op" value="{{ $f->value }}" @checked(old('factureren_op', $opdracht?->factureren_op?->value ?? 'vast') === $f->value)> {{ $f->label() }}</label>
             @endforeach
         </fieldset>
+        @endif
 
         <fieldset class="keuzes">
             <legend>Medewerkers</legend>

@@ -37,6 +37,7 @@ class OpdrachtenController extends Controller
         return view('opdrachten.index', [
             'opdrachten' => Opdracht::query()->zoek($zoek)->with('groepen.regels')->orderByDesc('nummer')->paginate(50)->withQueryString(),
             'zoek' => $zoek,
+            'prijzen' => $this->isKantoor($request),
         ]);
     }
 
@@ -54,6 +55,9 @@ class OpdrachtenController extends Controller
     {
         [$kop, $medewerkers] = $this->kopUit($request);
         $pakket = Pakket::where('nummer', OfferteMakenController::BASISPAKKET)->first();
+        if (! $this->isKantoor($request)) {
+            return $this->werkplaatsMaakt($kop, $medewerkers, $pakket);
+        }
         $token = Concept::bewaar([
             'kop' => $kop + ['datum' => now()->toDateString()],
             'medewerkers' => $medewerkers,
@@ -107,8 +111,13 @@ class OpdrachtenController extends Controller
         return view('opdrachten.klokken', ['opdracht' => Opdracht::where('nummer', $nummer)->firstOrFail()]);
     }
 
-    public function show(int $nummer): View
+    public function show(Request $request, int $nummer): View
     {
+        if (! $this->isKantoor($request)) {
+            return view('opdrachten.werkplaats', ['opdracht' => Opdracht::where('nummer', $nummer)
+                ->with('groepen.regels', 'medewerkers', 'contactpersoon')->firstOrFail()]);
+        }
+
         return $this->scherm(Opdracht::where('nummer', $nummer)->with('groepen.regels', 'medewerkers', 'offerte')->firstOrFail());
     }
 
@@ -220,6 +229,34 @@ class OpdrachtenController extends Controller
         ]);
     }
 
+    private function isKantoor(Request $request): bool
+    {
+        return $request->user()->rol === Rol::Kantoor;
+    }
+
+    /**
+     * De werkplaats maakt een opdracht meteen aan (geen calculatiescherm met prijzen): nummer en pakket 19 direct,
+     * met de prijzen uit het pakket; kantoor calculeert hem daarna.
+     */
+    private function werkplaatsMaakt(array $kop, array $medewerkers, ?Pakket $pakket): RedirectResponse
+    {
+        $opdracht = DB::transaction(function () use ($kop, $medewerkers, $pakket) {
+            $opdracht = Opdracht::create($kop + ['datum' => now()->toDateString(), 'nummer' => Nummering::volgende()]);
+            $opdracht->medewerkers()->sync($medewerkers);
+            if ($pakket) {
+                $g = Concept::groepUitPakket($pakket, $kop['onderwerp']);
+                $groep = $opdracht->groepen()->create(['volgorde' => 1, 'naam' => $g['naam'], 'aantal' => '1', 'pakket_nummer' => $g['pakket_nummer']]);
+                foreach ($g['regels'] as $i => $r) {
+                    $groep->regels()->create(['volgorde' => $i + 1] + $r);
+                }
+            }
+
+            return $opdracht;
+        });
+
+        return redirect()->route('opdrachten.show', $opdracht->nummer)->with('melding', "Opdracht {$opdracht->nummer} aangemaakt.");
+    }
+
     private function bewerkbare(int $nummer): Opdracht
     {
         $opdracht = Opdracht::where('nummer', $nummer)->firstOrFail();
@@ -248,7 +285,7 @@ class OpdrachtenController extends Controller
             'klantreferentie' => ['nullable', 'string', 'max:255'],
             'leverdatum' => ['nullable', 'date'],
             'map' => ['nullable', 'string', 'max:500'],
-            'factureren_op' => ['required', Rule::enum(FacturerenOp::class)],
+            'factureren_op' => [$this->isKantoor($request) ? 'required' : 'nullable', Rule::enum(FacturerenOp::class)],
             'medewerkers' => ['array'],
             'medewerkers.*' => ['integer'],
         ], ['onderwerp.required' => 'Vul een naam voor de opdracht in.']);
@@ -261,7 +298,7 @@ class OpdrachtenController extends Controller
             'klantreferentie' => $data['klantreferentie'] ?? null,
             'leverdatum' => $data['leverdatum'] ?? null,
             'map' => trim((string) ($data['map'] ?? '')) ?: null,
-            'factureren_op' => $data['factureren_op'],
+            'factureren_op' => $data['factureren_op'] ?? FacturerenOp::Vast->value,
         ], $medewerkers];
     }
 }

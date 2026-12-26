@@ -14,7 +14,7 @@
 <div class="kaart tabel">
     <div class="tabel-scroll">
     <table>
-        <thead><tr><th>Nummer</th><th>Relatie</th><th>Opdracht</th><th>Leverdatum</th><th>Factureren op</th><th class="getal">Excl. btw</th></tr></thead>
+        <thead><tr><th>Nummer</th><th>Relatie</th><th>Opdracht</th><th>Leverdatum</th>@if ($prijzen)<th>Factureren op</th><th class="getal">Excl. btw</th>@endif</tr></thead>
         <tbody>
         @forelse ($opdrachten as $opdracht)
             <tr class="klikbaar" data-href="{{ route('opdrachten.show', $opdracht->nummer) }}">
@@ -22,11 +22,13 @@
                 <td>{{ $opdracht->relatie_naam }}</td>
                 <td>{{ $opdracht->onderwerp }}</td>
                 <td class="zacht">{{ $opdracht->leverdatum?->format('d-m-Y') }}</td>
-                <td class="zacht">{{ $opdracht->factureren_op->label() }}</td>
-                <td class="getal">{{ \App\Support\Bedrag::tekst($opdracht->totalen()['excl']) }}</td>
+                @if ($prijzen)
+                    <td class="zacht">{{ $opdracht->factureren_op->label() }}</td>
+                    <td class="getal">{{ \App\Support\Bedrag::tekst($opdracht->totalen()['excl']) }}</td>
+                @endif
             </tr>
         @empty
-            <tr><td colspan="6" class="zacht">{{ $zoek !== '' ? 'Geen opdrachten gevonden.' : 'Nog geen opdrachten in de app. Opdrachten uit Gripp komen in een volgende stap.' }}</td></tr>
+            <tr><td colspan="{{ $prijzen ? 6 : 4 }}" class="zacht">{{ $zoek !== '' ? 'Geen opdrachten gevonden.' : 'Nog geen opdrachten in de app. Opdrachten uit Gripp komen in een volgende stap.' }}</td></tr>
         @endforelse
         </tbody>
     </table>

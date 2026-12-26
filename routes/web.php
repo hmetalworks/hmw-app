@@ -70,11 +70,16 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::put('/{nummer}/inhoud', [OfferteInhoudController::class, 'update'])->whereNumber('nummer')->name('inhoud.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
-    Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {
+    // Stap 3.3b: de werkplaats ziet opdrachten (zonder prijzen), maakt ze aan en print de bon.
+    Route::middleware('rol:kantoor,werkplaats')->prefix('opdrachten')->name('opdrachten.')->group(function () {
         Route::get('/', [OpdrachtenController::class, 'index'])->name('index');
         Route::get('/nieuw', [OpdrachtenController::class, 'create'])->name('create');
         Route::post('/', [OpdrachtenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OpdrachtenController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
+        Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
+    });
+    Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {
         Route::post('/uit-offerte/{nummer}', [OpdrachtenController::class, 'uitOfferte'])->whereNumber('nummer')->name('uit-offerte');
         Route::get('/concept/{token}', [OpdrachtenController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
         Route::put('/concept/{token}', [OpdrachtenController::class, 'conceptOpslaan'])->whereAlphaNumeric('token')->name('concept.opslaan');
@@ -82,7 +87,6 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/{nummer}/wijzigen', [OpdrachtenController::class, 'edit'])->whereNumber('nummer')->name('edit');
         Route::put('/{nummer}', [OpdrachtenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::delete('/{nummer}', [OpdrachtenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
-        Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
         Route::get('/{nummer}/bevestiging', [OpdrachtbevestigingController::class, 'pdf'])->whereNumber('nummer')->name('bevestiging');
         Route::get('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'create'])->whereNumber('nummer')->name('versturen');
         Route::post('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'store'])->whereNumber('nummer')->name('versturen.store');
