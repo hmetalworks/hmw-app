@@ -42,7 +42,7 @@
                 <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.bevestiging', $opdracht->nummer) }}" target="_blank" rel="noopener">Opdrachtbevestiging bekijken</a>
                 <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.versturen', $opdracht->nummer) }}">Bevestiging mailen</a>
             @endif
-            <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 3.3">Opdrachtbon</button>
+            <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.bon', $opdracht->nummer) }}" target="_blank" rel="noopener" title="A4 voor de werkplaats, zonder prijzen">Opdrachtbon printen</a>
         @endunless
     </div>
 </div>

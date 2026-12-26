@@ -88,6 +88,9 @@ hergebruikt voor de facturen uit de app (stap 7).
   datum (dag van bevestigen), uw referentie, onze offerte, leverdatum. Geen "voor akkoord"-handtekening van de klant. Slottekst volgt
   "factureren op" (bij nacalculatie: bedragen zijn een indicatie). Mailen zoals de offerte (vanaf info@, Metaalunievoorwaarden als
   bijlage, NL/EN, testsite mailt nooit klanten); verstuurde PDF bewaard bij de opdracht.
+- **3.3a Opdrachtbon (26-12-2026):** A4 zoals het ontwerp, nergens prijzen. Groot weeknummer (tot de Planning er is: week van de
+  leverdatum), gegevens, gecalculeerde uren, per groep naam/aantal/omschrijving (opties niet), vakken Materiaal intern, Overig,
+  Uren. QR-code = vaste link /k/{nummer} om te klokken (klokken zelf: stap 4). 3.3b: werkplaatsweergave zonder prijzen.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

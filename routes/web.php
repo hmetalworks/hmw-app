@@ -36,6 +36,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
 
     Route::get('/', fn (Request $request) => redirect()->route($request->user()->rol->startRoute()))->name('start');
 
+    // QR-code op de opdrachtbon: vaste, korte link om op een opdracht te klokken (klokken zelf: stap 4).
+    Route::get('/k/{nummer}', [OpdrachtenController::class, 'klokken'])->whereNumber('nummer')->name('klokken.opdracht');
+
     Route::view('/kantoor', 'start.kantoor')->middleware('rol:kantoor')->name('kantoor.start');
     Route::middleware('rol:kantoor')->prefix('controle')->name('controle.')->group(function () {
         Route::get('/', [ControleController::class, 'index'])->name('index');
@@ -79,6 +82,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/{nummer}/wijzigen', [OpdrachtenController::class, 'edit'])->whereNumber('nummer')->name('edit');
         Route::put('/{nummer}', [OpdrachtenController::class, 'update'])->whereNumber('nummer')->name('update');
         Route::delete('/{nummer}', [OpdrachtenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
+        Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
         Route::get('/{nummer}/bevestiging', [OpdrachtbevestigingController::class, 'pdf'])->whereNumber('nummer')->name('bevestiging');
         Route::get('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'create'])->whereNumber('nummer')->name('versturen');
         Route::post('/{nummer}/versturen', [OpdrachtbevestigingController::class, 'store'])->whereNumber('nummer')->name('versturen.store');
