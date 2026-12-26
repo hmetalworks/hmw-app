@@ -41,7 +41,9 @@
             <button type="submit" class="knop klein licht" title="Kopie als nieuwe offerte met nieuw nummer; deze offerte blijft zoals hij is">Dupliceren</button>
         </form>
         <a class="knop klein licht alleen-lezen" href="{{ route('offertes.pdf', $offerte->nummer) }}" target="_blank" rel="noopener">PDF bekijken</a>
-        <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2d">Versturen per mail</button>
+        @if ($bewerkbaar)
+            <a class="knop klein licht alleen-lezen" href="{{ route('offertes.versturen', $offerte->nummer) }}">Versturen per mail</a>
+        @endif
         <button type="button" class="knop klein alleen-lezen" disabled title="Komt in stap 3">Akkoord → opdracht</button>
         @endunless
     </div>
@@ -170,6 +172,20 @@
                 <div class="regel optietekst"><span>{{ \App\Models\Offertegroep::isOptieNaam($g['groep']->naam) ? $g['groep']->naam : 'Optie '.$g['letter'].': '.$g['groep']->naam }}</span><span>{{ Bedrag::tekst($g['opbrengst']['prijs']) }}</span></div>
             @endforeach
         </section>
+
+        @if (! $concept && $offerte->exists && $offerte->verzendingen->isNotEmpty())
+            <section class="kaart klein-kaart">
+                <h2 style="margin-top:0">Verstuurd</h2>
+                @foreach ($offerte->verzendingen as $v)
+                    <div class="regel" style="display:block">
+                        <a href="{{ route('offertes.verstuurd', [$offerte->nummer, $v->id]) }}" target="_blank" rel="noopener">{{ $v->created_at->format('d-m-Y H:i') }}</a>
+                        <span class="zacht klein">· {{ $v->verzonden_door }}</span>
+                        @if ($v->test) <span class="label">test</span> @endif
+                        <div class="zacht klein">aan {{ $v->aan }}@if ($v->cc), cc {{ $v->cc }}@endif</div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
 
         {{-- Standaard dicht: klanten die meekijken zien geen marge. Open/dicht wordt per computer onthouden. --}}
         <details class="kaart klein-kaart opbrengst" id="opbrengst">

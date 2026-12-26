@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    // Stap 2d: offertes versturen via Microsoft 365 (Graph), vanaf info@. Geheimen alleen in .env.
+    'microsoft' => [
+        'tenant' => env('MS_TENANT_ID'),
+        'client_id' => env('MS_CLIENT_ID'),
+        'client_secret' => env('MS_CLIENT_SECRET'),
+        'afzender' => env('MS_AFZENDER', 'info@h-metalworks.nl'),
+        // Buiten productie gaat élke mail hierheen in plaats van naar de klant (testsite heeft echte klantgegevens).
+        'test_aan' => env('MAIL_TEST_AAN'),
+        'testmodus' => env('APP_ENV', 'production') !== 'production',
+    ],
+
 ];

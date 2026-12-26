@@ -23,6 +23,8 @@ class Offerte extends Model
                 \App\Offertes\Nummering::onthoud($offerte->nummer);
             }
         });
+        // Verwijderd: ook de verstuurde PDF's weg.
+        static::deleted(fn (Offerte $offerte) => \Illuminate\Support\Facades\File::deleteDirectory($offerte->pdfMap()));
     }
 
     protected $table = 'offertes';
@@ -48,6 +50,17 @@ class Offerte extends Model
     public function groepen(): HasMany
     {
         return $this->hasMany(Offertegroep::class)->orderBy('volgorde');
+    }
+
+    /** Map met de PDF's zoals ze verstuurd zijn (storage, niet in git). */
+    public function pdfMap(): string
+    {
+        return storage_path('app/private/offertes/'.$this->nummer);
+    }
+
+    public function verzendingen(): HasMany
+    {
+        return $this->hasMany(OfferteVerzending::class)->latest('id');
     }
 
     public function relatie(): BelongsTo
