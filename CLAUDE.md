@@ -43,7 +43,7 @@ De bouwtekening staat in:
 - Basis van elke groep: pakket 19 "A-Opdracht / offerte calculeren" (Arbeid, Inkoop calculatie,
   Materiaal calculatie, Waterjet snijden, Waterjet starttarief, Beitswater, Correctie definitieve prijs).
 - Producten: alleen de 44 die in 2026 gebruikt zijn, met hun grootboek (omzet meestal 80000) en btw.
-- Nummers: oude Gripp-nummers blijven (offertes/opdrachten 18xxx, verkoopfacturen 26xxx). Nieuwe offertes in de app krijgen een eigen reeks vanaf 20000.
+- Nummers: oude Gripp-nummers blijven (offertes/opdrachten 18xxx, verkoopfacturen 26xxx). Nieuwe offertes en opdrachten in de app delen een eigen reeks vanaf 20000 (opdracht uit offerte 20012 = 20012).
 - Algemene voorwaarden: Metaalunievoorwaarden (achterkant van offerte en factuur).
 
 ## Techniek (besloten in stap 1.1, zie `docs/plan/techniek.md`)

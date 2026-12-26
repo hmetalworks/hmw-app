@@ -13,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -129,36 +128,11 @@ class OfferteMakenController extends Controller
             'geldig_dagen' => ['required', 'integer', 'min:1', 'max:365'],
         ]);
 
-        $relatie = $this->zoekRelatie($data['relatie']);
-        $contact = isset($data['contactpersoon_id'])
-            ? Contactpersoon::where('relatie_id', $relatie->id)->find($data['contactpersoon_id'])
-            : null;
-
-        return [
-            'relatie_id' => $relatie->id,
-            'relatie_naam' => $relatie->naam,
-            'contactpersoon_id' => $contact?->id,
-            'contactpersoon_naam' => $contact?->volledigeNaam(),
+        return \App\Support\RelatieKeuze::uit($data['relatie'], isset($data['contactpersoon_id']) ? (int) $data['contactpersoon_id'] : null) + [
             'onderwerp' => $data['onderwerp'],
             'klantreferentie' => $data['klantreferentie'] ?? null,
             'datum' => $data['datum'],
             'geldig_dagen' => (int) $data['geldig_dagen'],
         ];
-    }
-
-    /** "Naam (1000306)" of alleen de naam. */
-    private function zoekRelatie(string $invoer): Relatie
-    {
-        $invoer = trim($invoer);
-        $relatie = preg_match('/\((\d+)\)$/', $invoer, $m)
-            ? Relatie::where('klantnummer', (int) $m[1])->first()
-            : null;
-        $relatie ??= Relatie::where('naam', $invoer)->first();
-
-        if (! $relatie) {
-            throw ValidationException::withMessages(['relatie' => 'Kies een relatie uit de lijst.']);
-        }
-
-        return $relatie;
     }
 }

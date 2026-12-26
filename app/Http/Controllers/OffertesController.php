@@ -84,12 +84,12 @@ class OffertesController extends Controller
                 Instelling::doelPerUur(), Instelling::MINIMUM_UREN_VOOR_METER),
             'totalen' => $offerte->totalen(),
             'gelijkAanGripp' => $offerte->gelijkAanGripp(),
-            'bewerkbaar' => $offerte->isBewerkbaar() ? $this->bewerkgegevens() : null,
+            'bewerkbaar' => $offerte->isBewerkbaar() ? self::bewerkgegevens() : null,
         ]);
     }
 
     /** Keuzelijsten voor de Bewerken-stand: pakketten (met regels) en producten, als sjabloon voor de browser. */
-    private function bewerkgegevens(): array
+    public static function bewerkgegevens(): array
     {
         $producten = Product::with(['eenheid', 'btwTarief'])->where('gearchiveerd', false)->orderBy('naam')->get();
         $pakketten = Pakket::with(['regels.product.btwTarief', 'regels.eenheid'])->where('gearchiveerd', false)->orderBy('nummer')->get();

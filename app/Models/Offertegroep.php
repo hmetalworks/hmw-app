@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['offerte_id', 'volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer', 'gripp_id'])]
+#[Fillable(['offerte_id', 'opdracht_id', 'volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer', 'gripp_id'])]
 class Offertegroep extends Model
 {
     protected $table = 'offertegroepen';
@@ -32,6 +32,11 @@ class Offertegroep extends Model
     public function offerte(): BelongsTo
     {
         return $this->belongsTo(Offerte::class);
+    }
+
+    public function opdracht(): BelongsTo
+    {
+        return $this->belongsTo(Opdracht::class);
     }
 
     public function regels(): HasMany

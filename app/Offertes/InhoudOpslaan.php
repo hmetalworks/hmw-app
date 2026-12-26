@@ -3,6 +3,7 @@
 namespace App\Offertes;
 
 use App\Models\Offerte;
+use App\Models\Opdracht;
 use App\Models\Offertegroep;
 use App\Models\Offerteregel;
 use App\Models\Product;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Groepen en regels uit het Bewerken-scherm opslaan: eerst alles controleren (alles of niets), dan bewaren.
- * Werkt voor een bestaande offerte en voor een concept dat bij Opslaan pas een offerte wordt.
+ * Werkt voor een offerte of opdracht, en voor een concept dat bij Opslaan pas een offerte of opdracht wordt.
  */
 final class InhoudOpslaan
 {
@@ -49,7 +50,7 @@ final class InhoudOpslaan
     }
 
     /** Concept: alle ids zijn volgnummers van het concept; alles wordt nieuw, met de productgegevens van die regel. */
-    public static function voorConcept(array $invoer, Offerte $concept): self
+    public static function voorConcept(array $invoer, Offerte|Opdracht $concept): self
     {
         foreach ($invoer['groepen'] as &$groep) {
             $groep['id'] = null;
@@ -89,7 +90,7 @@ final class InhoudOpslaan
     }
 
     /** Bewaren; roep aan binnen een databasetransactie. */
-    public function bewaar(Offerte $offerte): void
+    public function bewaar(Offerte|Opdracht $offerte): void
     {
         $houdGroepen = [];
         $houdRegels = [];
