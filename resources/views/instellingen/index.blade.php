@@ -27,4 +27,27 @@
         <button type="submit" class="knop">Opslaan</button>
     </form>
 </div>
+
+<div class="kaart">
+    <h2>Offerte-PDF</h2>
+    <form method="post" action="{{ route('instellingen.handtekening') }}" enctype="multipart/form-data">
+        @csrf
+        <label for="ondertekenaar">Naam onder de offerte</label>
+        <input type="text" id="ondertekenaar" name="ondertekenaar" value="{{ old('ondertekenaar', $ondertekenaar) }}">
+        @error('ondertekenaar') <p class="fout">{{ $message }}</p> @enderror
+
+        <label for="handtekening">Handtekening (PNG of JPG, liefst met witte of doorzichtige achtergrond)</label>
+        @if ($heeftHandtekening)
+            <p><img src="{{ route('instellingen.handtekening.toon') }}" alt="Handtekening" style="height:60px; background:#fff; border:1px solid var(--rand, #ddd); padding:4px"></p>
+            <label class="vink"><input type="checkbox" name="handtekening_weg" value="1"> Handtekening weghalen</label>
+        @else
+            <p class="zacht">Nog geen handtekening: de PDF heeft dan alleen de naam.</p>
+        @endif
+        <input type="file" id="handtekening" name="handtekening" accept="image/png,image/jpeg">
+        @error('handtekening') <p class="fout">{{ $message }}</p> @enderror
+        <p class="zacht">De handtekening staat alleen op de server, niet in de broncode.</p>
+
+        <button type="submit" class="knop">Opslaan</button>
+    </form>
+</div>
 @endsection

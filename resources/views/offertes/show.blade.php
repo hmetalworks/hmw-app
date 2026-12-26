@@ -40,7 +40,7 @@
             @csrf
             <button type="submit" class="knop klein licht" title="Kopie als nieuwe offerte met nieuw nummer; deze offerte blijft zoals hij is">Dupliceren</button>
         </form>
-        <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2c">PDF bekijken</button>
+        <a class="knop klein licht alleen-lezen" href="{{ route('offertes.pdf', $offerte->nummer) }}" target="_blank" rel="noopener">PDF bekijken</a>
         <button type="button" class="knop klein licht alleen-lezen" disabled title="Komt in stap 2d">Versturen per mail</button>
         <button type="button" class="knop klein alleen-lezen" disabled title="Komt in stap 3">Akkoord → opdracht</button>
         @endunless

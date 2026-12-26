@@ -35,6 +35,14 @@ class Instelling extends Model
         return (int) (self::$cache[$sleutel] ?? self::STANDAARD[$sleutel] ?? 0);
     }
 
+    /** Tekstinstelling (bijv. de naam onder de offerte). */
+    public static function tekst(string $sleutel, string $standaard = ''): string
+    {
+        self::$cache ??= self::query()->pluck('waarde', 'sleutel')->all();
+
+        return (string) (self::$cache[$sleutel] ?? $standaard);
+    }
+
     public static function zet(string $sleutel, string|int $waarde): void
     {
         self::updateOrCreate(['sleutel' => $sleutel], ['waarde' => (string) $waarde]);

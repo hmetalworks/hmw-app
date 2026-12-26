@@ -57,6 +57,11 @@ hergebruikt voor de facturen uit de app (stap 7).
   nummer en meldt de sync het bij Controle. Verwijderen: eerst samen nalopen.
 - **Nachtelijke backup naar voren:** moet er zijn vóórdat de app echt gebruikt wordt (echt verwijderd = weg zonder backup).
 - 2c PDF · 2d mail · 2e materiaalprijzen.
+- **2c.1 PDF bekijken (26-12-2026):** zelfde opmaak als het Gripp-sjabloon "Offerte kort" (Stefan: "erg blij met dit sjabloon"):
+  briefpapier, kop OFFERTE, adresblok met grijs vak, per groep één regel (aantal, prijs per stuk, totaal), totalen, slotblok
+  met handtekening. Afgesproken: **opties apart** onder "Opties (niet in het totaal)" met prijs excl. en incl. btw; is alles
+  optie, dan "Kies uw optie" en geen totaal. Handtekening en naam bij Instellingen; de handtekening staat alleen op de server,
+  niet in git. Nog te doen: Metaalunievoorwaarden als achterkant, verzonden PDF bewaren (met 2d).
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

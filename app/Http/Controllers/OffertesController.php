@@ -44,6 +44,17 @@ class OffertesController extends Controller
         return $this->scherm(Offerte::where('nummer', $nummer)->with('groepen.regels')->firstOrFail());
     }
 
+    /** Stap 2c: de offerte als PDF (in een nieuw tabblad), zoals het Gripp-sjabloon. */
+    public function pdf(int $nummer): \Illuminate\Http\Response
+    {
+        $offerte = Offerte::where('nummer', $nummer)->with('groepen.regels', 'relatie')->firstOrFail();
+
+        return response(\App\Offertes\OffertePdf::maak($offerte), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.\App\Offertes\OffertePdf::bestandsnaam($offerte).'"',
+        ]);
+    }
+
     /** Stap 2b.7: nieuwe of gedupliceerde offerte die nog niet bestaat (geen nummer tot Opslaan). */
     public function concept(string $token): View
     {
