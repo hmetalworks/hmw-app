@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Instelling;
+use App\Offertes\OffertePdf;
+use Illuminate\Support\Facades\File;
 use App\Support\Bedrag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,8 @@ class InstellingenController extends Controller
     {
         return view('instellingen.index', [
             'waarden' => collect(self::VELDEN)->map(fn ($sleutel) => Instelling::geheelGetal($sleutel))->all(),
+            'ondertekenaar' => Instelling::tekst('pdf_ondertekenaar', OffertePdf::ONDERTEKENAAR),
+            'heeftHandtekening' => File::exists(OffertePdf::handtekeningPad()),
         ]);
     }
 
@@ -57,5 +61,37 @@ class InstellingenController extends Controller
         }
 
         return redirect()->route('instellingen.index')->with('melding', 'Instellingen opgeslagen.');
+    }
+
+    /** Stap 2c: naam en handtekening onder de offerte-PDF. De handtekening staat alleen op de server, niet in git. */
+    public function handtekening(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ondertekenaar' => ['required', 'string', 'max:100'],
+            'handtekening' => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:1024'],
+            'handtekening_weg' => ['boolean'],
+        ], [
+            'ondertekenaar.required' => 'Vul de naam in die onder de offerte staat.',
+            'handtekening.image' => 'Kies een afbeelding (PNG of JPG).',
+            'handtekening.mimes' => 'Kies een afbeelding (PNG of JPG).',
+            'handtekening.max' => 'De afbeelding mag hoogstens 1 MB zijn.',
+        ]);
+        Instelling::zet('pdf_ondertekenaar', trim($data['ondertekenaar']));
+
+        if ($request->boolean('handtekening_weg')) {
+            File::delete(OffertePdf::handtekeningPad());
+        } elseif ($request->hasFile('handtekening')) {
+            File::ensureDirectoryExists(dirname(OffertePdf::handtekeningPad()));
+            File::copy($request->file('handtekening')->getRealPath(), OffertePdf::handtekeningPad()); // PNG of JPG; de PDF herkent het zelf
+        }
+
+        return redirect()->route('instellingen.index')->with('melding', 'Offerte-PDF bijgewerkt.');
+    }
+
+    public function toonHandtekening(): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        abort_unless(File::exists(OffertePdf::handtekeningPad()), 404);
+
+        return response()->file(OffertePdf::handtekeningPad(), ['Cache-Control' => 'no-store']);
     }
 }

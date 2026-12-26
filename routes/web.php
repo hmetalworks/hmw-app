@@ -41,12 +41,15 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::middleware('rol:kantoor')->prefix('instellingen')->name('instellingen.')->group(function () {
         Route::get('/', [InstellingenController::class, 'index'])->name('index');
         Route::put('/', [InstellingenController::class, 'update'])->name('update');
+        Route::post('/handtekening', [InstellingenController::class, 'handtekening'])->name('handtekening');
+        Route::get('/handtekening', [InstellingenController::class, 'toonHandtekening'])->name('handtekening.toon');
     });
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
         Route::get('/', [OffertesController::class, 'index'])->name('index');
         Route::get('/nieuw', [OfferteMakenController::class, 'create'])->name('create');
         Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::get('/{nummer}/pdf', [OffertesController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
         Route::get('/concept/{token}', [OffertesController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
         Route::put('/concept/{token}', [OfferteInhoudController::class, 'concept'])->whereAlphaNumeric('token')->name('concept.opslaan');
         Route::get('/concept/{token}/annuleren', [OfferteMakenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');
