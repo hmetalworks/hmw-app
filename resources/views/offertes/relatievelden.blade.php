@@ -9,7 +9,7 @@
         @error('relatie') <p class="fout">{{ $message }}</p> @enderror
 
         <label for="contactpersoon_id">Contactpersoon (t.a.v.)</label>
-        <select id="contactpersoon_id" name="contactpersoon_id" data-url="{{ route('offertes.contactpersonen', '__ID__') }}" data-gekozen="{{ old('contactpersoon_id', $doc?->contactpersoon_id) }}">
+        <select id="contactpersoon_id" name="contactpersoon_id" data-url="{{ $contactUrl ?? route('offertes.contactpersonen', '__ID__') }}" data-gekozen="{{ old('contactpersoon_id', $doc?->contactpersoon_id) }}">
             <option value="">— eerst een relatie kiezen —</option>
         </select>
 
