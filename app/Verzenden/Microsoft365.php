@@ -65,14 +65,31 @@ final class Microsoft365
         ];
 
         $afzender = rawurlencode(config('services.microsoft.afzender'));
-        $antwoord = Http::withToken(self::token())->timeout(30)
+        $token = self::token();
+        $antwoord = Http::withToken($token)->timeout(30)
             ->post("https://graph.microsoft.com/v1.0/users/{$afzender}/sendMail", $bericht);
         if (! $antwoord->successful()) {
+            // Sleutel niet bewaren: na een aanpassing in Entra moet de volgende poging een nieuwe ophalen.
+            Cache::forget('microsoft365-token');
+            $uitleg = '';
+            if (in_array($antwoord->status(), [401, 403], true) && ! in_array('Mail.Send', self::rollen($token), true)) {
+                $uitleg = ' De app heeft nog geen toestemming om te mailen: in Entra bij HMW app › API-machtigingen moet Mail.Send'
+                    .' staan als type "Toepassing" met status "Verleend". Probeer het daarna opnieuw.';
+            }
             throw new RuntimeException('Microsoft 365 weigerde de mail ('.$antwoord->status().': '
-                .($antwoord->json('error.message') ?? 'onbekende fout').').');
+                .($antwoord->json('error.message') ?? 'onbekende fout').').'.$uitleg);
         }
 
         return ['aan' => $aan, 'cc' => $cc, 'onderwerp' => $onderwerp];
+    }
+
+    /** Rollen (toepassingsmachtigingen) in de sleutel van Microsoft, om een duidelijke foutmelding te geven. */
+    public static function rollen(string $token): array
+    {
+        $delen = explode('.', $token);
+        $inhoud = count($delen) === 3 ? json_decode(base64_decode(strtr($delen[1], '-_', '+/')), true) : null;
+
+        return is_array($inhoud['roles'] ?? null) ? $inhoud['roles'] : [];
     }
 
     private static function token(): string
