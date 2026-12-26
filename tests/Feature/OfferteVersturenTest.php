@@ -25,6 +25,10 @@ class OfferteVersturenTest extends TestCase
 
     private bool $tokenFout = false;
 
+    private bool $graphFout = false;
+
+    private string $token = 'token-x';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,8 +44,8 @@ class OfferteVersturenTest extends TestCase
             'afzender' => 'info@h-metalworks.nl', 'test_aan' => 'test@h-metalworks.nl', 'testmodus' => true]]);
         Cache::forget('microsoft365-token');
         Http::fake(fn (HttpRequest $r) => str_contains($r->url(), 'login.microsoftonline.com')
-            ? ($this->tokenFout ? Http::response(['error' => 'invalid_client'], 401) : Http::response(['access_token' => 'token-x']))
-            : Http::response(null, 202));
+            ? ($this->tokenFout ? Http::response(['error' => 'invalid_client'], 401) : Http::response(['access_token' => $this->token]))
+            : ($this->graphFout ? Http::response(['error' => ['code' => 'ErrorAccessDenied', 'message' => 'Access is denied. Check credentials and try again.']], 403) : Http::response(null, 202)));
     }
 
     protected function tearDown(): void
@@ -152,6 +156,18 @@ class OfferteVersturenTest extends TestCase
     {
         $config = require base_path('config/services.php');
         $this->assertTrue($config['microsoft']['testmodus'], 'in de testsuite (APP_ENV=testing) dus aan');
+    }
+
+    public function test_geen_toestemming_om_te_mailen_geeft_duidelijke_uitleg(): void
+    {
+        $this->token = 'kop.'.rtrim(strtr(base64_encode(json_encode(['roles' => []])), '+/', '-_'), '=').'.handtekening';
+        $this->graphFout = true;
+
+        $this->versturen()->assertSessionHasErrors(['versturen' => 'Niet verstuurd: Microsoft 365 weigerde de mail (403: Access is denied. Check credentials and try again.).'
+            .' De app heeft nog geen toestemming om te mailen: in Entra bij HMW app › API-machtigingen moet Mail.Send staan als type "Toepassing"'
+            .' met status "Verleend". Probeer het daarna opnieuw.']);
+        $this->assertFalse(Cache::has('microsoft365-token'), 'volgende poging haalt een nieuwe sleutel op');
+        $this->assertSame(['Mail.Send'], \App\Verzenden\Microsoft365::rollen('kop.'.base64_encode(json_encode(['roles' => ['Mail.Send']])).'.x'));
     }
 
     public function test_niet_ingesteld(): void
