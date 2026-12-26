@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\FacturerenOp;
+use App\Offertes\HeeftGroepen;
+use App\Offertes\Nummering;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Stap 3: opdracht. Calculeren zoals een offerte (zelfde groepen, regels en rekenwerk). Geen statussen:
+ * open, of gefactureerd en gearchiveerd.
+ */
+#[Fillable(['nummer', 'offerte_id', 'relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam', 'onderwerp',
+    'klantreferentie', 'datum', 'leverdatum', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
+class Opdracht extends Model
+{
+    use HeeftGroepen;
+
+    protected $table = 'opdrachten';
+
+    protected static function booted(): void
+    {
+        static::created(function (Opdracht $opdracht) {
+            if ($opdracht->nummer >= Nummering::START) {
+                Nummering::onthoud($opdracht->nummer);
+            }
+        });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'nummer' => 'integer',
+            'datum' => 'date',
+            'leverdatum' => 'date',
+            'factureren_op' => FacturerenOp::class,
+            'gearchiveerd_op' => 'datetime',
+        ];
+    }
+
+    /** Opdrachten uit de app; die uit Gripp (stap 3b) alleen inzien. */
+    public function isBewerkbaar(): bool
+    {
+        return $this->gripp_id === null;
+    }
+
+    public function groepen(): HasMany
+    {
+        return $this->hasMany(Offertegroep::class)->orderBy('volgorde');
+    }
+
+    public function offerte(): BelongsTo
+    {
+        return $this->belongsTo(Offerte::class);
+    }
+
+    public function relatie(): BelongsTo
+    {
+        return $this->belongsTo(Relatie::class);
+    }
+
+    public function contactpersoon(): BelongsTo
+    {
+        return $this->belongsTo(Contactpersoon::class);
+    }
+
+    public function medewerkers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'opdracht_medewerker')->orderBy('name');
+    }
+
+    /** Link naar de map met tekeningen, als het een webadres is. */
+    public function mapLink(): ?string
+    {
+        return $this->map && preg_match('#^https?://#i', $this->map) ? $this->map : null;
+    }
+
+    public function scopeZoek(Builder $query, ?string $zoek): void
+    {
+        $zoek = trim((string) $zoek);
+        if ($zoek === '') {
+            return;
+        }
+        $query->where(function (Builder $q) use ($zoek) {
+            if (ctype_digit($zoek)) {
+                $q->orWhere('nummer', (int) $zoek);
+            }
+            foreach (['onderwerp', 'relatie_naam', 'klantreferentie', 'contactpersoon_naam'] as $veld) {
+                $q->orWhere($veld, 'like', '%'.$zoek.'%');
+            }
+        });
+    }
+}

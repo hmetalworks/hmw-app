@@ -4,26 +4,30 @@ namespace App\Offertes;
 
 use App\Models\Instelling;
 use App\Models\Offerte;
+use App\Models\Opdracht;
 use App\Models\Relatie;
 
 /**
  * Nummers in de app: eigen reeks vanaf 20000, gedeeld door offertes en opdrachten
  * (Gripp-nummers 18xxx blijven zoals ze zijn). Offerte ↔ opdracht houdt hetzelfde nummer;
  * dupliceren of nieuw maken krijgt het volgende nummer.
- * Stap 3: ook de opdrachten meetellen bij het hoogste nummer.
+ * Een opdracht uit een offerte krijgt het nummer van die offerte; een opdracht zonder offerte het volgende nummer.
  */
 final class Nummering
 {
     public const START = 20000;
 
     /**
-     * Volgende offertenummer. Roep aan binnen een databasetransactie.
+     * Volgende nummer voor een offerte of een opdracht zonder offerte. Roep aan binnen een databasetransactie.
      * Het laatst uitgegeven nummer wordt apart bewaard, zodat een verwijderd nummer nooit opnieuw wordt uitgegeven.
      */
     public static function volgende(bool $vastleggen = true): int
     {
-        $q = Offerte::where('nummer', '>=', self::START);
-        $hoogste = ($vastleggen ? $q->lockForUpdate() : $q)->max('nummer');
+        $hoogste = 0;
+        foreach ([Offerte::query(), Opdracht::query()] as $q) {
+            $q->where('nummer', '>=', self::START);
+            $hoogste = max($hoogste, (int) ($vastleggen ? $q->lockForUpdate() : $q)->max('nummer'));
+        }
         $nummer = max((int) $hoogste + 1, self::uitgegeven('laatste_offertenummer', $vastleggen) + 1, self::START);
         if ($vastleggen) {
             self::bewaar('laatste_offertenummer', $nummer);

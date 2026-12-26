@@ -10,6 +10,7 @@ use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OfferteVersturenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
+use App\Http\Controllers\OpdrachtenController;
 use App\Http\Controllers\RelatiesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,20 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::delete('/{nummer}', [OfferteMakenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
         Route::put('/{nummer}/inhoud', [OfferteInhoudController::class, 'update'])->whereNumber('nummer')->name('inhoud.update');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
+    });
+    Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {
+        Route::get('/', [OpdrachtenController::class, 'index'])->name('index');
+        Route::get('/nieuw', [OpdrachtenController::class, 'create'])->name('create');
+        Route::post('/', [OpdrachtenController::class, 'store'])->name('store');
+        Route::get('/{nummer}', [OpdrachtenController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::post('/uit-offerte/{nummer}', [OpdrachtenController::class, 'uitOfferte'])->whereNumber('nummer')->name('uit-offerte');
+        Route::get('/concept/{token}', [OpdrachtenController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
+        Route::put('/concept/{token}', [OpdrachtenController::class, 'conceptOpslaan'])->whereAlphaNumeric('token')->name('concept.opslaan');
+        Route::get('/concept/{token}/annuleren', [OpdrachtenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');
+        Route::get('/{nummer}/wijzigen', [OpdrachtenController::class, 'edit'])->whereNumber('nummer')->name('edit');
+        Route::put('/{nummer}', [OpdrachtenController::class, 'update'])->whereNumber('nummer')->name('update');
+        Route::delete('/{nummer}', [OpdrachtenController::class, 'destroy'])->whereNumber('nummer')->name('destroy');
+        Route::put('/{nummer}/inhoud', [OpdrachtenController::class, 'inhoud'])->whereNumber('nummer')->name('inhoud.update');
     });
     Route::middleware('rol:kantoor')->prefix('materiaalprijzen')->name('materiaalprijzen.')->group(function () {
         Route::get('/', [MateriaalprijzenController::class, 'index'])->name('index');

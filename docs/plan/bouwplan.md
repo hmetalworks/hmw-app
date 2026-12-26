@@ -72,6 +72,19 @@ hergebruikt voor de facturen uit de app (stap 7).
   Ordernummer klikbaar: zoekt de orderbevestiging in SharePoint (Stefan, 26-12-2026). Later (als de ICT SharePoint-toegang
   geeft via Sites.Selected): elke ochtend vanzelf inlezen en het ordernummer opent de PDF direct. "Vast": versie 2.
 
+## Stap 3 – Opdrachten
+- Volgorde (afgesproken 26-12-2026): 3.1 opdrachten aanmaken en calculeren · 3.2 opdrachtbevestiging (PDF + mail) ·
+  3.3 opdrachtbon (A4, zonder prijzen, QR) en werkplaatsweergave zonder prijzen · daarna 3b archief.
+- **Nummers (Stefan, 26-12-2026):** één reeks voor offertes en opdrachten, zoals Gripp. Opdracht uit offerte 20012 heet ook 20012;
+  een opdracht zonder offerte krijgt het volgende nummer (vanaf 20000). Uit een oude Gripp-offerte: het volgende nummer
+  (Gripp zelf blijft onaangeroerd). Eén opdracht per offerte. Nummers worden niet hergebruikt.
+- **3.1 (26-12-2026):** + Nieuwe opdracht (pakket 19) of **Akkoord → opdracht** op de offerte (alle groepen en regels, zonder
+  de opties; bij Opslaan wordt de offerte akkoord). Calculeren precies als de offerte (zelfde scherm, rekenwerk tot op de cent,
+  meer- en minderwerk = regels erbij). Kop: relatie, contactpersoon (met telefoon), klantreferentie, naam, leverdatum,
+  map met tekeningen, factureren op (vaste prijs / nacalculatie / in delen), medewerkers (werkplaats standaard aangevinkt).
+  Nummer pas bij Opslaan. Verwijderen zoals offertes. Voorlopig alleen Kantoor; de werkplaats krijgt in 3.3 de weergave zonder prijzen.
+  Geplande weken/uren komen met de Planning (stap 6).
+
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen
 koppeling waarmee Claude offertes en opdrachten kan opzoeken, aanmaken en invullen, net als nu in Gripp.

@@ -4,13 +4,14 @@ namespace App\Offertes;
 
 use App\Enums\OfferteStatus;
 use App\Models\Offerte;
+use App\Models\Opdracht;
 use App\Models\Offertegroep;
 use App\Models\Offerteregel;
 use App\Models\Pakket;
 use Illuminate\Support\Str;
 
 /**
- * Een nieuwe offerte die nog niet bestaat: alleen in de sessie, zonder nummer. Pas bij "Opslaan" wordt het een
+ * Een nieuwe offerte (of opdracht) die nog niet bestaat: alleen in de sessie, zonder nummer. Pas bij "Opslaan" wordt het een
  * echte offerte met een nummer; "Annuleren" gooit het concept weg en laat niets achter (geen offerte, geen nummer).
  *
  * Inhoud: ['kop' => kopvelden, 'groepen' => [[groepvelden + 'regels' => [[regelvelden], ...]], ...],
@@ -65,7 +66,7 @@ final class Concept
     }
 
     /** Alle groepen en regels van een bestaande offerte (ook uit Gripp), met hun eigen prijzen. */
-    public static function groepenVan(Offerte $bron): array
+    public static function groepenVan(Offerte|Opdracht $bron): array
     {
         $bron->loadMissing('groepen.regels');
 
@@ -82,7 +83,17 @@ final class Concept
      */
     public static function alsOfferte(array $concept): Offerte
     {
-        $offerte = new Offerte($concept['kop'] + ['status' => OfferteStatus::Concept]);
+        return self::vul(new Offerte($concept['kop'] + ['status' => OfferteStatus::Concept]), $concept);
+    }
+
+    /** Stap 3.1: een nieuwe opdracht werkt hetzelfde (nummer pas bij Opslaan). */
+    public static function alsOpdracht(array $concept): Opdracht
+    {
+        return self::vul(new Opdracht($concept['kop']), $concept);
+    }
+
+    private static function vul(Offerte|Opdracht $offerte, array $concept): Offerte|Opdracht
+    {
         $regelId = 0;
         $groepen = collect($concept['groepen'])->values()->map(function (array $g, int $i) use (&$regelId) {
             $groep = new Offertegroep(collect($g)->only(self::GROEP)->all() + ['volgorde' => $i + 1]);

@@ -48,6 +48,11 @@ class Relatie extends Model
         return $this->hasMany(Offerte::class);
     }
 
+    public function opdrachten(): HasMany
+    {
+        return $this->hasMany(Opdracht::class);
+    }
+
     /** Uit Gripp gekomen: wordt elke nacht bijgewerkt vanuit Gripp, dus in de app alleen inzien. */
     public function uitGripp(): bool
     {

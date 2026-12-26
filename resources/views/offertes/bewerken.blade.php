@@ -144,11 +144,11 @@
         bewerkbaar(groepenVak, true);
         $$('[data-groep]', groepenVak).forEach(function (g) { g.open = true; veld(g, 'aantal').dataset.vorig = veld(g, 'aantal').value; });
         $$('textarea.stil').forEach(groei);
-        status(gegevens.concept ? 'Nieuwe offerte: krijgt pas een nummer als je op Opslaan klikt. Annuleren laat niets achter.' : 'Bewerken: niets wordt bewaard tot je op Opslaan klikt.');
+        status(gegevens.concept ? 'Nieuwe ' + (gegevens.soort || 'offerte') + ': krijgt pas een nummer als je op Opslaan klikt. Annuleren laat niets achter.' : 'Bewerken: niets wordt bewaard tot je op Opslaan klikt.');
     }
     $$('[data-bewerken]').forEach(function (k) { k.addEventListener('click', start); });
     $$('[data-annuleren]').forEach(function (k) { k.addEventListener('click', function () {
-        if (gewijzigd && !confirm(gegevens.concept ? 'Deze offerte niet aanmaken? Er wordt niets bewaard.' : 'Wijzigingen niet opslaan? Alles blijft zoals het was.')) return;
+        if (gewijzigd && !confirm(gegevens.concept ? 'Deze ' + (gegevens.soort || 'offerte') + ' niet aanmaken? Er wordt niets bewaard.' : 'Wijzigingen niet opslaan? Alles blijft zoals het was.')) return;
         gewijzigd = false;
         location.href = gegevens.terug;
     }); });

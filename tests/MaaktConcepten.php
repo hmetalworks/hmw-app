@@ -20,7 +20,7 @@ trait MaaktConcepten
     }
 
     /** De inhoud zoals de browser hem bij "Opslaan" stuurt (ook voor een concept). */
-    protected function inhoudVan(Offerte $offerte): array
+    protected function inhoudVan(Offerte|\App\Models\Opdracht $offerte): array
     {
         $offerte = $offerte->exists ? $offerte->fresh() : $offerte;
 

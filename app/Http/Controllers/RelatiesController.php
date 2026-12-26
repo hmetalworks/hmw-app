@@ -116,6 +116,9 @@ class RelatiesController extends Controller
         if ($n = $relatie->offertes()->count()) {
             return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie op niet actief.']);
         }
+        if ($n = $relatie->opdrachten()->count()) {
+            return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'opdracht' : 'opdrachten').'. Verwijder die eerst, of zet de relatie op niet actief.']);
+        }
         DB::transaction(function () use ($relatie) {
             $relatie->contactpersonen()->delete();
             $relatie->delete();
@@ -129,8 +132,8 @@ class RelatiesController extends Controller
     public function contactDestroy(Relatie $relatie, Contactpersoon $contact): RedirectResponse
     {
         $this->magWijzigen($relatie, $contact);
-        if ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count()) {
-            return back()->withErrors(['verwijderen' => "{$contact->volledigeNaam()} staat op {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Zet de contactpersoon uit in plaats van verwijderen.']);
+        if ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count() + \App\Models\Opdracht::where('contactpersoon_id', $contact->id)->count()) {
+            return back()->withErrors(['verwijderen' => "{$contact->volledigeNaam()} staat op {$n} ".($n === 1 ? 'offerte of opdracht' : 'offertes of opdrachten').'. Zet de contactpersoon uit in plaats van verwijderen.']);
         }
         DB::transaction(function () use ($relatie, $contact) {
             $contact->delete();

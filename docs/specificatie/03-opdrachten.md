@@ -9,7 +9,7 @@ Een opdracht is het hart van de app: calculeren, plannen, klokken, nacalculeren 
 ## Aanmaken
 - Vanuit een offerte bij akkoord: groepen en regels gaan één op één mee, behalve opties die niet gekozen zijn.
 - Direct, zonder offerte. Dat kunnen Stefan en Iwan (op de werkplaats-pc).
-- Opdrachtnummer loopt door vanaf het laatste Gripp-nummer (HMW18xxx).
+- Opdrachtnummer: zelfde reeks als de offertes in de app (vanaf 20000); uit offerte 20012 → opdracht 20012 (besloten 26-12-2026). Oude Gripp-opdrachten houden hun nummer (18xxx).
 
 ## Kop
 - Relatie, contactpersoon (met telefoon), klantreferentie, naam, leverdatum.
