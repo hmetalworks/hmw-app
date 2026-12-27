@@ -93,6 +93,8 @@ class KlokkenTest extends TestCase
 
         $this->travelTo('2027-01-12 10:30');
         $this->als($this->piet)->post(route('klokken.start', 20000));
+        // Teller telt door vanaf wat er vandaag al op deze opdracht staat (1 uur), niet vanaf 0.
+        $this->als($this->piet)->get('/k/20000')->assertSee('Vandaag op deze opdracht')->assertSee('"basis":3600', false)->assertSee('>1:00:00<', false);
         $this->assertSame($this->walsen->id, $this->piet->lopendeKlok()->opdracht_id);
         $this->assertNull($this->piet->gepauzeerdeKlok());
 

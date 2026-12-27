@@ -6,8 +6,9 @@
 @include('klokken.kop', ['onder' => auth()->user()->name.' · bezig sinds '.$klok->start->format($klok->start->isToday() ? 'H:i' : 'd-m H:i')])
 
 <div class="teller">
-    <div class="klein">Je werkt al</div>
-    <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($klok->minuten(), 60) }}:{{ str_pad((string) ($klok->minuten() % 60), 2, '0', STR_PAD_LEFT) }}:00</div>
+    @php $totaal = intdiv($teller['basis'], 60) + $klok->minuten(); @endphp
+    <div class="klein">{{ $teller['basis'] > 0 ? 'Vandaag op deze opdracht' : 'Je werkt al' }}</div>
+    <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($totaal, 60) }}:{{ str_pad((string) ($totaal % 60), 2, '0', STR_PAD_LEFT) }}:00</div>
     <div class="klein">uur : min : sec · pauzes gaan er automatisch af</div>
     @if ($waterjetVandaag->isNotEmpty())
         <div class="waterjetregel">Waterjet vandaag <strong>{{ $waterjetVandaag->sum('minuten') }} min</strong>
@@ -34,7 +35,7 @@
         function tik() {
             var nu = Date.now(), ms = nu - t.start;
             t.pauzes.forEach(function (p) { var b = Math.max(p[0], t.start), e = Math.min(p[1], nu); if (e > b) ms -= e - b; });
-            var sec = Math.max(0, Math.floor(ms / 1000) - t.eerder * 60);
+            var sec = Math.max(0, Math.floor(ms / 1000) - t.eerder * 60) + t.basis;
             el.textContent = Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
         }
         tik(); setInterval(tik, 1000);
