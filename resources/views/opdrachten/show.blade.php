@@ -131,9 +131,9 @@
 
         @include('offertes.opbrengst', ['soort' => 'opdracht'])
 
-        @unless ($concept)
+        @if (! $concept || $opdracht->klokregels()->exists())
             @include('opdrachten.geklokt')
-        @endunless
+        @endif
 
         @if ($opdracht->omschrijving)
             <section class="kaart klein-kaart"><h2>Omschrijving</h2><div class="voorgevormd">{{ $opdracht->omschrijving }}</div></section>
