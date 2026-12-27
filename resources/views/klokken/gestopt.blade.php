@@ -9,9 +9,9 @@
 <div class="klokkaart">
     <div class="rij"><span>Gewerkt</span><strong>{{ $klok->start->format('H:i') }} – {{ $klok->stop->format('H:i') }} · {{ \App\Support\Bedrag::getal($klok->minuten() / 60) }} u</strong></div>
     <div class="rij"><span>Pauze eraf</span><span>{{ $klok->pauzeMinuten() }} min</span></div>
-    @if ($waterjetVandaag > 0)
-        <div class="rij"><span>Waterjet vandaag</span><strong>{{ $waterjetVandaag }} min</strong></div>
-    @endif
+    @foreach ($waterjetVandaag as $w)
+        <div class="rij"><span>{{ $loop->first ? 'Waterjet vandaag' : '' }}</span><strong>{{ $w->tekst() }}</strong></div>
+    @endforeach
     @if ($vandaag !== $klok->minuten())
         <div class="rij"><span>Vandaag op deze opdracht</span><strong>{{ \App\Support\Bedrag::getal($vandaag / 60) }} u</strong></div>
     @endif

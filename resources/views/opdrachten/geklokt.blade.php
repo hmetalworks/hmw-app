@@ -13,7 +13,7 @@
                     <td class="nowrap">{{ $k->start->locale('nl')->isoFormat('dd DD-MM') }}</td>
                     <td class="nowrap">{{ $k->start->format('H:i') }} – @if ($k->isLopend())<strong>loopt</strong>@else{{ $k->stop->format($k->stop->isSameDay($k->start) ? 'H:i' : 'd-m H:i') }}@endif</td>
                     <td class="getal nowrap">{{ \App\Support\Bedrag::getal($k->minuten() / 60) }}</td>
-                    <td class="getal nowrap">{{ $k->waterjetMinuten() ? $k->waterjetMinuten().' min' : '' }}</td></tr>
+                    <td class="getal">{!! $k->waterjet->map(fn ($w) => '<span class="nowrap">'.e($w->tekst()).'</span>')->implode('<br>') !!}</td></tr>
                 @foreach ($k->correcties as $c)
                     <tr class="correctie"><td colspan="5">Aangepast {{ $c->created_at->format('d-m H:i') }} door {{ $c->user->name }}: was {{ $c->oud_start->format('H:i') }}–{{ $c->oud_stop?->format('H:i') ?? 'loopt' }}@if ($c->reden) · {{ $c->reden }}@endif</td></tr>
                 @endforeach
