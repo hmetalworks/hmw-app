@@ -76,6 +76,10 @@
                     <button type="button" class="leverknop" data-leverdatum="{{ $o->leverdatum?->toDateString() }}" title="Leverdatum wijzigen">{{ $o->leverdatum?->format('d-m-Y') ?? '—' }}</button>
                     <span class="telaat" @unless ($k['te_laat']) hidden @endunless>te laat</span>
                     <input type="date" class="leverkiezer" tabindex="-1" aria-label="Leverdatum {{ $o->nummer }}" value="{{ $o->leverdatum?->toDateString() }}">
+                    <span class="montageregel" data-montage-url="{{ route('opdrachten.montage', $o->nummer) }}" data-tijd="{{ $o->montage_tijd }}">
+                        <button type="button" @class(['montageknop', 'gezet' => $o->montage_datum]) title="Montagedatum (tijd in de opdracht)">{{ $o->montage_datum ? '🔧 '.$o->montageTekst(kort: true) : '+ montage' }}</button>
+                        <input type="date" class="leverkiezer" tabindex="-1" aria-label="Montagedatum {{ $o->nummer }}" value="{{ $o->montage_datum?->toDateString() }}">
+                    </span>
                 </td>
                 <td class="getal">{{ $k['calc'] === null ? 'nacalc.' : $g($k['calc']) }}</td>
                 <td class="getal"><span data-gepland @class(['gelijk' => $k['gepland'] > 0 && $k['calc'] !== null && abs($k['gepland'] - $k['calc']) < 0.05, 'afwijkend' => $k['gepland'] > 0 && ($k['calc'] === null || abs($k['gepland'] - $k['calc']) >= 0.05)])>{{ $g($k['gepland']) }}</span></td>
@@ -85,6 +89,7 @@
                     <td @class(['wk', 'nu' => $s === $dezeWeek])>
                         <input class="wkcel" inputmode="decimal" autocomplete="off" data-week="{{ $s }}" value="{{ $u ? $g($u) : '' }}" aria-label="Uren {{ $o->nummer }} week {{ (int) substr($s, 5) }}">
                         @if ($k['leverweek'] === $s) <div class="lever">▲ lever</div> @endif
+                        @if ($k['montageweek'] === $s) <div class="montage">🔧 {{ $o->montageTekst(kort: true) }}</div> @endif
                     </td>
                 @endforeach
             </tr>
@@ -164,6 +169,12 @@
     .leverkiezer { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .plantabel td { position: relative; }
     .telaat[hidden] { display: none; }
+    .montageregel { display: inline; position: relative; margin-left: 6px; }
+    .montageknop { font: inherit; font-size: 11px; color: #9ca3af; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 1px 6px; cursor: pointer; visibility: hidden; }
+    tr:hover .montageknop, .montageknop:focus, .montageknop.gezet { visibility: visible; }
+    .montageknop.gezet { color: #6d28d9; font-weight: 600; }
+    .montageknop:hover { border-color: #9ca3af; background: #fff; }
+    .montage { font-size: 11px; color: #6d28d9; font-weight: 600; margin-top: 2px; white-space: nowrap; }
     .telaat { padding: 2px 6px; border-radius: 5px; background: #fee2e2; color: #991b1b; font-size: 11px; font-weight: 600; }
     [data-gepland].gelijk { color: #166534; font-weight: 600; } [data-gepland].afwijkend { color: #92400e; font-weight: 600; }
     .melding-fout { color: #991b1b; }
@@ -220,6 +231,26 @@
             } catch (e) {
                 fout.textContent = e.message; fout.hidden = false;
             } finally { knop.classList.remove('bezig'); }
+        });
+    });
+
+    document.querySelectorAll('.montageregel').forEach(function (regel) {
+        const knop = regel.querySelector('.montageknop'), kiezer = regel.querySelector('.leverkiezer');
+        knop.addEventListener('click', function () { try { kiezer.showPicker(); } catch (e) { kiezer.focus(); kiezer.click(); } });
+        kiezer.addEventListener('change', async function () {
+            fout.hidden = true;
+            try {
+                const antw = await fetch(regel.dataset.montageUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                    body: JSON.stringify({ montage_datum: kiezer.value || null, montage_tijd: regel.dataset.tijd || null }) });
+                const d = await antw.json();
+                if (!antw.ok) { throw new Error(d.message || 'Opslaan mislukt.'); }
+                knop.textContent = d.kort ? '🔧 ' + d.kort : '+ montage';
+                knop.classList.toggle('gezet', !!d.kort);
+                const rij = regel.closest('tr');
+                rij.querySelectorAll('td.wk .montage').forEach(function (m) { m.remove(); });
+                const cel = d.week && rij.querySelector('.wkcel[data-week="' + d.week + '"]');
+                if (cel) { const m = document.createElement('div'); m.className = 'montage'; m.textContent = '🔧 ' + d.kort; cel.parentNode.appendChild(m); }
+            } catch (e) { fout.textContent = e.message; fout.hidden = false; }
         });
     });
 

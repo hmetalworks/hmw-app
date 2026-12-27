@@ -52,6 +52,7 @@ class Weekplanning
                 'geklokt' => $o->geklokteMinuten() / 60,
                 'per_week' => $o->planningen->mapWithKeys(fn (Planning $p) => [sprintf('%04d-%02d', $p->jaar, $p->week) => (float) $p->uren])->all(),
                 'leverweek' => $o->leverdatum ? Planning::sleutel($o->leverdatum) : null,
+                'montageweek' => $o->montage_datum ? Planning::sleutel($o->montage_datum) : null,
             ]);
     }
 

@@ -109,6 +109,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/', [OpdrachtenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OpdrachtenController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
+        Route::post('/{nummer}/montage', [\App\Http\Controllers\MontageController::class, 'update'])->whereNumber('nummer')->name('montage');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {

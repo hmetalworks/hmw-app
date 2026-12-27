@@ -29,6 +29,7 @@
 
 <div class="kopgegevens">
     <div><span class="zacht klein">Leverdatum</span><div>{{ $opdracht->leverdatum?->format('d-m-Y') ?? '—' }}</div></div>
+    @include('opdrachten.montage')
     @if ($nacalculatie)
         <div><span class="zacht klein">Uren</span><div><strong>Nacalculatie</strong></div></div>
     @else

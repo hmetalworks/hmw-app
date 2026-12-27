@@ -140,8 +140,9 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   klus met een late leverdatum die al gemaakt wordt niet onderaan wegzakt.
 - Leverdatum direct in de planning wijzigen (Stefan, 27-12-2026), ook als hij leeg is. Bij opdrachten uit Gripp wint de app:
   is de leverdatum in de app gewijzigd, dan laat de Gripp-sync hem met rust (verdwijnt vanzelf als Gripp eruit gaat).
-- Montage op een vaste dag (Stefan, 27-12-2026): veld "Montage op" (datum, eventueel tijd) bij de opdracht; label in de
-  planning, vast bij de verdeling, op Mijn week en de bon. Na 6b.
+- Montage op een vaste dag (Stefan, 27-12-2026): "Montage op" (datum, eventueel tijd) direct in te vullen op het
+  opdrachtscherm (ook Gripp-opdrachten) en in de planning (+ montage); paars label 🔧 in de juiste week; op de bon.
+  Vast bij de verdeling (6c) en zichtbaar op Mijn week (6d) volgen met die schermen.
 - Daarna (Stefan, 27-12-2026): eerder in Gripp geschreven uren per opdracht meenemen in Geklokt en de planning.
 - Opdrachten uit Gripp (Stefan, 27-12-2026): de nachtelijke sync haalt ook opdrachten op (de eerste keer de open opdrachten,
   daarna alles wat aangemaakt of gewijzigd is). Alleen inzien, zoals offertes uit Gripp; klokken, gereed melden, medewerkers
