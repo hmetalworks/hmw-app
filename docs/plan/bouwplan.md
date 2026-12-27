@@ -135,7 +135,7 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   calc / gepland / geklokt, per week uren invullen (slaat direct op), ▲ leverweek, weekkaarten Rustig / Goed bezet / Vol,
   onderaan Benodigd / Beschikbaar / Over. Beschikbaar = actieve medewerkers × werkdag tot 6b (capaciteit per dag) er is.
   Weeknummer op de opdrachtbon = eerste geplande week, anders de leverweek. Geen bedragen (Werkplaats).
-- Inzoomen (Stefan, 27-12-2026): tabel 1, 2 (standaard) of 8 weken; weekkaarten altijd 8, klik = inzoomen. Klussen in drie
+- Inzoomen (Stefan, 27-12-2026): tabel 1, 2 (standaard) of 5 weken; weekkaarten altijd 5, klik = inzoomen; kopregel blijft staan bij scrollen. Klussen in drie
   blokken: gepland in de getoonde weken / nog in te plannen (gepland < calc) / gepland in andere weken (ingeklapt), zodat een
   klus met een late leverdatum die al gemaakt wordt niet onderaan wegzakt.
 - Montage op een vaste dag (Stefan, 27-12-2026): veld "Montage op" (datum, eventueel tijd) bij de opdracht; label in de

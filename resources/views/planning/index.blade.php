@@ -49,13 +49,13 @@
 <section class="planblok">
     <div class="planblok-kop"><h2>Klussen</h2><span class="zacht klein">{{ collect($blokken)->sum->count() }} open opdrachten · typ uren in een week, opslaan gaat vanzelf · ▲ = leverweek</span></div>
     <div class="planscroll">
-    <table @class(['plantabel', 'breed' => $zoom < 8])>
+    <table @class(['plantabel', 'breed' => $zoom < 5])>
         <thead><tr>
             <th>Order</th><th>Klant / klus</th><th>Leverdatum</th>
             <th class="getal">Calc</th><th class="getal">Gepland</th><th class="getal">Geklokt</th>
             @foreach ($zichtbaar as $m)
                 <th @class(['wk', 'nu' => Planning::sleutel($m) === $dezeWeek])>Wk {{ $m->isoWeek() }}
-                    @if ($zoom < 8) <span class="wk-datum">{{ $m->locale('nl')->isoFormat('D MMM') }} – {{ $m->addDays(4)->locale('nl')->isoFormat('D MMM') }}</span> @endif
+                    <span class="wk-datum">{{ $m->locale('nl')->isoFormat('D MMM') }} – {{ $m->addDays(4)->locale('nl')->isoFormat('D MMM') }}</span>
                 </th>
             @endforeach
         </tr></thead>
@@ -108,7 +108,7 @@
     .plankop h1 { margin: 0; }
     .plankop p { margin: 4px 0 0; }
     .plannav { display: flex; gap: 8px; }
-    .weekkaarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; }
+    .weekkaarten { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
     .weekkaart { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
     .weekkaart { color: inherit; text-decoration: none; }
     .weekkaart:hover { border-color: #93c5fd; }
@@ -131,11 +131,13 @@
     .wk-vul { height: 8px; }
     .wk-vul.rustig { background: #15803d; } .wk-vul.bezet { background: #d97706; } .wk-vul.vol { background: #b91c1c; }
     .wk-label.rustig { color: #15803d; } .wk-label.bezet { color: #b45309; } .wk-label.vol { color: #b91c1c; } .wk-label.dicht { color: #6b7280; }
-    .planblok { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
+    .planblok { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: clip; }
     .planblok-kop { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .planblok-kop h2 { margin: 0; font-size: 16px; }
-    .planscroll { overflow-x: auto; }
-    .plantabel { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
+    /* Geen scrollvak, anders blijft de kopregel niet staan bij naar beneden scrollen (Stefan, 27-12-2026). */
+    .planscroll { overflow: visible; }
+    .plantabel thead th { position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 #e5e7eb; }
+    .plantabel { width: 100%; border-collapse: collapse; font-size: 13px; }
     .plantabel th { text-align: left; font-weight: 600; color: #4b5563; font-size: 12px; padding: 9px 8px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
     .plantabel td { padding: 6px 8px; border-bottom: 1px solid #eef0f3; vertical-align: middle; }
     .plantabel .getal { text-align: right; white-space: nowrap; }
