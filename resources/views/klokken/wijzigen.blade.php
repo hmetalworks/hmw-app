@@ -20,7 +20,7 @@
     @foreach (['start', 'stop'] as $veld) @error($veld) <p class="fout">{{ $message }}</p> @enderror @endforeach
     <label for="reden">Waarom? <span class="zacht" style="font-weight:400">(mag leeg)</span></label>
     <input type="text" id="reden" name="reden" maxlength="500" value="{{ old('reden') }}" placeholder="Bijv. vergeten te stoppen">
-    <p class="klein">Pauzes gaan er vanzelf af. Iwan ziet de oude tijd erbij.</p>
+    <p class="klein">Pauzes gaan er vanzelf af.</p>
     <button type="submit" class="groteknop verder">Opslaan</button>
 </form>
 

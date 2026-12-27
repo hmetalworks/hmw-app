@@ -47,7 +47,8 @@ class MijnUrenTest extends TestCase
         $this->assertSame('14:30', $c->oud_stop->format('H:i'));
         $this->assertSame('vergeten te stoppen', $c->reden);
 
-        $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('aangepast');
+        $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('aangepast')->assertDontSee('Iwan ziet');
+        $this->als($this->piet)->get(route('klokken.wijzigen', $this->klok))->assertDontSee('Iwan ziet');
         $iwan = User::factory()->werkplaats()->create();
         $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('Aangepast')->assertSee('was 07:30–14:30')->assertSee('vergeten te stoppen');
     }

@@ -72,6 +72,6 @@ class MijnUrenController extends Controller
             $klokregel->update(['start' => $start, 'stop' => $stop]);
         });
 
-        return redirect()->route('klokken.mijn')->with('melding', 'Tijd aangepast. Iwan ziet de oude tijd erbij.');
+        return redirect()->route('klokken.mijn')->with('melding', 'Tijd aangepast.');
     }
 }

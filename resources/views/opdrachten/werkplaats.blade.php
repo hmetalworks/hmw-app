@@ -84,6 +84,7 @@
     .werkoms { padding: 10px 16px; font-size: 14px; white-space: pre-line; border-bottom: 1px solid #eef0f3; }
     table.werkregels { font-size: 13px; }
     table.werkregels td.oms { color: #374151; white-space: pre-line; }
+    @media (max-width: 800px) { table.werkregels td.nowrap:first-child { white-space: normal; } }
     .nowrap { white-space: nowrap; }
     .klein { font-size: 12px; }
 </style>
