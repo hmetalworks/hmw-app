@@ -115,6 +115,15 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - **4d Mijn dag (27-12-2026):** open opdrachten waaraan de medewerker gekoppeld is (Medewerkers), vroegste leverdatum eerst,
   elk met Start; lopende/gepauzeerde klok bovenaan. Na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
 
+## Stap 5 – Uren controleren (spec 05)
+- **5a Overzicht (27-12-2026):** menu Uren controleren (Werkplaats en Kantoor). Standaard de vorige werkdag; dag kiezen met ‹ › of
+  datum. Per medewerker: totaal tegenover de werkdag (7,7 / 5,7 u), regels met tijd, opdracht, uren, waterjet, opmerking, aangepast.
+  Signalen: klok niet gestopt, klok liep door naar een volgende dag, minder of meer dan de werkdag (marge 15 min), niet geklokt
+  (actieve medewerkers), geklokt in het weekend. "Niet ingepland" komt met de planning. Feestdagen nog niet.
+- **5b Corrigeren:** Iwan of Stefan past tijd en opdracht aan, voegt een regel toe of haalt er een weg; oude waarde bewaard.
+- **5c Goedkeuren:** per medewerker per dag; daarna kan de medewerker niet meer wijzigen; alleen goedgekeurde uren tellen mee in
+  de nacalculatie.
+
 ## Stap 6 – Planning (afspraken)
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
   leverdatum; geen van beide → streepje. Tot de planning er is: altijd de week van de leverdatum.
