@@ -131,6 +131,9 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   "Klaar om te factureren" op de homepagina van Stefan komt met Vandaag/facturen.
 
 ## Stap 6 – Planning (afspraken)
+- Opdrachten uit Gripp (Stefan, 27-12-2026): de nachtelijke sync haalt ook opdrachten op (de eerste keer de open opdrachten,
+  daarna alles wat aangemaakt of gewijzigd is). Alleen inzien, zoals offertes uit Gripp; klokken, gereed melden, medewerkers
+  en planning gebeuren in de app en blijven staan. Leverdatum = "Leverdatum" in Gripp (anders "Deadline").
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
   leverdatum; geen van beide → streepje. Tot de planning er is: altijd de week van de leverdatum.
 
