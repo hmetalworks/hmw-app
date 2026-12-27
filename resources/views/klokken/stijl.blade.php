@@ -15,6 +15,7 @@
     .groteknop.pauze { background: #fff; color: var(--zwart); border: 1.5px solid #c5cbd3; height: 64px; font-size: 19px; margin-top: 1.25rem; box-shadow: none; }
     .groteknop.verder { background: var(--zwart); height: 60px; font-size: 19px; margin-top: 1.25rem; }
     a.groteknop, a.groteknop:visited { color: #fff; text-decoration: none; }
+    a.groteknop.pauze, a.groteknop.pauze:visited { color: var(--zwart); }
     .uitleg { text-align: center; font-size: 14px; color: var(--zacht); margin-top: .75rem; }
     .teller { background: #fff; border: 1px solid var(--rand); border-radius: 20px; padding: 20px; text-align: center; margin-top: 1.25rem; }
     .teller .tijd { font-size: 56px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }

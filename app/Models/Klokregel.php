@@ -29,6 +29,26 @@ class Klokregel extends Model
         return $this->belongsTo(Opdracht::class);
     }
 
+    /** Wijzigingen, nieuwste eerst. */
+    public function correcties(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Klokcorrectie::class)->latest('id');
+    }
+
+    /**
+     * De medewerker mag zijn eigen gestopte tijd van de laatste 7 dagen wijzigen (Stefan, 27-12-2026),
+     * zolang Iwan hem nog niet heeft goedgekeurd (goedkeuren komt in stap 5).
+     */
+    public function magWijzigenDoor(User $user): bool
+    {
+        return $this->user_id === $user->id && ! $this->isLopend() && $this->start >= self::wijzigenVanaf();
+    }
+
+    public static function wijzigenVanaf(): \Carbon\CarbonInterface
+    {
+        return today()->subDays(6);
+    }
+
     public function scopeLopend(Builder $query): void
     {
         $query->whereNull('stop');

@@ -103,6 +103,8 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   Starten op een andere opdracht stopt de klok die nog liep. Geklokte uren staan bij de opdracht (Kantoor en Werkplaats).
   Iedere rol mag klokken. Op een afgeronde opdracht kan niet geklokt worden.
   Pauze (Stefan, 27-12-2026): klok stopt; Verder start een nieuwe regel op dezelfde opdracht; of Klaar met deze opdracht.
+  Mijn uren (Stefan, 27-12-2026): de medewerker wijzigt zijn eigen gestopte tijd van de laatste 7 dagen (zolang niet goedgekeurd,
+  stap 5). Elke wijziging bewaard met de oude tijd, wie en wanneer (tabel klokcorrecties); te zien bij de opdracht.
 - **4b Waterjet-tijd:** terwijl de klok loopt minuten toevoegen (+1/+5/+15, −1/−5, typen).
 - **4c Opmerking na stop:** typen (inspreken via het toetsenbord van de telefoon) en foto.
 - **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.

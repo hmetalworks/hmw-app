@@ -27,4 +27,6 @@
         <div class="klein" style="margin-top:6px">Later staan hier ook de klussen waarop Iwan je heeft ingedeeld.</div>
     </div>
 @endif
+
+<a class="groteknop pauze" href="{{ route('klokken.mijn') }}">Mijn uren</a>
 @endsection

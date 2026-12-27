@@ -14,4 +14,5 @@
     @endif
 </div>
 <a class="groteknop verder" href="{{ route('start') }}">Klaar</a>
+<p class="uitleg"><a href="{{ route('klokken.wijzigen', $klok) }}">Tijd klopt niet? Aanpassen</a></p>
 @endsection
