@@ -7,6 +7,11 @@
 
 @if ($opdracht->gearchiveerd_op)
     <div class="klokkaart waarschuwing">Deze opdracht is afgerond. Klokken kan niet meer.</div>
+    <a class="groteknop pauze" href="{{ route('start') }}">Naar Mijn dag</a>
+@elseif ($opdracht->isGereed())
+    <div class="klokkaart waarschuwing"><strong>Reeds afgerond.</strong> Deze opdracht is gereed gemeld op {{ $opdracht->gereed_op->format('d-m') }}. Klokken kan niet meer.
+        <div class="klein" style="margin-top:6px">Moet er toch nog aan gewerkt worden? Vraag Iwan om de opdracht te heropenen.</div></div>
+    <a class="groteknop pauze" href="{{ route('start') }}">Naar Mijn dag</a>
 @else
     @if ($lopend)
         <div class="klokkaart waarschuwing">Je klok loopt nog op <strong>{{ $lopend->opdracht->nummer }} · {{ $lopend->opdracht->onderwerp }}</strong>

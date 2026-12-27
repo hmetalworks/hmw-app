@@ -45,7 +45,7 @@ class User extends Authenticatable
      */
     public function mijnOpdrachten(): \Illuminate\Support\Collection
     {
-        return $this->opdrachten()->whereNull('gearchiveerd_op')
+        return $this->opdrachten()->whereNull('gearchiveerd_op')->whereNull('gereed_op')
             ->orderByRaw('leverdatum is null')->orderBy('leverdatum')->orderBy('nummer')->get();
     }
 

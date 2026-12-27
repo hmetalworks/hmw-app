@@ -38,8 +38,10 @@ class KlokkenController extends Controller
     public function start(Request $request, int $nummer): RedirectResponse
     {
         $opdracht = Opdracht::where('nummer', $nummer)->firstOrFail();
-        abort_if($opdracht->gearchiveerd_op !== null, 409, 'Deze opdracht is afgerond.');
-        abort_if($opdracht->isGereed(), 409, 'Deze opdracht is gereed gemeld. Vraag Iwan om hem te heropenen.');
+        // Afgerond of gereed gemeld: geen foutpagina, maar terug naar het scherm met de uitleg.
+        if ($opdracht->gearchiveerd_op !== null || $opdracht->isGereed()) {
+            return redirect()->route('klokken.opdracht', $opdracht->nummer);
+        }
 
         DB::transaction(function () use ($request, $opdracht) {
             $lopend = $request->user()->lopendeKlok();

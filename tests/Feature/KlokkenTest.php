@@ -198,7 +198,7 @@ class KlokkenTest extends TestCase
 
         $this->walsen->update(['gearchiveerd_op' => now()]);
         $this->als($this->piet)->get('/k/20000')->assertSee('afgerond')->assertDontSee('START');
-        $this->als($this->piet)->post(route('klokken.start', 20000))->assertStatus(409);
+        $this->als($this->piet)->post(route('klokken.start', 20000))->assertRedirect(route('klokken.opdracht', 20000));
         $this->als($this->piet)->post(route('klokken.stop'))->assertRedirect(route('start'));
     }
 }
