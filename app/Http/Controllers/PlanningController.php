@@ -35,6 +35,22 @@ class PlanningController extends Controller
         ]);
     }
 
+    /** Leverdatum direct in de planning wijzigen (ook bij opdrachten uit Gripp; de app wint dan van Gripp). */
+    public function leverdatum(Request $request): JsonResponse
+    {
+        $g = $request->validate([
+            'opdracht' => ['required', 'integer', 'exists:opdrachten,id'],
+            'leverdatum' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $opdracht = Opdracht::findOrFail($g['opdracht']);
+        $opdracht->update(['leverdatum' => $g['leverdatum'] ?? null, 'leverdatum_in_app' => true]);
+
+        return response()->json([
+            'leverdatum' => $opdracht->leverdatum?->format('d-m-Y'),
+            'te_laat' => $opdracht->leverdatum !== null && $opdracht->leverdatum->lt(today()),
+        ]);
+    }
+
     /** Eén weekcel opslaan (leeg of 0 = weghalen). */
     public function cel(Request $request): JsonResponse
     {

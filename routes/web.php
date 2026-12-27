@@ -89,6 +89,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     // Stap 5: uren controleren (Werkplaats en Kantoor; geen bedragen).
     Route::middleware('rol:kantoor,werkplaats')->group(function () {
         Route::get('/planning', [\App\Http\Controllers\PlanningController::class, 'index'])->name('planning.index');
+        Route::post('/planning/leverdatum', [\App\Http\Controllers\PlanningController::class, 'leverdatum'])->name('planning.leverdatum');
         Route::post('/planning/cel', [\App\Http\Controllers\PlanningController::class, 'cel'])->name('planning.cel');
         Route::post('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'gereed'])->whereNumber('nummer')->name('opdrachten.gereed');
         Route::delete('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'heropenen'])->whereNumber('nummer')->name('opdrachten.heropenen');

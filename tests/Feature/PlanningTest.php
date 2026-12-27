@@ -117,6 +117,18 @@ class PlanningTest extends TestCase
             ->assertSeeInOrder(['Gepland deze week', 'Volgende maand', 'Nog in te plannen']);
     }
 
+    public function test_leverdatum_direct_wijzigen_ook_leeg(): void
+    {
+        $o = $this->opdracht(20001, null);
+        $this->als($this->iwan)->postJson(route('planning.leverdatum'), ['opdracht' => $o->id, 'leverdatum' => '2027-01-08'])
+            ->assertOk()->assertJson(['leverdatum' => '08-01-2027', 'te_laat' => true]);
+        $this->assertTrue($o->fresh()->leverdatum_in_app);
+        $this->als($this->iwan)->postJson(route('planning.leverdatum'), ['opdracht' => $o->id, 'leverdatum' => null])
+            ->assertJson(['leverdatum' => null, 'te_laat' => false]);
+        $this->assertNull($o->fresh()->leverdatum);
+        $this->als($this->iwan)->postJson(route('planning.leverdatum'), ['opdracht' => $o->id, 'leverdatum' => 'morgen'])->assertStatus(422);
+    }
+
     public function test_weeknummer_op_de_bon_is_de_eerste_geplande_week(): void
     {
         $o = $this->opdracht(20001, '2027-01-29'); // leverweek 4

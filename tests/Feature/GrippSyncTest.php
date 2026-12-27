@@ -358,6 +358,17 @@ class GrippSyncTest extends TestCase
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
         $opdracht->refresh();
+        $this->assertSame('2027-01-15', $opdracht->leverdatum->toDateString(), 'Gripp bepaalt zolang de app hem niet wijzigde');
+
+        // In de app gewijzigde leverdatum wint van Gripp.
+        $opdracht->update(['leverdatum' => '2027-02-05', 'leverdatum_in_app' => true]);
+        $this->gripp['project'][0]['deliverydate'] = ['date' => '2027-01-20 00:00:00.000000'];
+        $this->gripp['project'][0]['name'] = 'Deurkrukken verlengen (gewijzigd)';
+        Carbon::setTestNow(Carbon::parse('2026-12-23 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $opdracht->refresh();
+        $this->assertSame('2027-02-05', $opdracht->leverdatum->toDateString());
+        $this->assertSame('Deurkrukken verlengen (gewijzigd)', $opdracht->onderwerp);
         $this->assertSame(1, \App\Models\Opdracht::count());
         $this->assertSame('14.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
         $this->assertSame('2026-12-22', $opdracht->gearchiveerd_op->toDateString());

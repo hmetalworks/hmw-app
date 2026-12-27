@@ -72,8 +72,11 @@
             <tr data-opdracht="{{ $o->id }}" data-calc="{{ $k['calc'] ?? '' }}">
                 <td><a href="{{ route('opdrachten.show', $o->nummer) }}">{{ $o->nummer }}</a></td>
                 <td class="klus"><div class="klant">{{ $o->relatie_naam ?? '—' }}</div><div class="zacht klein">{{ $o->onderwerp }}</div></td>
-                <td class="nowrap">{{ $o->leverdatum?->format('d-m-Y') ?? '—' }}
-                    @if ($k['te_laat']) <span class="telaat">te laat</span> @endif</td>
+                <td class="nowrap">
+                    <button type="button" class="leverknop" data-leverdatum="{{ $o->leverdatum?->toDateString() }}" title="Leverdatum wijzigen">{{ $o->leverdatum?->format('d-m-Y') ?? '—' }}</button>
+                    <span class="telaat" @unless ($k['te_laat']) hidden @endunless>te laat</span>
+                    <input type="date" class="leverkiezer" tabindex="-1" aria-label="Leverdatum {{ $o->nummer }}" value="{{ $o->leverdatum?->toDateString() }}">
+                </td>
                 <td class="getal">{{ $k['calc'] === null ? 'nacalc.' : $g($k['calc']) }}</td>
                 <td class="getal"><span data-gepland @class(['gelijk' => $k['gepland'] > 0 && $k['calc'] !== null && abs($k['gepland'] - $k['calc']) < 0.05, 'afwijkend' => $k['gepland'] > 0 && ($k['calc'] === null || abs($k['gepland'] - $k['calc']) >= 0.05)])>{{ $g($k['gepland']) }}</span></td>
                 <td class="getal">{{ $g($k['geklokt']) }}</td>
@@ -155,6 +158,12 @@
     .wkcel:not(:placeholder-shown) { background: #dbeafe; color: #1e3a8a; font-weight: 600; border-color: #bfdbfe; }
     .wkcel.bezig { opacity: .5; } .wkcel.fout { border-color: #b91c1c; background: #fee2e2; }
     .lever { font-size: 11px; color: #b45309; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+    .leverknop { font: inherit; color: inherit; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 3px 6px; margin-left: -7px; cursor: pointer; }
+    .leverknop:hover { border-color: #9ca3af; background: #fff; }
+    .leverknop.bezig { opacity: .5; }
+    .leverkiezer { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .plantabel td { position: relative; }
+    .telaat[hidden] { display: none; }
     .telaat { padding: 2px 6px; border-radius: 5px; background: #fee2e2; color: #991b1b; font-size: 11px; font-weight: 600; }
     [data-gepland].gelijk { color: #166534; font-weight: 600; } [data-gepland].afwijkend { color: #92400e; font-weight: 600; }
     .melding-fout { color: #991b1b; }
@@ -192,6 +201,27 @@
             }
         });
     }
+
+    const leverUrl = @json(route('planning.leverdatum'));
+    document.querySelectorAll('.leverknop').forEach(function (knop) {
+        const kiezer = knop.parentNode.querySelector('.leverkiezer');
+        knop.addEventListener('click', function () {
+            try { kiezer.showPicker(); } catch (e) { kiezer.focus(); kiezer.click(); }
+        });
+        kiezer.addEventListener('change', async function () {
+            knop.classList.add('bezig'); fout.hidden = true;
+            try {
+                const antw = await fetch(leverUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                    body: JSON.stringify({ opdracht: knop.closest('tr').dataset.opdracht, leverdatum: kiezer.value || null }) });
+                const d = await antw.json();
+                if (!antw.ok) { throw new Error(d.message || 'Opslaan mislukt.'); }
+                knop.textContent = d.leverdatum || '—';
+                knop.parentNode.querySelector('.telaat').hidden = !d.te_laat;
+            } catch (e) {
+                fout.textContent = e.message; fout.hidden = false;
+            } finally { knop.classList.remove('bezig'); }
+        });
+    });
 
     document.querySelectorAll('[data-uitklap]').forEach(function (knop) {
         knop.addEventListener('click', function () {

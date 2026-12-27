@@ -403,7 +403,7 @@ class GrippSync
         $gearchiveerd = ! empty($r['archived']) ? ($datum($r['archivedon'] ?? null) ?? now()->toDateString()) : null;
 
         $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
-        $this->bewaar(\App\Models\Opdracht::class, 'opdrachten', $r['id'], [
+        $velden = [
             'nummer' => (int) $r['number'],
             'relatie_id' => $relatie?->id,
             'relatie_naam' => $relatie?->naam ?? $this->tekst($r['company']['searchname'] ?? null),
@@ -417,7 +417,12 @@ class GrippSync
             'omschrijving' => $this->platteTekst($r['description'] ?? null),
             // Datum blijft staan als het al gearchiveerd was (anders telt elke run als wijziging).
             'gearchiveerd_op' => $gearchiveerd === null ? null : ($opdracht?->gearchiveerd_op?->toDateString() === $gearchiveerd ? $opdracht->gearchiveerd_op : $gearchiveerd),
-        ]);
+        ];
+        // In de app gewijzigde leverdatum wint van Gripp (Stefan, 27-12-2026).
+        if ($opdracht?->leverdatum_in_app) {
+            unset($velden['leverdatum']);
+        }
+        $this->bewaar(\App\Models\Opdracht::class, 'opdrachten', $r['id'], $velden);
         $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
 
         $this->groepenOpbouwen('opdracht_id', $opdracht->id, $r['projectlines'] ?? [], 'Opdracht '.$opdracht->nummer);

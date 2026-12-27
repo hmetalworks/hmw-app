@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * open, of gefactureerd en gearchiveerd.
  */
 #[Fillable(['nummer', 'offerte_id', 'relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam', 'onderwerp',
-    'klantreferentie', 'datum', 'leverdatum', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
+    'klantreferentie', 'datum', 'leverdatum', 'leverdatum_in_app', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
 // gereed_op / gereed_door alleen via OpdrachtGereedController (forceFill).
 class Opdracht extends Model
 {
@@ -41,6 +41,7 @@ class Opdracht extends Model
             'nummer' => 'integer',
             'datum' => 'date',
             'leverdatum' => 'date',
+            'leverdatum_in_app' => 'boolean',
             'factureren_op' => FacturerenOp::class,
             'gearchiveerd_op' => 'datetime',
             'gereed_op' => 'datetime',
