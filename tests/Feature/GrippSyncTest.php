@@ -337,6 +337,12 @@ class GrippSyncTest extends TestCase
         $this->assertSame(['Hek 1 stuk'], $opdracht->groepen->pluck('naam')->all());
         $this->assertSame('12.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
 
+        // Netjes alleen inzien, zoals een offerte uit Gripp (geen bewerkvelden).
+        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
+            ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('Hek 1 stuk')->assertSee('Waterjet snijden')
+            ->assertDontSee('Omschrijving voor de klant')->assertDontSee('name="regels', false);
+
         // Eerste keer alleen open opdrachten.
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'project.get'
             && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'project.archived', 'operator' => 'equals', 'value' => false]);
