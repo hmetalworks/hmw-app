@@ -41,13 +41,15 @@ class OpdrachtbonTest extends TestCase
     {
         $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht))->render();
         foreach (['WEEK', '>2<', 'Opdracht 20000', 'Walsen koker', 'Voorbeeld Klant B.V.', 'do 14-01-2027', 'Els Vries', 'PO-12',
-            'Iwan Test', '6 uur', 'A · Walsen', '3×', '6 ringen<br />', 'Materiaal intern', 'Overig / opmerkingen',
+            'Referentie', 'Uren', '6 uur', 'A · Walsen', '3×', '6 ringen<br />', 'Materiaal intern', 'Overig / opmerkingen',
             'Uren (alleen als klokken niet lukt)', 'data:image/svg+xml;base64,'] as $tekst) {
             $this->assertStringContainsString($tekst, $html);
         }
         // Geen prijzen, ook niet van de optie (die staat niet op de bon).
         $this->assertDoesNotMatchRegularExpression('/€|87,65|12,34|9,99|43,21|EUR/', $html);
         $this->assertStringNotContainsString('poedercoaten', $html);
+        $this->assertStringNotContainsString('Iwan Test', $html, 'geen medewerkers op de bon');
+        $this->assertStringNotContainsString('Ref. klant', $html);
         $this->assertStringNotContainsString('Tekeningen', $html, 'tekeningen komen vaak later; niet op de bon');
         $this->assertStringContainsString('Ja&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee', $html);
         $this->assertStringContainsString(route('klokken.opdracht', 20000), OpdrachtbonPdf::klokLink($this->opdracht));
@@ -58,7 +60,7 @@ class OpdrachtbonTest extends TestCase
         $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Nacalculatie]);
         $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render();
         $this->assertStringContainsString('Nacalculatie', $html);
-        $this->assertStringNotContainsString('Gecalculeerd', $html);
+        $this->assertStringNotContainsString('<b>Nacalculatie', $html, 'niet vetgedrukt');
         $this->assertStringNotContainsString('6 uur', $html);
 
         $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Delen]);

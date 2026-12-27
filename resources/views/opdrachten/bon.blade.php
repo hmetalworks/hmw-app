@@ -53,16 +53,12 @@
 </tr></table>
 
 <table class="gegevens">
-    <tr><td class="l">Leverdatum</td><td><b>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</b></td>
-        <td class="l">Medewerkers</td><td>{{ $medewerkers ?: '—' }}</td></tr>
-    <tr><td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td>
-        @if ($uren !== null)
-            <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
-        @else
-            <td class="l">Uren</td><td><b>Nacalculatie</b></td></tr>
-        @endif
-    <tr><td class="l">Ref. klant</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td>
+    <tr><td class="l">Leverdatum</td><td>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</td>
+        <td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td></tr>
+    <tr><td class="l">Uren</td><td>{{ $uren !== null ? Bedrag::getal($uren).' uur' : 'Nacalculatie' }}</td>
         <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
+    <tr><td></td><td></td>
+        <td class="l">Referentie</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td></tr>
 </table>
 
 @foreach ($groepen as $g)
