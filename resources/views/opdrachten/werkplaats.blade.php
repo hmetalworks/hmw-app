@@ -8,6 +8,8 @@
     $c = $opdracht->contactpersoon;
     $telefoon = $c?->mobiel ?: $c?->telefoon;
     $groepen = $opdracht->groepen->reject->is_optie->values();
+    // Bij nacalculatie geen gecalculeerde uren voor de werkplaats (Stefan, 27-12-2026): de werkelijke uren tellen.
+    $nacalculatie = $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie;
 @endphp
 <div class="kruimel"><a href="{{ route('opdrachten.index') }}">Opdrachten</a> / {{ $opdracht->nummer }}</div>
 
@@ -27,7 +29,11 @@
 
 <div class="kopgegevens">
     <div><span class="zacht klein">Leverdatum</span><div>{{ $opdracht->leverdatum?->format('d-m-Y') ?? '—' }}</div></div>
-    <div><span class="zacht klein">Gecalculeerd</span><div>{{ Bedrag::getal(\App\Offertes\Berekening::uren($opdracht->telbareRegels())) }} uur</div></div>
+    @if ($nacalculatie)
+        <div><span class="zacht klein">Uren</span><div><strong>Nacalculatie</strong></div></div>
+    @else
+        <div><span class="zacht klein">Gecalculeerd</span><div>{{ Bedrag::getal(\App\Offertes\Berekening::uren($opdracht->telbareRegels())) }} uur</div></div>
+    @endif
     <div><span class="zacht klein">Medewerkers</span><div>{{ $opdracht->medewerkers->pluck('name')->implode(', ') ?: '—' }}</div></div>
     <div><span class="zacht klein">Map met tekeningen</span><div>
         @if ($opdracht->mapLink()) <a href="{{ $opdracht->mapLink() }}" target="_blank" rel="noopener">openen</a>
@@ -41,7 +47,7 @@
         <div class="werkgroepkop"><span class="letter">{{ $groep->letter($i) }}</span> <strong>{{ $groep->naam ?: 'Groep '.$groep->letter($i) }}</strong>
             <span class="zacht">{{ Bedrag::getal((string) $groep->aantal) }}×</span></div>
         @if ($groep->omschrijving)<div class="werkoms">{{ $groep->omschrijving }}</div>@endif
-        @php $regels = $groep->regels->reject->isLeeg(); @endphp
+        @php $regels = $groep->regels->reject->isLeeg()->reject(fn ($r) => $nacalculatie && $r->isArbeid()); @endphp
         @if ($regels->isNotEmpty())
             <div class="tabel-scroll"><table class="werkregels">
                 <thead><tr><th>Wat</th><th>Omschrijving</th><th class="getal">Aantal</th></tr></thead>

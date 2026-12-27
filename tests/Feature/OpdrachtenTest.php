@@ -112,6 +112,12 @@ class OpdrachtenTest extends TestCase
         $this->als($iwan)->get(route('opdrachten.bon', $uit->nummer))->assertOk();
         $this->als($iwan)->get(route('opdrachten.contactpersonen', $this->klant->id))->assertOk();
 
+        // Bij nacalculatie geen gecalculeerde uren (ook niet de arbeidsregels).
+        $uit->update(['factureren_op' => FacturerenOp::Nacalculatie]);
+        $this->als($iwan)->get(route('opdrachten.show', $uit->nummer))->assertSee('Nacalculatie')
+            ->assertDontSee('Gecalculeerd')->assertDontSee('Arbeid')->assertDontSee(' uur')->assertSee('Lasnaden slijpen');
+        $uit->update(['factureren_op' => FacturerenOp::Vast]);
+
         // Wat alleen kantoor mag.
         $this->als($iwan)->get(route('opdrachten.edit', $uit->nummer))->assertForbidden();
         $this->als($iwan)->putJson(route('opdrachten.inhoud.update', $uit->nummer), ['groepen' => []])->assertForbidden();
