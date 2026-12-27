@@ -20,6 +20,9 @@ class Weekplanning
 {
     public const AANTAL_WEKEN = 8;
 
+    /** Inzoomen (Stefan, 27-12-2026): 1, 2 of 8 weken in de tabel; de weekkaarten tonen er altijd 8. */
+    public const ZOOM = [1, 2, 8];
+
     /** @return list<CarbonImmutable> maandagen */
     public static function weken(CarbonImmutable $vanaf): array
     {
@@ -50,6 +53,29 @@ class Weekplanning
                 'per_week' => $o->planningen->mapWithKeys(fn (Planning $p) => [sprintf('%04d-%02d', $p->jaar, $p->week) => (float) $p->uren])->all(),
                 'leverweek' => $o->leverdatum ? Planning::sleutel($o->leverdatum) : null,
             ]);
+    }
+
+    /**
+     * Drie blokken (Stefan, 27-12-2026), zodat een klus met een late leverdatum die al gemaakt wordt niet wegzakt:
+     * - nu: gepland in een van de getoonde weken;
+     * - inplannen: nog niet volledig gepland (gepland < calc, of nacalculatie zonder planning);
+     * - anders: volledig gepland, maar in andere weken (ingeklapt).
+     * Binnen elk blok de volgorde van klussen(): te laat, leverdatum, zonder leverdatum.
+     *
+     * @param  list<CarbonImmutable>  $zichtbaar
+     * @return array{nu: Collection, inplannen: Collection, anders: Collection}
+     */
+    public static function blokken(Collection $klussen, array $zichtbaar): array
+    {
+        $sleutels = array_map(fn ($m) => Planning::sleutel($m), $zichtbaar);
+        $blokken = ['nu' => collect(), 'inplannen' => collect(), 'anders' => collect()];
+        foreach ($klussen as $k) {
+            $nu = collect($sleutels)->contains(fn ($s) => ($k['per_week'][$s] ?? 0) > 0);
+            $volledig = $k['calc'] === null ? $k['gepland'] > 0 : $k['gepland'] >= $k['calc'] - 0.05 && $k['gepland'] > 0;
+            $blokken[$nu ? 'nu' : ($volledig ? 'anders' : 'inplannen')]->push($k);
+        }
+
+        return $blokken;
     }
 
     /**

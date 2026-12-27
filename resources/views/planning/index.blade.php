@@ -4,18 +4,30 @@
 @php
     use App\Models\Planning;
     $g = fn ($u) => $u === null ? '—' : rtrim(rtrim(number_format((float) $u, 1, ',', '.'), '0'), ',');
-    $sleutels = array_map(fn ($m) => Planning::sleutel($m), $weken);
+    $sleutels = array_map(fn ($m) => Planning::sleutel($m), $zichtbaar);
+    $vanaf = Planning::sleutel($weken[0]);
+    $aantalKolommen = 6 + count($zichtbaar);
+    $kopjes = [
+        'nu' => [$zoom === 1 ? 'Gepland deze week' : 'Gepland in deze '.$zoom.' weken', 'wat nu gemaakt wordt'],
+        'inplannen' => ['Nog in te plannen', 'gepland is minder dan calc · te laat bovenaan, dan op leverdatum'],
+        'anders' => ['Gepland in andere weken', 'helemaal ingepland, niet in deze '.($zoom === 1 ? 'week' : 'weken')],
+    ];
 @endphp
 @section('inhoud')
 <div class="plankop">
     <div>
         <h1>Planning per werkweek</h1>
-        <p class="zacht">Vul per klus in hoeveel uur je in een week wilt maken. Eerstvolgende levering bovenaan · ▲ = leverweek.</p>
+        <p class="zacht">Vul per klus in hoeveel uur je in een week wilt maken. Bovenaan wat in deze weken gepland is, daarna wat nog ingepland moet worden. Klik op een week om in te zoomen.</p>
     </div>
     <div class="plannav">
-        <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $eerder]) }}">‹ Eerder</a>
-        <a class="knop klein licht" href="{{ route('planning.index') }}">Deze week</a>
-        <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $later]) }}">Later ›</a>
+        <div class="zoom" role="group" aria-label="Aantal weken">
+            @foreach (\App\Planning\Weekplanning::ZOOM as $z)
+                <a @class(['actief' => $z === $zoom]) href="{{ route('planning.index', ['vanaf' => $vanaf, 'zoom' => $z]) }}">{{ $z }} {{ $z === 1 ? 'week' : 'weken' }}</a>
+            @endforeach
+        </div>
+        <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $eerder, 'zoom' => $zoom]) }}">‹ Eerder</a>
+        <a class="knop klein licht" href="{{ route('planning.index', ['zoom' => $zoom]) }}">Deze week</a>
+        <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $later, 'zoom' => $zoom]) }}">Later ›</a>
     </div>
 </div>
 
@@ -25,27 +37,38 @@
             $k = Planning::sleutel($m);
             $b = \App\Planning\Weekplanning::bezetting($benodigd[$k], $beschikbaar[$k]);
         @endphp
-        <div @class(['weekkaart', 'dicht' => $b['kleur'] === 'dicht', 'nu' => $k === $dezeWeek]) data-weekkaart="{{ $k }}">
+        <a href="{{ route('planning.index', ['vanaf' => $k, 'zoom' => $zoom]) }}" title="Inzoomen op week {{ $m->isoWeek() }}"
+           @class(['weekkaart', 'dicht' => $b['kleur'] === 'dicht', 'nu' => $k === $dezeWeek, 'inbeeld' => in_array($k, $sleutels, true)]) data-weekkaart="{{ $k }}">
             <div class="wk-kop"><strong>Week {{ $m->isoWeek() }}</strong><span class="zacht">{{ $m->locale('nl')->isoFormat('D MMM') }}</span></div>
             <div class="wk-balk"><div class="wk-vul {{ $b['kleur'] }}" style="width: {{ min(100, $b['procent']) }}%"></div></div>
             <div class="wk-cijfers"><span><span data-benodigd>{{ $g($benodigd[$k]) }}</span> / {{ $g($beschikbaar[$k]) }} u</span><strong class="wk-label {{ $b['kleur'] }}">{{ $b['label'] }}</strong></div>
-        </div>
+        </a>
     @endforeach
 </div>
 
 <section class="planblok">
-    <div class="planblok-kop"><h2>Klussen</h2><span class="zacht klein">{{ $klussen->count() }} open opdrachten · typ uren in een week, opslaan gaat vanzelf</span></div>
+    <div class="planblok-kop"><h2>Klussen</h2><span class="zacht klein">{{ collect($blokken)->sum->count() }} open opdrachten · typ uren in een week, opslaan gaat vanzelf · ▲ = leverweek</span></div>
     <div class="planscroll">
-    <table class="plantabel">
+    <table @class(['plantabel', 'breed' => $zoom < 8])>
         <thead><tr>
             <th>Order</th><th>Klant / klus</th><th>Leverdatum</th>
             <th class="getal">Calc</th><th class="getal">Gepland</th><th class="getal">Geklokt</th>
-            @foreach ($weken as $m)
-                <th @class(['wk', 'nu' => Planning::sleutel($m) === $dezeWeek])>Wk {{ $m->isoWeek() }}</th>
+            @foreach ($zichtbaar as $m)
+                <th @class(['wk', 'nu' => Planning::sleutel($m) === $dezeWeek])>Wk {{ $m->isoWeek() }}
+                    @if ($zoom < 8) <span class="wk-datum">{{ $m->locale('nl')->isoFormat('D MMM') }} – {{ $m->addDays(4)->locale('nl')->isoFormat('D MMM') }}</span> @endif
+                </th>
             @endforeach
         </tr></thead>
-        <tbody>
-        @forelse ($klussen as $k)
+        @foreach ($blokken as $blok => $rijen)
+        <tbody class="blokkop" data-blok="{{ $blok }}"><tr><td colspan="{{ $aantalKolommen }}">
+            <strong>{{ $kopjes[$blok][0] }}</strong> <span class="telling">{{ $rijen->count() }}</span>
+            <span class="zacht klein">{{ $kopjes[$blok][1] }}</span>
+            @if ($blok === 'anders' && $rijen->isNotEmpty())
+                <button type="button" class="linkknop" data-uitklap>tonen</button>
+            @endif
+        </td></tr></tbody>
+        <tbody class="blok" data-rijen="{{ $blok }}" @if ($blok === 'anders') hidden @endif>
+        @forelse ($rijen as $k)
             @php $o = $k['opdracht']; @endphp
             <tr data-opdracht="{{ $o->id }}" data-calc="{{ $k['calc'] ?? '' }}">
                 <td><a href="{{ route('opdrachten.show', $o->nummer) }}">{{ $o->nummer }}</a></td>
@@ -64,9 +87,10 @@
                 @endforeach
             </tr>
         @empty
-            <tr><td colspan="{{ 6 + count($weken) }}" class="zacht">Geen open opdrachten.</td></tr>
+            <tr><td colspan="{{ $aantalKolommen }}" class="zacht klein leeg">{{ $blok === 'inplannen' ? 'Alles is ingepland.' : 'Geen klussen.' }}</td></tr>
         @endforelse
         </tbody>
+        @endforeach
         <tfoot>
             <tr><td colspan="6">Benodigd</td>@foreach ($sleutels as $s)<td class="wk" data-som-benodigd="{{ $s }}">{{ $g($benodigd[$s]) }}</td>@endforeach</tr>
             <tr><td colspan="6">Beschikbaar <span class="zacht klein">(actieve medewerkers × werkdag; aanpassen per dag volgt in 6b)</span></td>@foreach ($sleutels as $s)<td class="wk" data-beschikbaar="{{ $beschikbaar[$s] }}">{{ $g($beschikbaar[$s]) }}</td>@endforeach</tr>
@@ -86,7 +110,20 @@
     .plannav { display: flex; gap: 8px; }
     .weekkaarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; }
     .weekkaart { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .weekkaart { color: inherit; text-decoration: none; }
+    .weekkaart:hover { border-color: #93c5fd; }
+    .weekkaart.inbeeld { background: #eff6ff; border-color: #bfdbfe; }
     .weekkaart.nu { border-color: #1d4ed8; }
+    .zoom { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; margin-right: 6px; }
+    .zoom a { padding: 6px 12px; font-size: 13px; color: #111827; text-decoration: none; background: #fff; }
+    .zoom a + a { border-left: 1px solid #d1d5db; }
+    .zoom a.actief { background: #0f172a; color: #fff; font-weight: 600; }
+    .plannav { align-items: center; flex-wrap: wrap; }
+    .blokkop td { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+    .blokkop .telling { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #e2e8f0; font-size: 12px; text-align: center; margin: 0 6px 0 4px; }
+    .blokkop[data-blok="inplannen"] td { background: #fff7ed; }
+    .wk-datum { display: block; font-weight: 400; font-size: 11px; color: #6b7280; white-space: nowrap; }
+    .plantabel td.leeg { padding: 10px 8px; }
     .weekkaart.dicht { border-style: dashed; background: #f9fafb; color: #6b7280; }
     .wk-kop, .wk-cijfers { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
     .wk-kop strong { font-size: 14px; }
@@ -98,11 +135,13 @@
     .planblok-kop { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .planblok-kop h2 { margin: 0; font-size: 16px; }
     .planscroll { overflow-x: auto; }
-    .plantabel { width: 100%; min-width: 1100px; border-collapse: collapse; font-size: 13px; }
+    .plantabel { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
     .plantabel th { text-align: left; font-weight: 600; color: #4b5563; font-size: 12px; padding: 9px 8px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
     .plantabel td { padding: 6px 8px; border-bottom: 1px solid #eef0f3; vertical-align: middle; }
     .plantabel .getal { text-align: right; white-space: nowrap; }
     .plantabel .wk { text-align: center; width: 64px; }
+    .plantabel.breed .wk { width: 140px; }
+    .plantabel.breed .wkcel { width: 90px; }
     .plantabel .wk.nu { background: #eff6ff; }
     .plantabel .klus .klant { font-weight: 500; }
     .plantabel tfoot td { background: #f9fafb; font-size: 12px; font-weight: 600; }
@@ -148,6 +187,14 @@
             }
         });
     }
+
+    document.querySelectorAll('[data-uitklap]').forEach(function (knop) {
+        knop.addEventListener('click', function () {
+            const rijen = document.querySelector('[data-rijen="anders"]');
+            rijen.hidden = !rijen.hidden;
+            knop.textContent = rijen.hidden ? 'tonen' : 'verbergen';
+        });
+    });
 
     document.querySelectorAll('.wkcel').forEach(function (cel) {
         cel.placeholder = ' ';

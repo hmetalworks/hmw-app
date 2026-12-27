@@ -19,14 +19,18 @@ class PlanningController extends Controller
             ? CarbonImmutable::now()->setISODate((int) $m[1], (int) $m[2])
             : CarbonImmutable::today();
         $weken = Weekplanning::weken($vanaf);
+        $zoom = in_array((int) $request->input('zoom'), Weekplanning::ZOOM, true) ? (int) $request->input('zoom') : 2;
+        $zichtbaar = array_slice($weken, 0, $zoom);
 
         return view('planning.index', [
             'weken' => $weken,
-            'klussen' => Weekplanning::klussen(),
+            'zichtbaar' => $zichtbaar,
+            'zoom' => $zoom,
+            'blokken' => Weekplanning::blokken(Weekplanning::klussen(), $zichtbaar),
             'beschikbaar' => Weekplanning::beschikbaar($weken),
             'benodigd' => Weekplanning::benodigd($weken),
-            'eerder' => Planning::sleutel($weken[0]->subWeeks(4)),
-            'later' => Planning::sleutel($weken[0]->addWeeks(4)),
+            'eerder' => Planning::sleutel($weken[0]->subWeeks($zoom)),
+            'later' => Planning::sleutel($weken[0]->addWeeks($zoom)),
             'dezeWeek' => Planning::sleutel(CarbonImmutable::today()),
         ]);
     }
