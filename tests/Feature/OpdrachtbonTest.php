@@ -53,6 +53,28 @@ class OpdrachtbonTest extends TestCase
         $this->assertStringContainsString(route('klokken.opdracht', 20000), OpdrachtbonPdf::klokLink($this->opdracht));
     }
 
+    public function test_telefoon_bij_voorkeur_06_anders_vaste_lijn(): void
+    {
+        $relatie = \App\Models\Relatie::create(['soort' => \App\Enums\RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Klant B.V.', 'klantnummer' => 1000001, 'telefoon' => '0297-123456']);
+        $els = \App\Models\Contactpersoon::create(['relatie_id' => $relatie->id, 'voornaam' => 'Els', 'achternaam' => 'Vries', 'telefoon' => '020-7654321']);
+        $this->opdracht->update(['relatie_id' => $relatie->id, 'contactpersoon_id' => $els->id]);
+        $telefoon = fn () => OpdrachtbonPdf::telefoon($this->opdracht->fresh());
+
+        $this->assertSame('020-7654321', $telefoon(), 'geen 06: vaste lijn van de contactpersoon');
+        $relatie->update(['mobiel' => '06-11112222']);
+        $this->assertSame('06-11112222', $telefoon(), '06 van de relatie gaat voor een vaste lijn');
+        $els->update(['telefoon' => '+31 6 3333 4444']);
+        $this->assertSame('+31 6 3333 4444', $telefoon(), '06 van de contactpersoon eerst, ook in het veld telefoon');
+        $this->opdracht->update(['contactpersoon_id' => null]);
+        $this->assertSame('06-11112222', $telefoon());
+        $relatie->update(['mobiel' => null]);
+        $this->assertSame('0297-123456', $telefoon());
+
+        $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render();
+        $this->assertStringContainsString('Telefoon', $html);
+        $this->assertStringContainsString('0297-123456', $html);
+    }
+
     public function test_bon_printen_en_qr_link(): void
     {
         $this->als($this->kantoor)->get(route('opdrachten.show', 20000))->assertSee(route('opdrachten.bon', 20000));

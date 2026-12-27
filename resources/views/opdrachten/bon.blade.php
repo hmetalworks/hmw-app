@@ -58,7 +58,7 @@
     <tr><td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td>
         <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
     <tr><td class="l">Ref. klant</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td>
-        <td></td><td></td></tr>
+        <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
 </table>
 
 @foreach ($groepen as $g)
