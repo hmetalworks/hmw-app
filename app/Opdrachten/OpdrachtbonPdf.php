@@ -37,8 +37,8 @@ final class OpdrachtbonPdf
 
         return [
             'opdracht' => $opdracht,
-            // Geplande week komt later uit de Planning (stap 6); tot dan de week van de leverdatum.
-            'week' => $opdracht->leverdatum?->isoWeek(),
+            // Eerste geplande week (stap 6a); niet gepland → week van de leverdatum.
+            'week' => $opdracht->weeknummer(),
             'contact' => $opdracht->contactpersoon_naam,
             'telefoon' => self::telefoon($opdracht),
             // Bij nacalculatie geen gecalculeerde uren op de bon (Stefan, 27-12-2026): de werkelijke uren tellen.

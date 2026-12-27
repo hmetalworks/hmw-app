@@ -131,6 +131,11 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   "Klaar om te factureren" op de homepagina van Stefan komt met Vandaag/facturen.
 
 ## Stap 6 – Planning (afspraken)
+- **6a Planning per werkweek** (spec 01 §3): klussenlijst (open opdrachten; te laat bovenaan, zonder leverdatum onderaan),
+  calc / gepland / geklokt, per week uren invullen (slaat direct op), ▲ leverweek, weekkaarten Rustig / Goed bezet / Vol,
+  onderaan Benodigd / Beschikbaar / Over. Beschikbaar = actieve medewerkers × werkdag tot 6b (capaciteit per dag) er is.
+  Weeknummer op de opdrachtbon = eerste geplande week, anders de leverweek. Geen bedragen (Werkplaats).
+- Daarna (Stefan, 27-12-2026): eerder in Gripp geschreven uren per opdracht meenemen in Geklokt en de planning.
 - Opdrachten uit Gripp (Stefan, 27-12-2026): de nachtelijke sync haalt ook opdrachten op (de eerste keer de open opdrachten,
   daarna alles wat aangemaakt of gewijzigd is). Alleen inzien, zoals offertes uit Gripp; klokken, gereed melden, medewerkers
   en planning gebeuren in de app en blijven staan. Leverdatum = "Leverdatum" in Gripp (anders "Deadline").

@@ -53,6 +53,20 @@ class Opdracht extends Model
         return $this->gripp_id === null;
     }
 
+    /** Stap 6a: geplande uren per werkweek. */
+    public function planningen(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Planning::class)->orderBy('jaar')->orderBy('week');
+    }
+
+    /** Weeknummer voor de bon (Stefan, 27-12-2026): eerste geplande week; niet gepland → week van de leverdatum. */
+    public function weeknummer(): ?int
+    {
+        $eerste = $this->planningen()->where('uren', '>', 0)->first();
+
+        return $eerste?->week ?? $this->leverdatum?->isoWeek();
+    }
+
     /** Stap 5c: gereed gemeld (afgemeld); de uren zijn dan goedgekeurd en liggen vast. */
     public function isGereed(): bool
     {
