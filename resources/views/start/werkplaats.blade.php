@@ -4,6 +4,6 @@
 @section('inhoud')
 <div class="kaart">
     <h1>Werkplaats</h1>
-    <p>Hier komen later opdrachten, planning, verdeling en uren controleren (zonder prijzen).</p>
+    <p><a href="{{ route('opdrachten.index') }}">Opdrachten</a> · later ook planning, verdeling en uren controleren (zonder prijzen).</p>
 </div>
 @endsection

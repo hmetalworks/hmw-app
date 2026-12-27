@@ -90,7 +90,11 @@ hergebruikt voor de facturen uit de app (stap 7).
   bijlage, NL/EN, testsite mailt nooit klanten); verstuurde PDF bewaard bij de opdracht.
 - **3.3a Opdrachtbon (26-12-2026):** A4 zoals het ontwerp, nergens prijzen. Groot weeknummer (tot de Planning er is: week van de
   leverdatum), gegevens, gecalculeerde uren, per groep naam/aantal/omschrijving (opties niet), vakken Materiaal intern, Overig,
-  Uren. QR-code = vaste link /k/{nummer} om te klokken (klokken zelf: stap 4). 3.3b: werkplaatsweergave zonder prijzen.
+  Uren. QR-code = vaste link /k/{nummer} om te klokken (klokken zelf: stap 4).
+- **3.3b Werkplaats (26-12-2026):** menu Opdrachten voor de werkplaats: overzicht en opdracht zonder prijzen (groepen, omschrijving,
+  regels met product, omschrijving en aantal; lege regels en opties niet), opdrachtbon printen, nieuwe opdracht aanmaken (meteen
+  een nummer, pakket 19; kantoor calculeert daarna). Wijzigen, calculeren, verwijderen en bevestigen blijft Kantoor.
+  Let op: omschrijvingen van regels ziet de werkplaats zoals ze getypt zijn. "Gereed melden" komt met de Planning.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

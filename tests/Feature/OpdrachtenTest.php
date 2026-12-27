@@ -88,13 +88,47 @@ class OpdrachtenTest extends TestCase
         ]);
     }
 
-    public function test_alleen_kantoor(): void
+    public function test_medewerker_niet(): void
     {
-        foreach ([User::factory()->werkplaats()->create(), User::factory()->medewerker()->create()] as $gebruiker) {
-            $this->als($gebruiker)->get(route('opdrachten.index'))->assertForbidden();
-            $this->als($gebruiker)->post(route('opdrachten.store'), [])->assertForbidden();
-        }
+        $piet = User::factory()->medewerker()->create();
+        $this->als($piet)->get(route('opdrachten.index'))->assertForbidden();
+        $this->als($piet)->post(route('opdrachten.store'), [])->assertForbidden();
         $this->als($this->kantoor)->get(route('opdrachten.index'))->assertOk()->assertSee('Nog geen opdrachten');
+    }
+
+    /** Specificatietest 4: de werkplaats-weergave toont nergens een prijs. */
+    public function test_werkplaats_ziet_opdrachten_zonder_prijzen_en_maakt_ze_aan(): void
+    {
+        $iwan = User::factory()->werkplaats()->create(['name' => 'Iwan Test']);
+        $this->offerte18454();
+        $uit = $this->opslaan($this->als($this->kantoor)->post(route('opdrachten.uit-offerte', 18454)));
+        $uit->groepen->first()->update(['omschrijving' => 'Lasnaden slijpen']);
+
+        $this->als($iwan)->get(route('opdrachten.index'))->assertOk()->assertSee('Trolley bouwpakket')->assertDontSee('€')->assertDontSee('Excl. btw');
+        $pagina = $this->als($iwan)->get(route('opdrachten.show', $uit->nummer))->assertOk()
+            ->assertSee('Trolley bouwpakket')->assertSee('Afname 1 stuk')->assertSee('Lasnaden slijpen')->assertSee('Arbeid')
+            ->assertSee('Opdrachtbon printen')->assertDontSee('Bewerken')->assertDontSee('Wat levert het op')->assertDontSee('Opdrachtbevestiging');
+        $this->assertDoesNotMatchRegularExpression('/€|Prijs|Totaal|Inkoop:|Marge|Winst|per werkuur/i', strip_tags($pagina->getContent()));
+        $this->als($iwan)->get(route('opdrachten.bon', $uit->nummer))->assertOk();
+        $this->als($iwan)->get(route('opdrachten.contactpersonen', $this->klant->id))->assertOk();
+
+        // Wat alleen kantoor mag.
+        $this->als($iwan)->get(route('opdrachten.edit', $uit->nummer))->assertForbidden();
+        $this->als($iwan)->putJson(route('opdrachten.inhoud.update', $uit->nummer), ['groepen' => []])->assertForbidden();
+        $this->als($iwan)->delete(route('opdrachten.destroy', $uit->nummer))->assertForbidden();
+        $this->als($iwan)->get(route('opdrachten.bevestiging', $uit->nummer))->assertForbidden();
+        $this->als($iwan)->post(route('opdrachten.uit-offerte', 18454))->assertForbidden();
+
+        // Nieuwe opdracht: geen keuze "factureren op", meteen een nummer met pakket 19.
+        $this->als($iwan)->get(route('opdrachten.create'))->assertOk()->assertDontSee('Factureren op');
+        $this->als($iwan)->post(route('opdrachten.store'), [
+            'relatie' => 'Voorbeeld Staal B.V. (1000001)', 'onderwerp' => 'Spoedklus', 'medewerkers' => [$iwan->id],
+        ])->assertRedirect(route('opdrachten.show', 20001));
+        $nieuw = Opdracht::where('nummer', 20001)->sole();
+        $this->assertSame(['Spoedklus', FacturerenOp::Vast, ['Iwan Test']], [$nieuw->onderwerp, $nieuw->factureren_op, $nieuw->medewerkers->pluck('name')->all()]);
+        $this->assertSame([19], $nieuw->groepen->pluck('pakket_nummer')->all());
+        $this->assertSame(['Arbeid'], $nieuw->groepen->first()->regels->pluck('product_naam')->all());
+        $this->assertSame(8500, $nieuw->groepen->first()->regels->first()->verkoopprijs_cent, 'prijzen uit het pakket, voor kantoor');
     }
 
     public function test_nieuwe_opdracht_krijgt_pas_bij_opslaan_een_nummer_uit_de_offertereeks(): void
