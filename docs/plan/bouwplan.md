@@ -120,7 +120,10 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   datum. Per medewerker: totaal tegenover de werkdag (7,7 / 5,7 u), regels met tijd, opdracht, uren, waterjet, opmerking, aangepast.
   Signalen: klok niet gestopt, klok liep door naar een volgende dag, minder of meer dan de werkdag (marge 15 min), niet geklokt
   (actieve medewerkers), geklokt in het weekend. "Niet ingepland" komt met de planning. Feestdagen nog niet.
-- **5b Corrigeren:** Iwan of Stefan past tijd en opdracht aan, voegt een regel toe of haalt er een weg; oude waarde bewaard.
+- **5b Corrigeren (28-12-2026):** vanuit Uren controleren: per regel Aanpassen (tijd en opdracht; bij een vergeten klok
+  "Stop invullen"), Weghalen (zacht verwijderd, blijft bewaard) en per medewerker "+ Regel toevoegen" (van–tot of alleen
+  uren: achter de laatste regel van die dag of vanaf 07:30, pauzes meegerekend). Elke correctie met wie,
+  wanneer, de oude tijd en opdracht en een reden; zichtbaar in het overzicht en bij de opdracht. Zelfde controles als Mijn uren.
 - **5c Goedkeuren:** per medewerker per dag; daarna kan de medewerker niet meer wijzigen; alleen goedgekeurde uren tellen mee in
   de nacalculatie.
 

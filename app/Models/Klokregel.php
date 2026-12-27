@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'opdracht_id', 'start', 'stop', 'gepauzeerd', 'opmerking'])]
 class Klokregel extends Model
 {
+    use \Illuminate\Database\Eloquent\SoftDeletes;
+
     protected $table = 'klokregels';
 
     protected function casts(): array
