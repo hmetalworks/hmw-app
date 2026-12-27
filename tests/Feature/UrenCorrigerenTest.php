@@ -88,6 +88,24 @@ class UrenCorrigerenTest extends TestCase
         $this->als($this->iwan)->post(route('uren.toevoegen'), ['medewerker' => $this->piet->id, 'dag' => '2027-01-11', 'start' => '09:00', 'stop' => '10:00', 'opdracht_id' => $this->trolley->id])->assertSessionHasErrors('start');
     }
 
+    /** Alleen uren invullen: de app zet ze achter de laatste regel, met de pauzes erbij. */
+    public function test_alleen_uren_toevoegen(): void
+    {
+        $toevoegen = fn (array $g) => $this->als($this->iwan)->post(route('uren.toevoegen'), $g + ['medewerker' => $this->piet->id, 'dag' => '2027-01-11', 'invoer' => 'uren', 'opdracht_id' => $this->trolley->id]);
+
+        $toevoegen(['uren' => '2,5'])->assertSessionHasNoErrors();
+        $eerste = Klokregel::sole();
+        $this->assertSame(['07:30', '10:00', 150], [$eerste->start->format('H:i'), $eerste->stop->format('H:i'), $eerste->minuten()]);
+
+        $toevoegen(['uren' => '3'])->assertSessionHasNoErrors();
+        $tweede = Klokregel::latest('id')->first();
+        $this->assertSame(['10:00', '13:50', 180], [$tweede->start->format('H:i'), $tweede->stop->format('H:i'), $tweede->minuten()]);
+
+        $toevoegen(['uren' => '11'])->assertSessionHasErrors('uren');
+        $toevoegen(['uren' => ''])->assertSessionHasErrors('uren');
+        $this->assertSame(2, Klokregel::count());
+    }
+
     public function test_rechten(): void
     {
         $klok = Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 12:00']);

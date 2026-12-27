@@ -13,11 +13,23 @@
             <input type="hidden" name="medewerker" value="{{ $medewerker->id }}">
             <input type="hidden" name="dag" value="{{ $dag->toDateString() }}">
         @endif
+        @unless ($klok)
+            <div class="invoerkeuze">
+                <label><input type="radio" name="invoer" value="tijd" @checked(old('invoer', 'tijd') === 'tijd')> Van–tot</label>
+                <label><input type="radio" name="invoer" value="uren" @checked(old('invoer') === 'uren')> Alleen uren</label>
+            </div>
+            <div class="alleenuren">
+                <label for="uren">Uren</label>
+                <input type="text" id="uren" name="uren" inputmode="decimal" value="{{ old('uren') }}" placeholder="Bijv. 2,5">
+                <p class="zacht klein">Komt achter de laatste regel van die dag, of vanaf 07:30. Pauzes worden meegerekend.</p>
+                @error('uren') <p class="fout">{{ $message }}</p> @enderror
+            </div>
+        @endunless
         <div class="tijden">
             <div><label for="start">Van</label><input type="time" id="start" name="start" value="{{ old('start', $klok?->start->format('H:i') ?? '07:30') }}" required></div>
             <div><label for="stop">Tot</label><input type="time" id="stop" name="stop" value="{{ old('stop', $klok?->stop?->format('H:i') ?? ($klok ? '' : '16:00')) }}" required></div>
         </div>
-        @foreach (['start', 'stop'] as $veld) @error($veld) <p class="fout">{{ $message }}</p> @enderror @endforeach
+        @foreach (['start', 'stop'] as $veld) @error($veld) <p class="fout tijdfout">{{ $message }}</p> @enderror @endforeach
 
         <label for="opdracht_id">Opdracht</label>
         <select id="opdracht_id" name="opdracht_id" required>
@@ -56,6 +68,15 @@
         </div>
     @endif
 @endif
+@unless ($klok)
+<script>
+    (function () {
+        var f = document.querySelector('.regelkaart form'), s = document.getElementById('start'), t = document.getElementById('stop'), u = document.getElementById('uren');
+        function bij() { var uren = f.querySelector('input[name=invoer]:checked').value === 'uren'; s.required = t.required = !uren; u.required = uren; if (uren) u.focus(); }
+        f.querySelectorAll('input[name=invoer]').forEach(function (r) { r.addEventListener('change', bij); }); bij();
+    })();
+</script>
+@endunless
 @endsection
 
 @push('stijl')
@@ -68,6 +89,12 @@
     .regelkaart .knoppen { display: flex; gap: 8px; margin-top: 14px; }
     .regelkaart .wegform { display: flex; gap: 8px; }
     .regelkaart .wegform input { flex: 1; }
+    .regelkaart .invoerkeuze { display: flex; gap: 18px; margin-top: 12px; }
+    .regelkaart .invoerkeuze label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 600; }
+    .regelkaart .invoerkeuze input { width: auto; margin: 0; }
+    .regelkaart .alleenuren input[type=text] { max-width: 160px; font-size: 18px; font-weight: 600; }
+    form:has(input[value=uren]:checked) .tijden, form:has(input[value=uren]:checked) .tijdfout { display: none; }
+    form:has(input[value=tijd]:checked) .alleenuren { display: none; }
     .regelkaart .knoppen .knop, .regelkaart .wegform .knop { width: auto; margin-top: 0; }
     .signaal { color: #b45309; }
     .klein { font-size: 12px; }

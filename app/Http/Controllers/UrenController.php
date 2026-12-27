@@ -109,9 +109,10 @@ class UrenController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $g = $this->gegevens($request) + $request->validate(['medewerker' => ['required', 'integer', 'exists:users,id'], 'dag' => ['required', 'date_format:Y-m-d']]);
-        [$start, $stop] = $this->tijden($g['dag'], $g);
+        $alleenUren = $request->input('invoer') === 'uren';
+        $g = $this->gegevens($request, $alleenUren) + $request->validate(['medewerker' => ['required', 'integer', 'exists:users,id'], 'dag' => ['required', 'date_format:Y-m-d']]);
         $medewerker = User::findOrFail((int) $g['medewerker']);
+        [$start, $stop] = $alleenUren ? $this->tijdenUitUren($medewerker, $g['dag'], $g['uren']) : $this->tijden($g['dag'], $g);
         Tijdcontrole::controleer($medewerker->id, $start, $stop, null, 'Pas die eerst aan of haal hem weg.');
 
         DB::transaction(function () use ($request, $medewerker, $start, $stop, $g) {
@@ -126,14 +127,46 @@ class UrenController extends Controller
         return $this->terug($start, 'Toegevoegd: '.$medewerker->name.', '.$start->format('H:i').'–'.$stop->format('H:i').'.');
     }
 
-    private function gegevens(Request $request): array
+    private function gegevens(Request $request, bool $alleenUren = false): array
     {
+        if ($alleenUren) {
+            $request->merge(['uren' => str_replace(',', '.', (string) $request->input('uren'))]);
+        }
+
         return $request->validate([
-            'start' => ['required', 'date_format:H:i'],
-            'stop' => ['required', 'date_format:H:i'],
+            'start' => [$alleenUren ? 'nullable' : 'required', 'date_format:H:i'],
+            'stop' => [$alleenUren ? 'nullable' : 'required', 'date_format:H:i'],
+            'uren' => [$alleenUren ? 'required' : 'nullable', 'numeric', 'min:0.1', 'max:12'],
             'opdracht_id' => ['required', 'integer', 'exists:opdrachten,id'],
             'reden' => ['nullable', 'string', 'max:500'],
-        ], ['stop.required' => 'Vul in hoe laat hij gestopt is.'], ['start' => 'van', 'stop' => 'tot', 'opdracht_id' => 'opdracht']);
+        ], ['stop.required' => 'Vul in hoe laat hij gestopt is.', 'uren.required' => 'Vul het aantal uren in.'],
+            ['start' => 'van', 'stop' => 'tot', 'opdracht_id' => 'opdracht', 'uren' => 'uren']);
+    }
+
+    /**
+     * Alleen uren ingevuld: plaats ze achter de laatste regel van die dag (of vanaf 07:30) en reken de
+     * eindtijd zo uit dat er na de pauzes precies dat aantal uren overblijft.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function tijdenUitUren(User $medewerker, string $dag, string $uren): array
+    {
+        $nodig = (int) round((float) $uren * 60);
+        $start = Carbon::parse($dag.' '.config('klokken.begin', '07:30'));
+        $laatste = Klokregel::where('user_id', $medewerker->id)->whereNotNull('stop')
+            ->whereBetween('start', [Carbon::parse($dag)->startOfDay(), Carbon::parse($dag)->endOfDay()])->max('stop');
+        if ($laatste && Carbon::parse($laatste) > $start) {
+            $start = Carbon::parse($laatste);
+        }
+        $stop = $start->copy()->addMinutes($nodig);
+        while (\App\Klokken\Pauzes::gewerkt($start, $stop) < $nodig) {
+            $stop->addMinute();
+        }
+        if (! $stop->isSameDay($start)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['uren' => 'Past niet meer in deze dag (vanaf '.$start->format('H:i').'). Vul van–tot in.']);
+        }
+
+        return [$start, $stop];
     }
 
     /** @return array{0: Carbon, 1: Carbon} */
