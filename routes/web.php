@@ -12,6 +12,7 @@ use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
 use App\Http\Controllers\OpdrachtbevestigingController;
 use App\Http\Controllers\KlokkenController;
+use App\Http\Controllers\MijnUrenController;
 use App\Http\Controllers\OpdrachtenController;
 use App\Http\Controllers\RelatiesController;
 use Illuminate\Http\Request;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::post('/klokken/stop', [KlokkenController::class, 'stop'])->name('klokken.stop');
     Route::post('/klokken/pauze', [KlokkenController::class, 'pauze'])->name('klokken.pauze');
     Route::post('/klokken/klaar', [KlokkenController::class, 'klaar'])->name('klokken.klaar');
+    Route::get('/mijn-uren', [MijnUrenController::class, 'index'])->name('klokken.mijn');
+    Route::get('/mijn-uren/{klokregel}', [MijnUrenController::class, 'edit'])->whereNumber('klokregel')->name('klokken.wijzigen');
+    Route::put('/mijn-uren/{klokregel}', [MijnUrenController::class, 'update'])->whereNumber('klokregel')->name('klokken.bijwerken');
     Route::get('/klokken/{klokregel}/gestopt', [KlokkenController::class, 'gestopt'])->whereNumber('klokregel')->name('klokken.gestopt');
 
     Route::view('/kantoor', 'start.kantoor')->middleware('rol:kantoor')->name('kantoor.start');
