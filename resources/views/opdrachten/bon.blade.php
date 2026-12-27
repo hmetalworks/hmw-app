@@ -19,7 +19,7 @@
     .titel { padding-left: 4mm !important; }
     .titel .nr { font-size: 9.5pt; color: #4b5563; }
     .titel .naam { font-size: 17pt; font-weight: bold; line-height: 1.15; }
-    .titel .klant { font-size: 11.5pt; }
+    .titel .klant { font-size: 12.5pt; margin-top: .5mm; }
     .qr { width: 26mm; text-align: center; font-size: 6.5pt; color: #4b5563; }
     .qr img { width: 24mm; height: 24mm; }
     .gegevens { width: 100%; border-collapse: collapse; margin-top: 5mm; border: .6pt solid #d1d5db; }
@@ -46,23 +46,19 @@
     </td>
     <td class="titel">
         <div class="nr">Opdracht {{ $opdracht->nummer }}</div>
-        <div class="naam">{{ $opdracht->onderwerp }}</div>
-        <div class="klant">{{ $opdracht->relatie_naam }}</div>
+        <div class="naam">{{ $opdracht->relatie_naam ?: 'Geen klant' }}</div>
+        <div class="klant">{{ $opdracht->onderwerp }}</div>
     </td>
     <td class="qr"><img src="{{ $qr }}" alt=""><br>Scan om te klokken</td>
 </tr></table>
 
 <table class="gegevens">
-    <tr><td class="l">Leverdatum</td><td><b>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</b></td>
-        <td class="l">Medewerkers</td><td>{{ $medewerkers ?: '—' }}</td></tr>
-    <tr><td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td>
-        @if ($uren !== null)
-            <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
-        @else
-            <td class="l">Uren</td><td><b>Nacalculatie</b></td></tr>
-        @endif
-    <tr><td class="l">Ref. klant</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td>
+    <tr><td class="l">Leverdatum</td><td>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</td>
+        <td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td></tr>
+    <tr><td class="l">Uren</td><td>{{ $uren !== null ? Bedrag::getal($uren).' uur' : 'Nacalculatie' }}</td>
         <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
+    <tr><td></td><td></td>
+        <td class="l">Referentie</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td></tr>
 </table>
 
 @foreach ($groepen as $g)

@@ -32,7 +32,7 @@ final class OpdrachtbonPdf
     /** Alles wat op de bon komt (ook voor tests): geen enkel bedrag. */
     public static function gegevens(Opdracht $opdracht): array
     {
-        $opdracht->loadMissing('groepen.regels', 'contactpersoon', 'relatie', 'medewerkers');
+        $opdracht->loadMissing('groepen.regels', 'contactpersoon', 'relatie');
         $qr = (new Writer(new ImageRenderer(new RendererStyle(240, 1), new SvgImageBackEnd)))->writeString(self::klokLink($opdracht));
 
         return [
@@ -41,7 +41,6 @@ final class OpdrachtbonPdf
             'week' => $opdracht->leverdatum?->isoWeek(),
             'contact' => $opdracht->contactpersoon_naam,
             'telefoon' => self::telefoon($opdracht),
-            'medewerkers' => $opdracht->medewerkers->pluck('name')->implode(', '),
             // Bij nacalculatie geen gecalculeerde uren op de bon (Stefan, 27-12-2026): de werkelijke uren tellen.
             'uren' => $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie ? null : Berekening::uren($opdracht->telbareRegels()),
             'groepen' => $opdracht->groepen->reject->is_optie->values()->map(fn ($g, $i) => [
