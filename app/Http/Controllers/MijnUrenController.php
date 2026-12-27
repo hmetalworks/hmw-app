@@ -20,7 +20,7 @@ class MijnUrenController extends Controller
     public function index(Request $request): View
     {
         $regels = Klokregel::where('user_id', $request->user()->id)->where('start', '>=', Klokregel::wijzigenVanaf())
-            ->with('opdracht', 'correcties', 'waterjet')->orderByDesc('start')->get();
+            ->with('opdracht', 'correcties', 'waterjet', 'fotos')->orderByDesc('start')->get();
 
         return view('klokken.mijn-uren', ['dagen' => $regels->groupBy(fn (Klokregel $k) => $k->start->toDateString())]);
     }

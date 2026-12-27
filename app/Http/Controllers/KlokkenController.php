@@ -108,7 +108,7 @@ class KlokkenController extends Controller
     {
         $lopend = $request->user()->lopendeKlok();
         if (! $lopend) {
-            return redirect()->route('start')->with('melding', 'Je klok loopt niet meer. Waterjet-tijd niet opgeslagen.');
+            return redirect()->route($request->user()->rol->startRoute())->with('melding', 'Je klok loopt niet meer. Waterjet-tijd niet opgeslagen.');
         }
         $dikte = $request->input('dikte') === 'anders' ? $request->input('dikte_anders') : $request->input('dikte');
         $request->merge(['dikte' => str_replace(',', '.', trim((string) $dikte))]);
@@ -127,11 +127,55 @@ class KlokkenController extends Controller
         return redirect()->route('klokken.opdracht', $lopend->opdracht->nummer)->with('melding', $regel->tekst().' waterjet toegevoegd.');
     }
 
+    /** Stap 4c: opmerking en foto's na stop opslaan. */
+    public function opmerking(Request $request, Klokregel $klokregel): RedirectResponse
+    {
+        abort_unless($klokregel->magOpmerkingDoor($request->user()), 403, 'Bij deze tijd kun je geen opmerking meer zetten.');
+        $g = $request->validate([
+            'opmerking' => ['nullable', 'string', 'max:2000'],
+            'fotos' => ['nullable', 'array', 'max:'.(5 - $klokregel->fotos()->count())],
+            'fotos.*' => ['file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:12288'],
+        ], [
+            'fotos.max' => 'Maximaal 5 foto\'s per keer klokken.',
+            'fotos.*.mimes' => 'Alleen foto\'s (jpg, png, heic).',
+            'fotos.*.max' => 'Een foto is te groot (maximaal 12 MB).',
+            'fotos.*.uploaded' => 'Een foto kon niet worden geüpload. Probeer het opnieuw.',
+        ]);
+
+        $klokregel->update(['opmerking' => trim((string) ($g['opmerking'] ?? '')) ?: null]);
+        foreach ($request->file('fotos', []) as $bestand) {
+            $klokregel->fotos()->create(['pad' => $bestand->store('klokfotos/'.$klokregel->opdracht->nummer, 'local')]);
+        }
+        $iets = $klokregel->opmerking !== null || $request->hasFile('fotos');
+
+        return redirect()->route($request->user()->rol->startRoute())->with('melding', $iets ? 'Opgeslagen. Stefan en Iwan zien het bij de opdracht.' : 'Gestopt.');
+    }
+
+    /** Foto tonen: Kantoor, Werkplaats en de medewerker zelf. */
+    public function foto(Request $request, \App\Models\Klokfoto $klokfoto): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->rol, [\App\Enums\Rol::Kantoor, \App\Enums\Rol::Werkplaats], true) || $klokfoto->klokregel->user_id === $user->id, 403);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($klokfoto->pad), 404);
+
+        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($klokfoto->pad), ['Cache-Control' => 'private, max-age=86400']);
+    }
+
+    /** Foto weghalen (alleen de medewerker zelf, binnen 7 dagen). */
+    public function fotoWeg(Request $request, \App\Models\Klokfoto $klokfoto): RedirectResponse
+    {
+        abort_unless($klokfoto->klokregel->magOpmerkingDoor($request->user()), 403);
+        $klok = $klokfoto->klokregel;
+        $klokfoto->delete();
+
+        return redirect()->route('klokken.gestopt', $klok);
+    }
+
     public function gestopt(Request $request, Klokregel $klokregel): View
     {
         abort_unless($klokregel->user_id === $request->user()->id && ! $klokregel->isLopend(), 404);
 
-        return view('klokken.gestopt', ['klok' => $klokregel->load('opdracht', 'waterjet'), 'vandaag' => $this->vandaag($klokregel),
+        return view('klokken.gestopt', ['klok' => $klokregel->load('opdracht', 'waterjet', 'fotos'), 'vandaag' => $this->vandaag($klokregel),
             'waterjetVandaag' => $this->waterjetVandaag($klokregel)]);
     }
 

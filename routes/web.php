@@ -45,6 +45,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::post('/klokken/pauze', [KlokkenController::class, 'pauze'])->name('klokken.pauze');
     Route::post('/klokken/klaar', [KlokkenController::class, 'klaar'])->name('klokken.klaar');
     Route::get('/klokken/waterjet', [KlokkenController::class, 'waterjet'])->name('klokken.waterjet');
+    Route::post('/klokken/{klokregel}/opmerking', [KlokkenController::class, 'opmerking'])->whereNumber('klokregel')->name('klokken.opmerking');
+    Route::get('/klokfotos/{klokfoto}', [KlokkenController::class, 'foto'])->whereNumber('klokfoto')->name('klokken.foto');
+    Route::delete('/klokfotos/{klokfoto}', [KlokkenController::class, 'fotoWeg'])->whereNumber('klokfoto')->name('klokken.foto.weg');
     Route::post('/klokken/waterjet', [KlokkenController::class, 'waterjetOpslaan'])->name('klokken.waterjet.opslaan');
     Route::get('/mijn-uren', [MijnUrenController::class, 'index'])->name('klokken.mijn');
     Route::get('/mijn-uren/{klokregel}', [MijnUrenController::class, 'edit'])->whereNumber('klokregel')->name('klokken.wijzigen');
