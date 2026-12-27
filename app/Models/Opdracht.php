@@ -79,6 +79,12 @@ class Opdracht extends Model
         return $this->klokregels->sum(fn (Klokregel $k) => $k->minuten());
     }
 
+    /** Stap 4b: waterjet-minuten op deze opdracht (alle klokregels). */
+    public function waterjetMinuten(): int
+    {
+        return (int) Waterjettijd::whereIn('klokregel_id', $this->klokregels()->select('id'))->sum('minuten');
+    }
+
     public function offerte(): BelongsTo
     {
         return $this->belongsTo(Offerte::class);

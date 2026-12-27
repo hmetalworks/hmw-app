@@ -9,8 +9,12 @@
     <div class="klein">Je werkt al</div>
     <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($klok->minuten(), 60) }}:{{ str_pad((string) ($klok->minuten() % 60), 2, '0', STR_PAD_LEFT) }}:00</div>
     <div class="klein">uur : min : sec · pauzes gaan er automatisch af</div>
-    <div class="klein" style="margin-top:6px">De tijd loopt op de server door, ook als je de telefoon wegschuift of vergrendelt.</div>
+    @if ($waterjetVandaag > 0)
+        <div class="waterjetregel">Waterjet vandaag <strong>{{ $waterjetVandaag }} min</strong></div>
+    @endif
 </div>
+
+<a class="groteknop waterjet" href="{{ route('klokken.waterjet') }}">@include('klokken.icoon', ['i' => 'waterjet']) WATERJET-TIJD</a>
 
 <form method="post" action="{{ route('klokken.pauze') }}">
     @csrf
@@ -37,4 +41,5 @@
         document.addEventListener('visibilitychange', function () { if (!document.hidden) tik(); });
     })();
 </script>
+<p class="uitleg">De tijd loopt door, ook als je de telefoon wegschuift of vergrendelt.</p>
 @endsection

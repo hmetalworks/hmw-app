@@ -88,11 +88,37 @@ class KlokkenController extends Controller
         return redirect()->route('klokken.gestopt', $pauze);
     }
 
+    /** Stap 4b: waterjet-tijd invullen (klok loopt door). */
+    public function waterjet(Request $request): View|RedirectResponse
+    {
+        $lopend = $request->user()->lopendeKlok();
+        if (! $lopend) {
+            return redirect()->route('start');
+        }
+
+        return view('klokken.waterjet', ['klok' => $lopend, 'opdracht' => $lopend->opdracht]);
+    }
+
+    public function waterjetOpslaan(Request $request): RedirectResponse
+    {
+        $lopend = $request->user()->lopendeKlok();
+        if (! $lopend) {
+            return redirect()->route('start')->with('melding', 'Je klok loopt niet meer. Waterjet-tijd niet opgeslagen.');
+        }
+        $minuten = (int) $request->validate(['minuten' => ['required', 'integer', 'min:1', 'max:600']], [
+            'minuten.min' => 'Vul minstens 1 minuut in.', 'minuten.max' => 'Meer dan 600 minuten kan niet.',
+        ])['minuten'];
+        $lopend->waterjet()->create(['minuten' => $minuten]);
+
+        return redirect()->route('klokken.opdracht', $lopend->opdracht->nummer)->with('melding', "{$minuten} min waterjet toegevoegd.");
+    }
+
     public function gestopt(Request $request, Klokregel $klokregel): View
     {
         abort_unless($klokregel->user_id === $request->user()->id && ! $klokregel->isLopend(), 404);
 
-        return view('klokken.gestopt', ['klok' => $klokregel->load('opdracht'), 'vandaag' => $this->vandaag($klokregel)]);
+        return view('klokken.gestopt', ['klok' => $klokregel->load('opdracht', 'waterjet'), 'vandaag' => $this->vandaag($klokregel),
+            'waterjetVandaag' => $this->waterjetVandaag($klokregel)]);
     }
 
     /** Netto minuten van deze persoon op deze opdracht op de dag van de klokregel (na pauzes meerdere regels). */
@@ -103,10 +129,19 @@ class KlokkenController extends Controller
             ->get()->sum(fn (Klokregel $k) => $k->minuten());
     }
 
+    /** Waterjet-minuten van deze persoon op deze opdracht op de dag van de klokregel. */
+    private function waterjetVandaag(Klokregel $klok): int
+    {
+        return (int) \App\Models\Waterjettijd::whereHas('klokregel', fn ($q) => $q->where('user_id', $klok->user_id)
+            ->where('opdracht_id', $klok->opdracht_id)
+            ->whereBetween('start', [$klok->start->copy()->startOfDay(), $klok->start->copy()->endOfDay()]))->sum('minuten');
+    }
+
     private function bezig(Klokregel $klok): View
     {
         return view('klokken.bezig', [
             'klok' => $klok,
+            'waterjetVandaag' => $this->waterjetVandaag($klok),
             'opdracht' => $klok->opdracht,
             // Voor de teller op de telefoon: start en pauzes van vandaag (ms sinds 1970).
             'teller' => [
