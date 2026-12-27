@@ -3,10 +3,9 @@
 @section('mainklasse', 'klok')
 @include('klokken.stijl')
 @section('inhoud')
-<div class="klokkop">
-    <div class="nr">Opdracht {{ $opdracht->nummer }} · klok loopt door</div>
+<div class="klokkop compact">
+    <div class="nr"><a href="{{ route('klokken.opdracht', $opdracht->nummer) }}">‹ Annuleren</a> · opdracht {{ $opdracht->nummer }} · klok loopt door</div>
     <h1>Waterjet-tijd</h1>
-    <p>{{ $opdracht->onderwerp }}</p>
 </div>
 
 @php
@@ -39,7 +38,7 @@
     <div class="kieskop">Minuten</div>
     <div class="teller" style="margin-top:0">
         <input type="number" name="minuten" id="minuten" inputmode="numeric" min="1" max="600" value="{{ old('minuten', 0) }}" aria-label="Minuten" required>
-        <div class="klein">minuten · tik op het getal om het te typen</div>
+        <div class="klein">minuten · tik op het getal om te typen</div>
     </div>
     @error('minuten') <p class="fout">{{ $message }}</p> @enderror
     <div class="plusmin">
@@ -50,7 +49,6 @@
     </div>
     <button type="submit" class="groteknop verder">Opslaan</button>
 </form>
-<p class="uitleg"><a href="{{ route('klokken.opdracht', $opdracht->nummer) }}">Annuleren</a></p>
 
 <script>
     (function () {
@@ -73,23 +71,26 @@
 
 @push('stijl')
 <style>
-    #minuten { width: 100%; border: 0; text-align: center; font: 700 64px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; background: transparent; color: var(--tekst); padding: 0; -moz-appearance: textfield; }
+    #minuten { width: 100%; border: 0; text-align: center; font: 700 48px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; background: transparent; color: var(--tekst); padding: 0; -moz-appearance: textfield; }
     #minuten::-webkit-outer-spin-button, #minuten::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     #minuten:focus { outline: none; }
-    .kieskop { font-size: 15px; font-weight: 700; margin: 1rem 0 .5rem; }
+    .klokkop.compact h1 { font-size: 20px; margin: 0; }
+    .kieskop { font-size: 14px; font-weight: 700; margin: .7rem 0 .4rem; }
     .kiezen { display: grid; gap: 8px; }
     .kiezen.vier { grid-template-columns: repeat(4, 1fr); }
-    .kiezen.dikte { grid-template-columns: repeat(5, 1fr); }
+    .kiezen.dikte { grid-template-columns: repeat(4, 1fr); }
     .kiezen.dikte .anders { grid-column: span 2; }
     .kiezen label { margin: 0; display: block; }
     .kiezen input { position: absolute; opacity: 0; pointer-events: none; }
-    .kiezen span { display: flex; align-items: center; justify-content: center; height: 52px; border: 1.5px solid #c5cbd3; border-radius: 12px; background: #fff;
+    .kiezen span { display: flex; align-items: center; justify-content: center; height: 46px; border: 1.5px solid #c5cbd3; border-radius: 12px; background: #fff;
         font: 700 18px Inter, system-ui, sans-serif; cursor: pointer; user-select: none; }
     .kiezen input:checked + span { background: var(--zwart); border-color: var(--zwart); color: #fff; }
     .kiezen input:focus-visible + span { outline: 2px solid #1d4ed8; outline-offset: 2px; }
-    #dikte_anders { margin-top: 8px; font-size: 20px; padding: .7rem; }
-    .plusmin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 1rem; }
-    .plusmin button { height: 60px; border: 1.5px solid #c5cbd3; border-radius: 12px; background: #fff; font: 700 20px Inter, system-ui, sans-serif; color: var(--zwart); cursor: pointer; }
+    #dikte_anders { margin-top: 8px; font-size: 18px; padding: .55rem .7rem; }
+    #waterjetform .teller { padding: 6px 12px 8px; }
+    .plusmin { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: .6rem; }
+    #waterjetform .groteknop.verder { margin-top: .8rem; }
+    .plusmin button { height: 50px; border: 1.5px solid #c5cbd3; border-radius: 12px; background: #fff; font: 700 17px Inter, system-ui, sans-serif; color: var(--zwart); cursor: pointer; }
     .plusmin button:active { background: var(--hover); }
 </style>
 @endpush

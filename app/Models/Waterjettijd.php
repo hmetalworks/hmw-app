@@ -15,7 +15,8 @@ class Waterjettijd extends Model
     /** Keuzes op het scherm (Stefan, 27-12-2026). */
     public const MATERIALEN = ['RVS', 'Staal', 'Alu', 'Overig'];
 
-    public const DIKTES = ['1', '1.5', '2', '3', '4', '5', '6', '8', '10', '12', '15', '20'];
+    /** Tot 5 mm komt het meest voor; dikker via Anders (Stefan, 27-12-2026: niet scrollen). */
+    public const DIKTES = ['1', '1.5', '2', '3', '4', '5'];
 
     protected function casts(): array
     {
