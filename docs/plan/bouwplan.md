@@ -124,8 +124,11 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   "Stop invullen"), Weghalen (zacht verwijderd, blijft bewaard) en per medewerker "+ Regel toevoegen" (van–tot of alleen
   uren: achter de laatste regel van die dag of vanaf 07:30, pauzes meegerekend). Elke correctie met wie,
   wanneer, de oude tijd en opdracht en een reden; zichtbaar in het overzicht en bij de opdracht. Zelfde controles als Mijn uren.
-- **5c Goedkeuren:** per medewerker per dag; daarna kan de medewerker niet meer wijzigen; alleen goedgekeurde uren tellen mee in
-  de nacalculatie.
+- **5c Goedkeuren per opdracht (besluit Stefan 27-12-2026):** niet dagelijks; het overzicht (5a) is om in te zien en te schakelen.
+  Goedkeuren gebeurt aan het einde van de klus, bij het afmelden. Gebouwd (28-12-2026) als **Gereed melden** in het blok Geklokt
+  (spec 04/05: Iwan meldt gereed = afmelden): kan niet zolang er een klok loopt; daarna liggen de uren vast (Mijn uren,
+  Uren controleren 🔒, niet meer klokken). Heropenen kan. Alleen vastgelegde uren gaan naar de nacalculatie.
+  "Klaar om te factureren" op de homepagina van Stefan komt met Vandaag/facturen.
 
 ## Stap 6 – Planning (afspraken)
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
