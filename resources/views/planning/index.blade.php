@@ -17,7 +17,6 @@
 <div class="plankop">
     <div>
         <h1>Planning per werkweek</h1>
-        <p class="zacht">Vul per klus in hoeveel uur je in een week wilt maken. Bovenaan wat in deze weken gepland is, daarna wat nog ingepland moet worden. Klik op een week om in te zoomen.</p>
     </div>
     <div class="plannav">
         <div class="zoom" role="group" aria-label="Aantal weken">
@@ -114,9 +113,13 @@
     .weekkaart:hover { border-color: #93c5fd; }
     .weekkaart.inbeeld { background: #eff6ff; border-color: #bfdbfe; }
     .weekkaart.nu { border-color: #1d4ed8; }
-    .zoom { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; margin-right: 6px; }
-    .zoom a { padding: 6px 12px; font-size: 13px; color: #111827; text-decoration: none; background: #fff; }
-    .zoom a + a { border-left: 1px solid #d1d5db; }
+    /* Alle knoppen even hoog (Stefan, 27-12-2026). */
+    .plannav .knop, .zoom a { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+        padding: 0 14px; font-size: 14px; font-weight: 600; line-height: 1; }
+    .zoom { display: inline-flex; border: 1px solid #cfd4db; border-radius: 6px; overflow: hidden; margin-right: 6px; }
+    .zoom a { height: 34px; color: #111827; text-decoration: none; background: #fff; }
+    .zoom a:hover { background: var(--hover); }
+    .zoom a + a { border-left: 1px solid #cfd4db; }
     .zoom a.actief { background: #0f172a; color: #fff; font-weight: 600; }
     .plannav { align-items: center; flex-wrap: wrap; }
     .blokkop td { background: #f1f5f9; padding: 8px; border-bottom: 1px solid #e5e7eb; }
