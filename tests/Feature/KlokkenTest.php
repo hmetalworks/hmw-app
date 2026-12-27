@@ -145,6 +145,29 @@ class KlokkenTest extends TestCase
         $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
     }
 
+    /** Stap 4d: Mijn dag toont de opdrachten waaraan de medewerker gekoppeld is, met Start. */
+    public function test_mijn_dag_met_eigen_opdrachten(): void
+    {
+        $this->als($this->piet)->get(route('medewerker.start'))->assertOk()->assertDontSee('Jouw opdrachten')->assertSee('QR-code');
+
+        $this->walsen->update(['leverdatum' => '2027-01-20']);
+        $this->trolley->update(['leverdatum' => '2027-01-14']);
+        $this->walsen->medewerkers()->attach($this->piet->id);
+        $this->trolley->medewerkers()->attach($this->piet->id);
+        $afgerond = Opdracht::create(['nummer' => 20002, 'onderwerp' => 'Oude klus', 'datum' => '2027-01-01', 'gearchiveerd_op' => now()]);
+        $afgerond->medewerkers()->attach($this->piet->id);
+        Opdracht::create(['nummer' => 20003, 'onderwerp' => 'Klus van een ander', 'datum' => '2027-01-01']);
+
+        $this->als($this->piet)->get(route('medewerker.start'))->assertSee('Jouw opdrachten')
+            ->assertSeeInOrder(['Trolley', 'Walsen koker'])->assertDontSee('Oude klus')->assertDontSee('Klus van een ander')
+            ->assertSee(route('klokken.start', 20001));
+
+        // Start vanaf Mijn dag; de lopende opdracht staat bovenaan, niet nog eens in de lijst.
+        $this->als($this->piet)->post(route('klokken.start', 20001))->assertRedirect(route('klokken.opdracht', 20001));
+        $pagina = $this->als($this->piet)->get(route('medewerker.start'))->assertSee('Bezig sinds')->assertSee('Die stoppen en hier beginnen?');
+        $this->assertSame(1, substr_count($pagina->getContent(), 'Trolley'));
+    }
+
     public function test_geklokte_uren_bij_de_opdracht_zonder_bedragen_voor_werkplaats(): void
     {
         Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 16:00']);
