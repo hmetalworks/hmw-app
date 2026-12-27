@@ -115,6 +115,24 @@ class GrippSyncTest extends TestCase
                 ['id' => 12, 'company' => ['id' => 999], 'firstname' => 'Zonder', 'lastname' => 'Relatie', 'active' => true],
             ],
             'offer' => [$this->offerte()],
+            'project' => [$this->opdracht()],
+        ];
+    }
+
+    /** Verzonnen opdracht zoals Gripp die geeft (pakket 19, leverdatum in deliverydate). */
+    private function opdracht(): array
+    {
+        $o = $this->offerte();
+
+        return [
+            'id' => 4266, 'number' => 18478, 'name' => 'Deurkrukken verlengen', 'clientreference' => 'BEST-1',
+            'startdate' => ['date' => '2026-12-24 00:00:00.000000'], 'createdon' => ['date' => '2026-12-24 12:57:26.000000'],
+            'deadline' => null, 'deliverydate' => ['date' => '2027-01-15 00:00:00.000000'],
+            'archived' => false, 'archivedon' => null,
+            'company' => ['id' => 1, 'searchname' => 'Voorbeeld Staal B.V.'],
+            'contact' => ['id' => 11, 'searchname' => 'Voorbeeld Staal B.V. - Els de Vries'],
+            'description' => '<p>3 paar krukken verlengen.</p>',
+            'projectlines' => array_slice($o['offerlines'], 2),
         ];
     }
 
@@ -300,8 +318,46 @@ class GrippSyncTest extends TestCase
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
         $this->assertSame(1, Offerte::count());
-        $this->assertSame(3, Offerteregel::count());
+        $this->assertSame(3, Offerteregel::whereIn('offertegroep_id', \App\Models\Offertegroep::whereNotNull('offerte_id')->pluck('id'))->count());
         $this->assertSame('40', rtrim(rtrim(Offerte::first()->groepen[1]->regels[0]->aantal, '0'), '.'));
+    }
+
+    public function test_opdrachten_uit_gripp_alleen_inzien_en_app_gegevens_blijven(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
+        $this->assertSame('Deurkrukken verlengen', $opdracht->onderwerp);
+        $this->assertSame('Voorbeeld Staal B.V.', $opdracht->relatie->naam);
+        $this->assertSame('Els de Vries', $opdracht->contactpersoon_naam);
+        $this->assertSame(['2026-12-24', '2027-01-15'], [$opdracht->datum->toDateString(), $opdracht->leverdatum->toDateString()]);
+        $this->assertSame('3 paar krukken verlengen.', $opdracht->omschrijving);
+        $this->assertFalse($opdracht->isBewerkbaar());
+        $this->assertNull($opdracht->gearchiveerd_op);
+        $this->assertSame(['Hek 1 stuk'], $opdracht->groepen->pluck('naam')->all());
+        $this->assertSame('12.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
+
+        // Eerste keer alleen open opdrachten.
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'project.get'
+            && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'project.archived', 'operator' => 'equals', 'value' => false]);
+
+        // Klokken en gereed melden in de app blijven staan als Gripp de opdracht wijzigt of archiveert.
+        $piet = \App\Models\User::factory()->medewerker()->create();
+        \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 12:00']);
+        $opdracht->medewerkers()->attach($piet->id);
+        $this->gripp['project'][0]['projectlines'][1]['amount'] = 14;
+        $this->gripp['project'][0]['archived'] = true;
+        $this->gripp['project'][0]['archivedon'] = ['date' => '2026-12-22 00:00:00.000000'];
+        Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $opdracht->refresh();
+        $this->assertSame(1, \App\Models\Opdracht::count());
+        $this->assertSame('14.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
+        $this->assertSame('2026-12-22', $opdracht->gearchiveerd_op->toDateString());
+        $this->assertSame(1, $opdracht->klokregels()->count());
+        $this->assertSame(1, $opdracht->medewerkers()->count());
+        $this->assertSame(1, \App\Models\Offertegroep::whereNotNull('opdracht_id')->count(), 'geen dubbele groepen');
     }
 
     public function test_laat_zien_waar_hij_mee_bezig_is(): void

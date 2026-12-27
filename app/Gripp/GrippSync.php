@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GrippSync
 {
-    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes'];
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten'];
 
     /** Offertes met al hun regels zijn groot: minder per verzoek. */
     private const OFFERTES_PER_PAGINA = 50;
@@ -74,6 +74,7 @@ class GrippSync
                 'relaties' => $this->relaties($vanaf),
                 'contactpersonen' => $this->contactpersonen($vanaf),
                 'offertes' => $this->offertes($vanaf),
+                'opdrachten' => $this->opdrachten($vanaf),
             };
 
             $this->bewaarStatus($onderdeel, $start);
@@ -376,12 +377,63 @@ class GrippSync
             'gripp_status' => $this->tekst($r['status']['searchname'] ?? null),
         ]);
 
-        // Groepen en regels opnieuw opbouwen (cascade verwijdert de regels).
-        $groepIds = Offertegroep::where('offerte_id', $offerte->id)->pluck('id');
+        $this->groepenOpbouwen('offerte_id', $offerte->id, $r['offerlines'] ?? [], 'Offerte '.$offerte->nummer);
+    }
+
+    /**
+     * Opdrachten uit Gripp (stap 3/6): de open opdrachten, en daarna alles wat aangemaakt of gewijzigd is
+     * (dan wordt ook een gearchiveerde bijgewerkt). Alleen inzien: groepen en regels zoals in Gripp.
+     * Wat in de app hoort (geklokt, gereed, medewerkers, planning) blijft staan.
+     */
+    private function opdrachten(?CarbonInterface $vanaf): void
+    {
+        $rijen = $vanaf === null
+            ? $this->gripp->alles('project', [$this->filter('project.archived', 'equals', false)], self::OFFERTES_PER_PAGINA)
+            : $this->gewijzigdSinds('project', $vanaf, self::OFFERTES_PER_PAGINA);
+        foreach ($rijen as $r) {
+            DB::transaction(fn () => $this->opdracht($r));
+        }
+    }
+
+    private function opdracht(array $r): void
+    {
+        $relatie = isset($r['company']['id']) ? Relatie::where('gripp_id', $r['company']['id'])->first() : null;
+        $contact = isset($r['contact']['id']) ? Contactpersoon::where('gripp_id', $r['contact']['id'])->first() : null;
+        $datum = fn (?array $d) => isset($d['date']) ? substr((string) $d['date'], 0, 10) : null;
+        $gearchiveerd = ! empty($r['archived']) ? ($datum($r['archivedon'] ?? null) ?? now()->toDateString()) : null;
+
+        $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
+        $this->bewaar(\App\Models\Opdracht::class, 'opdrachten', $r['id'], [
+            'nummer' => (int) $r['number'],
+            'relatie_id' => $relatie?->id,
+            'relatie_naam' => $relatie?->naam ?? $this->tekst($r['company']['searchname'] ?? null),
+            'contactpersoon_id' => $contact?->id,
+            'contactpersoon_naam' => $contact?->volledigeNaam() ?: $this->zonderBedrijf($r['contact']['searchname'] ?? null),
+            'onderwerp' => $this->tekst($r['name'] ?? null) ?? 'Opdracht '.$r['number'],
+            'klantreferentie' => $this->tekst($r['clientreference'] ?? null),
+            'datum' => $datum($r['startdate'] ?? null) ?? $datum($r['createdon'] ?? null) ?? now()->toDateString(),
+            // In Gripp staat de leverdatum meestal in "Leverdatum" (deliverydate), soms in "Deadline".
+            'leverdatum' => $datum($r['deliverydate'] ?? null) ?? $datum($r['deadline'] ?? null),
+            'omschrijving' => $this->platteTekst($r['description'] ?? null),
+            // Datum blijft staan als het al gearchiveerd was (anders telt elke run als wijziging).
+            'gearchiveerd_op' => $gearchiveerd === null ? null : ($opdracht?->gearchiveerd_op?->toDateString() === $gearchiveerd ? $opdracht->gearchiveerd_op : $gearchiveerd),
+        ]);
+        $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
+
+        $this->groepenOpbouwen('opdracht_id', $opdracht->id, $r['projectlines'] ?? [], 'Opdracht '.$opdracht->nummer);
+    }
+
+    /**
+     * Groepen en regels van een offerte of opdracht opnieuw opbouwen zoals in Gripp (cascade verwijdert de regels).
+     *
+     * @param  'offerte_id'|'opdracht_id'  $kolom
+     */
+    private function groepenOpbouwen(string $kolom, int $id, array $regels, string $naamVoorMelding): void
+    {
+        $groepIds = Offertegroep::where($kolom, $id)->pluck('id');
         \App\Models\Offerteregel::whereIn('offertegroep_id', $groepIds)->delete();
         Offertegroep::whereIn('id', $groepIds)->delete();
 
-        $regels = $r['offerlines'] ?? [];
         usort($regels, fn ($a, $b) => ($a['_ordering'] ?? 0) <=> ($b['_ordering'] ?? 0));
 
         $groep = null;
@@ -391,7 +443,7 @@ class GrippSync
             $soort = mb_strtoupper((string) ($regel['rowtype']['searchname'] ?? ''));
             if (str_starts_with($soort, 'GROEP')) {
                 $groep = Offertegroep::create([
-                    'offerte_id' => $offerte->id,
+                    $kolom => $id,
                     'volgorde' => ++$groepVolgorde,
                     'naam' => $naam = $this->tekst($regel['additionalsubject'] ?? null),
                     // Gripp kent geen optievinkje; een groep die met "Optie" begint is een optie.
@@ -406,7 +458,7 @@ class GrippSync
             }
 
             // Regels vóór de eerste groep: een groep zonder naam.
-            $groep ??= Offertegroep::create(['offerte_id' => $offerte->id, 'volgorde' => ++$groepVolgorde, 'aantal' => '1']);
+            $groep ??= Offertegroep::create([$kolom => $id, 'volgorde' => ++$groepVolgorde, 'aantal' => '1']);
 
             [$productNaam, $productNummer] = $this->productUitZoeknaam($regel['product']['searchname'] ?? null);
             $groep->regels()->create([
@@ -417,8 +469,8 @@ class GrippSync
                 'omschrijving' => $this->platteTekst($regel['description'] ?? null),
                 'aantal' => $this->aantal($regel['amount'] ?? 0),
                 'eenheid' => isset($regel['unit']['id']) ? $this->eenheid($regel['unit'])->naam : null,
-                'verkoopprijs_cent' => $this->prijsCenten($regel['sellingprice'] ?? 0, $offerte->nummer),
-                'inkoopprijs_cent' => $this->prijsCenten($regel['buyingprice'] ?? 0, $offerte->nummer),
+                'verkoopprijs_cent' => $this->prijsCenten($regel['sellingprice'] ?? 0, $naamVoorMelding),
+                'inkoopprijs_cent' => $this->prijsCenten($regel['buyingprice'] ?? 0, $naamVoorMelding),
                 'korting_procent' => number_format((float) ($regel['discount'] ?? 0), 2, '.', ''),
                 'btw_procent' => isset($regel['vat']) ? $this->btw($regel['vat'])->percentage : 21,
                 'gripp_id' => $regel['id'] ?? null,
@@ -469,12 +521,12 @@ class GrippSync
     }
 
     /** Prijs naar centen; meer dan 2 decimalen wordt gemeld en afgerond. */
-    private function prijsCenten(mixed $waarde, int $offertenummer): int
+    private function prijsCenten(mixed $waarde, string $waar): int
     {
         try {
             return $this->centen($waarde);
         } catch (\InvalidArgumentException) {
-            $this->melding('offertes', "Offerte {$offertenummer}: prijs {$waarde} heeft meer dan 2 decimalen, afgerond.");
+            $this->melding(str_starts_with($waar, 'Opdracht') ? 'opdrachten' : 'offertes', "{$waar}: prijs {$waarde} heeft meer dan 2 decimalen, afgerond.");
 
             return (int) round(((float) $waarde) * 100);
         }

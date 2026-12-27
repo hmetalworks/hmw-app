@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 class GrippSyncCommando extends Command
 {
     protected $signature = 'hmw:gripp-sync
-        {--onderdeel=* : Alleen deze onderdelen (grootboek, producten, pakketten, relaties, contactpersonen, offertes)}
+        {--onderdeel=* : Alleen deze onderdelen (grootboek, producten, pakketten, relaties, contactpersonen, offertes, opdrachten)}
         {--alles : Alles opnieuw ophalen, niet alleen wat sinds de vorige keer veranderd is}';
 
     protected $description = 'Haalt basisgegevens uit Gripp (alleen lezen, buiten werktijd)';
