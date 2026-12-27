@@ -7,8 +7,9 @@
 
 <div class="teller">
     <div class="klein">Je werkt al</div>
-    <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($klok->minuten(), 60) }}:{{ str_pad((string) ($klok->minuten() % 60), 2, '0', STR_PAD_LEFT) }}</div>
-    <div class="klein">uur : minuten · pauzes gaan er automatisch af</div>
+    <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($klok->minuten(), 60) }}:{{ str_pad((string) ($klok->minuten() % 60), 2, '0', STR_PAD_LEFT) }}:00</div>
+    <div class="klein">uur : min : sec · pauzes gaan er automatisch af</div>
+    <div class="klein" style="margin-top:6px">De tijd loopt op de server door, ook als je de telefoon wegschuift of vergrendelt.</div>
 </div>
 
 <form method="post" action="{{ route('klokken.pauze') }}">
@@ -22,16 +23,18 @@
 </form>
 
 <script>
-    // Teller: tijd sinds start min de pauzes van vandaag (en die van eerdere dagen, door de server meegegeven).
+    // Teller (per seconde, zodat je ziet dat hij loopt): tijd sinds start min de pauzes van vandaag (en die van eerdere dagen, door de server meegegeven).
     (function () {
         var el = document.getElementById('teller'), t = JSON.parse(el.dataset.teller);
         function tik() {
             var nu = Date.now(), ms = nu - t.start;
             t.pauzes.forEach(function (p) { var b = Math.max(p[0], t.start), e = Math.min(p[1], nu); if (e > b) ms -= e - b; });
-            var min = Math.max(0, Math.floor(ms / 60000) - t.eerder);
-            el.textContent = Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0');
+            var sec = Math.max(0, Math.floor(ms / 1000) - t.eerder * 60);
+            el.textContent = Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
         }
-        tik(); setInterval(tik, 15000);
+        tik(); setInterval(tik, 1000);
+        // Na wegschuiven/ontgrendelen meteen bijwerken.
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tik(); });
     })();
 </script>
 @endsection

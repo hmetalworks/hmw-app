@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('titel', 'Start') – {{ config('app.name') }}</title>
+    {{-- Op het beginscherm zetten (iPhone: Safari › Delen › Zet op beginscherm): opent schermvullend als een app. --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icoon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="HMW">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#0b0b0b">
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         /* Huisstijl H.Metalworks: zwart-wit zoals het briefpapier; kleur alleen voor status en signalen. */
@@ -45,11 +53,18 @@
         .schil.telefoon .wie .rol { display: none; }
         .schil.telefoon .wie button { margin: 0; }
         .schil.telefoon > main { flex: none; }
+        /* Telefoon (alle rollen): smalle balk; menu en uitloggen achter de menuknop. */
+        .menuknop { display: none; background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 6px; padding: .35rem .7rem; font: 600 14px Inter, sans-serif; cursor: pointer; }
         @media (max-width: 800px) {
-            aside.zijbalk { flex: 1 1 100%; padding: 10px; gap: 10px; }
-            nav.menu { flex-direction: row; flex-wrap: wrap; }
-            nav.menu .groep { display: none; }
-            .wie { margin-top: 0; }
+            .schil { flex-direction: column; }
+            .schil > main { flex: none; }
+            aside.zijbalk { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 12px; gap: 8px; }
+            .schil:not(.telefoon) .menuknop { display: inline-block; }
+            .schil:not(.telefoon) aside.zijbalk nav.menu, .schil:not(.telefoon) aside.zijbalk .wie { display: none; flex-basis: 100%; }
+            .schil:not(.telefoon) aside.zijbalk.open nav.menu { display: flex; }
+            .schil:not(.telefoon) aside.zijbalk.open .wie { display: block; margin-top: 0; }
+            nav.menu .groep { padding-top: 8px; }
+            .schil > main { width: 100%; max-width: 100%; }
         }
         main { max-width: 30rem; margin: 8vh auto; padding: 0 1rem; }
         main.breed { max-width: 60rem; margin-top: 2rem; }
@@ -125,6 +140,7 @@
             <svg viewBox="0 0 1792 2069" aria-hidden="true"><path d="M0 517 895 0l897 517v388h-362V725L1075 520v385H715V520L360 725v180H0zM0 1162h360v181l355 205v-386h360v386l355-205v-181h362v424l-897 483L0 1586z"/></svg>
             <span>H.METALWORKS<small>{{ str_contains(config('app.name'), 'test') ? 'testomgeving' : 'app' }}</small></span>
         </a>
+        <button type="button" class="menuknop" aria-expanded="false" onclick="var a=this.closest('aside');a.classList.toggle('open');this.setAttribute('aria-expanded',a.classList.contains('open'))">☰ Menu</button>
         @php
             $rol = auth()->user()->rol->value;
             $ico = [
