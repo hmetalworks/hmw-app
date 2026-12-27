@@ -54,7 +54,7 @@ class KlokkenTest extends TestCase
         $this->als($this->piet)->post(route('klokken.start', 20000))->assertRedirect(route('klokken.opdracht', 20000));
         $this->assertSame(1, Klokregel::lopend()->where('opdracht_id', $this->walsen->id)->where('user_id', $this->piet->id)->count());
 
-        $this->als($this->piet)->get('/k/20000')->assertOk()->assertSee('STOP')->assertSee('bezig sinds 08:57')->assertDontSee('▶');
+        $this->als($this->piet)->get('/k/20000')->assertOk()->assertSee('STOP')->assertSee('bezig sinds 08:57')->assertDontSee('START');
         $this->als($this->piet)->get(route('medewerker.start'))->assertSee('Bezig sinds 08:57')->assertSee('20000 · Walsen koker');
 
         $this->travelTo('2027-01-12 12:12');

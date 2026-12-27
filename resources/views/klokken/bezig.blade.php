@@ -13,12 +13,12 @@
 
 <form method="post" action="{{ route('klokken.pauze') }}">
     @csrf
-    <button type="submit" class="groteknop pauze">❚❚&nbsp; PAUZE</button>
+    <button type="submit" class="groteknop pauze">@include('klokken.icoon', ['i' => 'pauze']) PAUZE</button>
 </form>
 
 <form method="post" action="{{ route('klokken.stop') }}">
     @csrf
-    <button type="submit" class="groteknop stop">■&nbsp; STOP</button>
+    <button type="submit" class="groteknop stop">@include('klokken.icoon', ['i' => 'stop']) STOP</button>
 </form>
 
 <script>

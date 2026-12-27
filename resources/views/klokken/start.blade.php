@@ -14,7 +14,7 @@
     @endif
     <form method="post" action="{{ route('klokken.start', $opdracht->nummer) }}">
         @csrf
-        <button type="submit" class="groteknop start">▶&nbsp; START</button>
+        <button type="submit" class="groteknop start">@include('klokken.icoon', ['i' => 'start']) START</button>
     </form>
     <p class="uitleg">Tik op start als je begint aan deze opdracht</p>
 @endif

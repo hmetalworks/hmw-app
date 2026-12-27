@@ -7,13 +7,13 @@
 
 <div class="teller">
     <div class="klein">Klok staat op pauze</div>
-    <div class="tijd">❚❚</div>
+    <div class="tijd" style="font-size:40px">Pauze</div>
     <div class="klein">Vandaag op deze opdracht: {{ \App\Support\Bedrag::getal($vandaag / 60) }} u</div>
 </div>
 
 <form method="post" action="{{ route('klokken.start', $opdracht->nummer) }}">
     @csrf
-    <button type="submit" class="groteknop start" style="height:140px">▶&nbsp; VERDER</button>
+    <button type="submit" class="groteknop start">@include('klokken.icoon', ['i' => 'start']) VERDER</button>
 </form>
 <form method="post" action="{{ route('klokken.klaar') }}">
     @csrf
