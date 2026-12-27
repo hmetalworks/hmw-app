@@ -151,6 +151,14 @@ class KlokkenController extends Controller
             ->whereBetween('start', [$klok->start->copy()->startOfDay(), $klok->start->copy()->endOfDay()]))->orderBy('id')->get();
     }
 
+    /** Netto seconden van eerdere, gestopte regels van deze persoon op deze opdracht op de dag van $klok (pauzes eraf). */
+    private function eerderVandaagSeconden(Klokregel $klok): int
+    {
+        return (int) Klokregel::where('user_id', $klok->user_id)->where('opdracht_id', $klok->opdracht_id)->whereKeyNot($klok->id)
+            ->whereNotNull('stop')->where('start', '>=', $klok->start->copy()->startOfDay())->where('start', '<', $klok->start)
+            ->get()->sum(fn (Klokregel $k) => max(0, (int) $k->start->diffInSeconds($k->stop) - 60 * Pauzes::minuten($k->start, $k->stop)));
+    }
+
     private function bezig(Klokregel $klok): View
     {
         return view('klokken.bezig', [
@@ -165,6 +173,8 @@ class KlokkenController extends Controller
                     today()->setTimeFromTimeString($p[1])->getTimestampMs(),
                 ])->all(),
                 'eerder' => $klok->start->isToday() ? 0 : Pauzes::minuten($klok->start, today()),
+                // Na Pauze → Verder telt de teller door: eerdere (gestopte) tijd vandaag op deze opdracht, in seconden.
+                'basis' => $this->eerderVandaagSeconden($klok),
             ],
         ]);
     }
