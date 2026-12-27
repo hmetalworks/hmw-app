@@ -86,6 +86,9 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     // Stap 3.3b: de werkplaats ziet opdrachten (zonder prijzen), maakt ze aan en print de bon.
+    // Stap 5: uren controleren (Werkplaats en Kantoor; geen bedragen).
+    Route::middleware('rol:kantoor,werkplaats')->get('/uren', [\App\Http\Controllers\UrenController::class, 'index'])->name('uren.index');
+
     Route::middleware('rol:kantoor,werkplaats')->prefix('opdrachten')->name('opdrachten.')->group(function () {
         Route::get('/', [OpdrachtenController::class, 'index'])->name('index');
         Route::get('/nieuw', [OpdrachtenController::class, 'create'])->name('create');
