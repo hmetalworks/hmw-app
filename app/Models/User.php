@@ -33,6 +33,12 @@ class User extends Authenticatable
         ];
     }
 
+    /** Stap 4: de klok die nu loopt (hooguit één per persoon). */
+    public function lopendeKlok(): ?Klokregel
+    {
+        return Klokregel::where('user_id', $this->id)->lopend()->with('opdracht')->latest('start')->first();
+    }
+
     public function heeftTweestaps(): bool
     {
         return $this->tweestaps_bevestigd_op !== null && $this->tweestaps_geheim !== null;

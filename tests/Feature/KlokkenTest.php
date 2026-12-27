@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Klokken\Pauzes;
+use App\Models\Klokregel;
+use App\Models\Opdracht;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Stap 4a: klokken met de telefoon (QR → start → stop), pauzes eraf, uren op de opdracht. */
+class KlokkenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $piet;
+
+    private Opdracht $walsen;
+
+    private Opdracht $trolley;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2027-01-12 08:57');
+        $this->piet = User::factory()->medewerker()->create(['name' => 'Piet Test']);
+        $this->walsen = Opdracht::create(['nummer' => 20000, 'relatie_naam' => 'Voorbeeld Klant B.V.', 'onderwerp' => 'Walsen koker', 'datum' => '2027-01-06']);
+        $this->trolley = Opdracht::create(['nummer' => 20001, 'relatie_naam' => 'Voorbeeld Staal B.V.', 'onderwerp' => 'Trolley', 'datum' => '2027-01-06']);
+    }
+
+    private function als(User $user): static
+    {
+        return $this->actingAs($user)->withSession(['ingelogd_op' => now()->getTimestamp()]);
+    }
+
+    public function test_pauzes_gaan_eraf(): void
+    {
+        $t = fn ($s) => Carbon::parse($s);
+        $this->assertSame(20, Pauzes::minuten($t('2027-01-12 08:57'), $t('2027-01-12 12:12')));
+        $this->assertSame(175, Pauzes::gewerkt($t('2027-01-12 08:57'), $t('2027-01-12 12:12')));
+        $this->assertSame(10, Pauzes::minuten($t('2027-01-12 10:10'), $t('2027-01-12 11:00')), 'halve pauze');
+        $this->assertSame(0, Pauzes::minuten($t('2027-01-12 14:00'), $t('2027-01-12 16:00')));
+        $this->assertSame(50, Pauzes::minuten($t('2027-01-12 07:30'), $t('2027-01-12 16:00')), 'hele dag: 20 + 30');
+        $this->assertSame(100, Pauzes::minuten($t('2027-01-12 07:30'), $t('2027-01-13 16:00')), 'vergeten te stoppen: twee dagen');
+        $this->assertSame(20, Pauzes::minuten($t('2027-01-15 07:30'), $t('2027-01-15 13:30')), 'vrijdag alleen koffie');
+    }
+
+    /** Specificatie 03, test 5: QR scannen → starten → stoppen → uren staan op de juiste opdracht. */
+    public function test_qr_start_stop_uren_op_juiste_opdracht(): void
+    {
+        $this->als($this->piet)->get('/k/20000')->assertOk()->assertSee('Walsen koker')->assertSee('START')->assertDontSee('STOP');
+        $this->als($this->piet)->post(route('klokken.start', 20000))->assertRedirect(route('klokken.opdracht', 20000));
+        $this->assertSame(1, Klokregel::lopend()->where('opdracht_id', $this->walsen->id)->where('user_id', $this->piet->id)->count());
+
+        $this->als($this->piet)->get('/k/20000')->assertOk()->assertSee('STOP')->assertSee('bezig sinds 08:57')->assertDontSee('▶');
+        $this->als($this->piet)->get(route('medewerker.start'))->assertSee('Bezig sinds 08:57')->assertSee('20000 · Walsen koker');
+
+        $this->travelTo('2027-01-12 12:12');
+        $klok = Klokregel::first();
+        $this->als($this->piet)->post(route('klokken.stop'))->assertRedirect(route('klokken.gestopt', $klok));
+        $this->als($this->piet)->get(route('klokken.gestopt', $klok))->assertOk()
+            ->assertSee('08:57 – 12:12 · 2,92 u')->assertSee('20 min');
+
+        $this->assertSame(175, $this->walsen->fresh()->geklokteMinuten());
+        $this->assertSame(0, $this->trolley->fresh()->geklokteMinuten());
+        $this->assertNull($this->piet->lopendeKlok());
+    }
+
+    public function test_start_op_andere_opdracht_stopt_de_vorige(): void
+    {
+        $this->als($this->piet)->post(route('klokken.start', 20000));
+        $this->travelTo('2027-01-12 09:30');
+        $this->als($this->piet)->get('/k/20001')->assertSee('Je klok loopt nog op')->assertSee('START');
+        $this->als($this->piet)->post(route('klokken.start', 20001));
+        $this->als($this->piet)->post(route('klokken.start', 20001)); // dubbel getikt
+
+        $this->assertSame(2, Klokregel::count());
+        $this->assertSame(33, $this->walsen->fresh()->geklokteMinuten());
+        $this->assertSame($this->trolley->id, $this->piet->lopendeKlok()->opdracht_id);
+    }
+
+    public function test_geklokte_uren_bij_de_opdracht_zonder_bedragen_voor_werkplaats(): void
+    {
+        Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 16:00']);
+        Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-12 07:30']);
+
+        $iwan = User::factory()->werkplaats()->create(['name' => 'Iwan Test']);
+        $this->als($iwan)->get(route('opdrachten.show', 20000))->assertOk()
+            ->assertSee('Geklokt')->assertSee('Piet Test')->assertSee('loopt')->assertSee('9,12 uur')->assertDontSee('€');
+        $this->als(User::factory()->kantoor()->create())->get(route('opdrachten.show', 20000))->assertOk()
+            ->assertSee('Geklokt')->assertSee('7:30 – 16:00', false);
+    }
+
+    public function test_alleen_eigen_gestopt_en_niet_op_afgeronde_opdracht(): void
+    {
+        $ander = User::factory()->medewerker()->create();
+        $klok = Klokregel::create(['user_id' => $ander->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-12 07:30', 'stop' => '2027-01-12 08:00']);
+        $this->als($this->piet)->get(route('klokken.gestopt', $klok))->assertNotFound();
+
+        $this->walsen->update(['gearchiveerd_op' => now()]);
+        $this->als($this->piet)->get('/k/20000')->assertSee('afgerond')->assertDontSee('START');
+        $this->als($this->piet)->post(route('klokken.start', 20000))->assertStatus(409);
+        $this->als($this->piet)->post(route('klokken.stop'))->assertRedirect(route('start'));
+    }
+}

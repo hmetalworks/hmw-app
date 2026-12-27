@@ -131,6 +131,10 @@
 
         @include('offertes.opbrengst', ['soort' => 'opdracht'])
 
+        @unless ($concept)
+            @include('opdrachten.geklokt')
+        @endunless
+
         @if ($opdracht->omschrijving)
             <section class="kaart klein-kaart"><h2>Omschrijving</h2><div class="voorgevormd">{{ $opdracht->omschrijving }}</div></section>
         @endif

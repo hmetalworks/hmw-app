@@ -105,12 +105,6 @@ class OpdrachtenController extends Controller
         ]);
     }
 
-    /** QR van de bon gescand: klokken komt in stap 4; tot dan alleen welke opdracht het is. */
-    public function klokken(int $nummer): View
-    {
-        return view('opdrachten.klokken', ['opdracht' => Opdracht::where('nummer', $nummer)->firstOrFail()]);
-    }
-
     public function show(Request $request, int $nummer): View
     {
         if (! $this->isKantoor($request)) {
