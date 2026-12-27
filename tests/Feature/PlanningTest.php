@@ -1,0 +1,114 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Opdracht;
+use App\Models\Planning;
+use App\Models\User;
+use App\Planning\Weekplanning;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Stap 6a: planning per werkweek (spec 01 §3). */
+class PlanningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $iwan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2027-01-12 09:00'); // dinsdag week 2
+        $this->iwan = User::factory()->werkplaats()->create(['name' => 'Iwan Test']);
+        User::factory()->medewerker()->count(2)->create();
+    }
+
+    private function als(User $user): static
+    {
+        return $this->actingAs($user)->withSession(['ingelogd_op' => now()->getTimestamp()]);
+    }
+
+    private function opdracht(int $nummer, ?string $lever, string $onderwerp = 'Klus'): Opdracht
+    {
+        return Opdracht::create(['nummer' => $nummer, 'relatie_naam' => 'Voorbeeld Klant B.V.', 'onderwerp' => $onderwerp,
+            'datum' => '2027-01-04', 'leverdatum' => $lever]);
+    }
+
+    public function test_volgorde_te_laat_bovenaan_zonder_leverdatum_onderaan_en_afgerond_niet(): void
+    {
+        $this->opdracht(20003, null, 'Zonder datum');
+        $this->opdracht(20002, '2027-01-20', 'Later');
+        $this->opdracht(20001, '2027-01-08', 'Te laat');
+        $this->opdracht(20004, '2027-01-14', 'Eerst');
+        $this->opdracht(20005, '2027-01-13')->forceFill(['gereed_op' => now()])->save();
+        $this->opdracht(20006, '2027-01-13')->update(['gearchiveerd_op' => now()]);
+
+        $this->assertSame([20001, 20004, 20002, 20003], Weekplanning::klussen()->map(fn ($k) => $k['opdracht']->nummer)->all());
+        $this->assertTrue(Weekplanning::klussen()->first()['te_laat']);
+
+        $this->als($this->iwan)->get(route('planning.index'))->assertOk()
+            ->assertSeeInOrder(['Te laat', 'te laat', 'Eerst', 'Later', 'Zonder datum'])
+            ->assertSee('Wk 2')->assertSee('▲ lever', false)
+            ->assertDontSee('€');
+    }
+
+    public function test_uren_in_een_week_opslaan_wijzigen_en_weghalen(): void
+    {
+        $o = $this->opdracht(20001, '2027-01-22');
+
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-02', 'uren' => '7,5'])
+            ->assertOk()->assertJson(['uren' => 7.5, 'gepland' => 7.5]);
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-03', 'uren' => '4'])
+            ->assertJson(['gepland' => 11.5]);
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-02', 'uren' => '6'])
+            ->assertJson(['gepland' => 10]);
+        $this->assertSame(2, Planning::count());
+
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-02', 'uren' => ''])
+            ->assertJson(['uren' => 0, 'gepland' => 4]);
+        $this->assertSame(1, Planning::count());
+
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-03', 'uren' => 'veel'])
+            ->assertStatus(422);
+    }
+
+    public function test_benodigd_beschikbaar_en_bezetting(): void
+    {
+        $a = $this->opdracht(20001, '2027-01-22');
+        $b = $this->opdracht(20002, '2027-01-22');
+        Planning::create(['opdracht_id' => $a->id, 'jaar' => 2027, 'week' => 2, 'uren' => 40]);
+        Planning::create(['opdracht_id' => $b->id, 'jaar' => 2027, 'week' => 2, 'uren' => 20]);
+        $b->forceFill(['gereed_op' => now()])->save(); // telt niet meer mee
+
+        $weken = Weekplanning::weken(now()->toImmutable());
+        $this->assertSame('2027-01-11', $weken[0]->toDateString());
+        $this->assertSame(40.0, Weekplanning::benodigd($weken)['2027-02']);
+        // 2 medewerkers × (4 × 7,7 + 5,7) = 73 u; Iwan (werkplaats) telt nog niet mee.
+        $this->assertSame(73.0, Weekplanning::beschikbaar($weken)['2027-02']);
+
+        $this->assertSame('Rustig', Weekplanning::bezetting(40, 72.8)['label']);
+        $this->assertSame('Goed bezet', Weekplanning::bezetting(60, 72.8)['label']);
+        $this->assertSame('Vol', Weekplanning::bezetting(70, 72.8)['label']);
+        $this->assertSame('Geen mensen', Weekplanning::bezetting(5, 0)['label']);
+    }
+
+    public function test_weeknummer_op_de_bon_is_de_eerste_geplande_week(): void
+    {
+        $o = $this->opdracht(20001, '2027-01-29'); // leverweek 4
+        $this->assertSame(4, $o->weeknummer());
+        Planning::create(['opdracht_id' => $o->id, 'jaar' => 2027, 'week' => 3, 'uren' => 5]);
+        Planning::create(['opdracht_id' => $o->id, 'jaar' => 2027, 'week' => 2, 'uren' => 5]);
+        $this->assertSame(2, $o->weeknummer());
+    }
+
+    public function test_afgeronde_opdracht_niet_te_plannen_en_medewerker_mag_niet(): void
+    {
+        $o = $this->opdracht(20001, '2027-01-22');
+        $o->forceFill(['gereed_op' => now()])->save();
+        $this->als($this->iwan)->postJson(route('planning.cel'), ['opdracht' => $o->id, 'week' => '2027-02', 'uren' => 3])->assertStatus(422);
+
+        $piet = User::factory()->medewerker()->create();
+        $this->als($piet)->get(route('planning.index'))->assertForbidden();
+    }
+}
