@@ -19,7 +19,7 @@
     .titel { padding-left: 4mm !important; }
     .titel .nr { font-size: 9.5pt; color: #4b5563; }
     .titel .naam { font-size: 17pt; font-weight: bold; line-height: 1.15; }
-    .titel .klant { font-size: 11.5pt; }
+    .titel .klant { font-size: 12.5pt; margin-top: .5mm; }
     .qr { width: 26mm; text-align: center; font-size: 6.5pt; color: #4b5563; }
     .qr img { width: 24mm; height: 24mm; }
     .gegevens { width: 100%; border-collapse: collapse; margin-top: 5mm; border: .6pt solid #d1d5db; }
@@ -46,8 +46,8 @@
     </td>
     <td class="titel">
         <div class="nr">Opdracht {{ $opdracht->nummer }}</div>
-        <div class="naam">{{ $opdracht->onderwerp }}</div>
-        <div class="klant">{{ $opdracht->relatie_naam }}</div>
+        <div class="naam">{{ $opdracht->relatie_naam ?: 'Geen klant' }}</div>
+        <div class="klant">{{ $opdracht->onderwerp }}</div>
     </td>
     <td class="qr"><img src="{{ $qr }}" alt=""><br>Scan om te klokken</td>
 </tr></table>

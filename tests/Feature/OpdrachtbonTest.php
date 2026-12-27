@@ -49,6 +49,7 @@ class OpdrachtbonTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/€|87,65|12,34|9,99|43,21|EUR/', $html);
         $this->assertStringNotContainsString('poedercoaten', $html);
         $this->assertStringNotContainsString('Iwan Test', $html, 'geen medewerkers op de bon');
+        $this->assertStringContainsString('<div class="naam">Voorbeeld Klant B.V.</div>', $html, 'klantnaam eerst en dik');
         $this->assertStringNotContainsString('Ref. klant', $html);
         $this->assertStringNotContainsString('Tekeningen', $html, 'tekeningen komen vaak later; niet op de bon');
         $this->assertStringContainsString('Ja&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee', $html);
