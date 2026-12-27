@@ -59,7 +59,11 @@ class OpdrachtGereedTest extends TestCase
         $this->als($this->iwan)->put(route('uren.bijwerken', $klok), ['start' => '07:30', 'stop' => '15:00', 'opdracht_id' => $this->walsen->id])->assertForbidden();
         $this->als($this->iwan)->delete(route('uren.weghalen', $klok))->assertForbidden();
         $this->als($this->iwan)->post(route('uren.toevoegen'), ['medewerker' => $this->piet->id, 'dag' => '2027-01-10', 'start' => '08:00', 'stop' => '09:00', 'opdracht_id' => $this->walsen->id])->assertSessionHasErrors('opdracht_id');
-        $this->als($this->piet)->post(route('klokken.start', 20000))->assertStatus(409);
+        $this->als($this->piet)->post(route('klokken.start', 20000))->assertRedirect(route('klokken.opdracht', 20000));
+        $this->assertSame(0, Klokregel::lopend()->count());
+        $this->als($this->piet)->get('/k/20000')->assertOk()->assertSee('Reeds afgerond')->assertDontSee('START');
+        $this->walsen->medewerkers()->attach($this->piet->id);
+        $this->als($this->piet)->get(route('medewerker.start'))->assertDontSee('Walsen koker');
 
         // Heropenen.
         $this->als($this->iwan)->from(route('opdrachten.show', 20000))->delete(route('opdrachten.heropenen', 20000))->assertSessionHas('melding');
