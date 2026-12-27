@@ -87,6 +87,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     });
     // Stap 3.3b: de werkplaats ziet opdrachten (zonder prijzen), maakt ze aan en print de bon.
     // Stap 5: uren controleren (Werkplaats en Kantoor; geen bedragen).
+    Route::middleware('rol:kantoor,werkplaats')->group(function () {
+        Route::post('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'gereed'])->whereNumber('nummer')->name('opdrachten.gereed');
+        Route::delete('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'heropenen'])->whereNumber('nummer')->name('opdrachten.heropenen');
+    });
     Route::middleware('rol:kantoor,werkplaats')->prefix('uren')->name('uren.')->controller(\App\Http\Controllers\UrenController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/regel/nieuw', 'create')->name('nieuw');

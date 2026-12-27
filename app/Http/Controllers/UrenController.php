@@ -49,6 +49,7 @@ class UrenController extends Controller
     /** Stap 5b: één regel aanpassen (tijd, opdracht) of weghalen. */
     public function edit(Klokregel $klokregel): View
     {
+        abort_if($klokregel->isVastgelegd(), 403, 'Opdracht '.$klokregel->opdracht->nummer.' is gereed gemeld: de uren liggen vast. Heropen de opdracht om te wijzigen.');
         return view('uren.regel', [
             'klok' => $klokregel->load('opdracht', 'user', 'correcties.user', 'correcties.oudeOpdracht'),
             'medewerker' => $klokregel->user,
@@ -59,6 +60,7 @@ class UrenController extends Controller
 
     public function update(Request $request, Klokregel $klokregel): RedirectResponse
     {
+        abort_if($klokregel->isVastgelegd(), 403, 'Opdracht '.$klokregel->opdracht->nummer.' is gereed gemeld: de uren liggen vast. Heropen de opdracht om te wijzigen.');
         $g = $this->gegevens($request);
         [$start, $stop] = $this->tijden($klokregel->start->toDateString(), $g);
         Tijdcontrole::controleer($klokregel->user_id, $start, $stop, $klokregel->id, 'Pas die eerst aan of haal hem weg.');
@@ -81,6 +83,7 @@ class UrenController extends Controller
 
     public function destroy(Request $request, Klokregel $klokregel): RedirectResponse
     {
+        abort_if($klokregel->isVastgelegd(), 403, 'Opdracht '.$klokregel->opdracht->nummer.' is gereed gemeld: de uren liggen vast. Heropen de opdracht om te wijzigen.');
         $reden = trim((string) $request->input('reden_weg')) ?: null;
         DB::transaction(function () use ($request, $klokregel, $reden) {
             Klokcorrectie::create([
@@ -137,9 +140,10 @@ class UrenController extends Controller
             'start' => [$alleenUren ? 'nullable' : 'required', 'date_format:H:i'],
             'stop' => [$alleenUren ? 'nullable' : 'required', 'date_format:H:i'],
             'uren' => [$alleenUren ? 'required' : 'nullable', 'numeric', 'min:0.1', 'max:12'],
-            'opdracht_id' => ['required', 'integer', 'exists:opdrachten,id'],
+            'opdracht_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('opdrachten', 'id')->whereNull('gereed_op')],
             'reden' => ['nullable', 'string', 'max:500'],
-        ], ['stop.required' => 'Vul in hoe laat hij gestopt is.', 'uren.required' => 'Vul het aantal uren in.'],
+        ], ['stop.required' => 'Vul in hoe laat hij gestopt is.', 'uren.required' => 'Vul het aantal uren in.',
+            'opdracht_id.exists' => 'Deze opdracht is gereed gemeld; de uren liggen vast.'],
             ['start' => 'van', 'stop' => 'tot', 'opdracht_id' => 'opdracht', 'uren' => 'uren']);
     }
 
@@ -190,7 +194,7 @@ class UrenController extends Controller
     /** Open opdrachten (nieuwste eerst), plus de huidige als die al afgerond is. */
     private function opdrachtkeuze(?int $huidig): \Illuminate\Support\Collection
     {
-        return Opdracht::whereNull('gearchiveerd_op')->when($huidig, fn ($q) => $q->orWhere('id', $huidig))
+        return Opdracht::whereNull('gearchiveerd_op')->whereNull('gereed_op')->when($huidig, fn ($q) => $q->orWhere('id', $huidig))
             ->orderByDesc('nummer')->get(['id', 'nummer', 'onderwerp', 'relatie_naam']);
     }
 }

@@ -1,6 +1,7 @@
 {{-- Stap 4a: geklokte uren op de opdracht (kantoor en werkplaats; geen bedragen). Compact voor de smalle kolom. --}}
 @php
     use App\Support\Bedrag;
+    $opdracht->loadMissing('gereedDoor');
     $klokregels = $opdracht->klokregels()->with('user', 'correcties.user', 'correcties.oudeOpdracht', 'waterjet', 'fotos')->get();
     $geklokt = $klokregels->sum(fn ($k) => $k->minuten()) / 60;
     $waterjet = $klokregels->sum(fn ($k) => $k->waterjetMinuten());
@@ -23,6 +24,22 @@
         <div class="zacht klein">{{ $procent }}% van gecalculeerd</div>
     @elseif ($nacalculatie)
         <div class="zacht klein">Nacalculatie</div>
+    @endif
+
+    @if ($opdracht->isGereed())
+        <div class="gereedvak">
+            <strong>✓ Gereed gemeld</strong> <span class="zacht klein">{{ $opdracht->gereed_op->format('d-m-Y H:i') }} door {{ $opdracht->gereedDoor?->name ?? '?' }}</span>
+            <div class="zacht klein">De uren zijn goedgekeurd en liggen vast. Er kan niet meer op geklokt worden.</div>
+            <form method="post" action="{{ route('opdrachten.heropenen', $opdracht->nummer) }}" onsubmit="return confirm('Opdracht heropenen? Er kan dan weer geklokt en gewijzigd worden.')">
+                @csrf @method('delete')<button type="submit" class="linkknop">Heropenen</button></form>
+        </div>
+    @else
+        <form method="post" action="{{ route('opdrachten.gereed', $opdracht->nummer) }}" class="gereedform"
+              onsubmit="return confirm('Opdracht {{ $opdracht->nummer }} gereed melden? De geklokte uren ({{ Bedrag::getal($geklokt) }} u) worden goedgekeurd en liggen dan vast.')">
+            @csrf<button type="submit" class="knop klein">Gereed melden</button>
+            <span class="zacht klein">Uren worden dan goedgekeurd.</span>
+        </form>
+        @error('gereed') <p class="fout klein">{{ $message }}</p> @enderror
     @endif
 
     @if ($klokregels->isEmpty())
@@ -92,5 +109,9 @@
     .geklokt .alleregels .r1 { display: flex; justify-content: space-between; gap: 8px; }
     .geklokt .correctie { font-size: 12px; color: #b45309; }
     .geklokt .klein { font-size: 12px; }
+    .geklokt .gereedvak { margin-top: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 10px; }
+    .geklokt .gereedvak strong { color: #166534; }
+    .geklokt .linkknop { background: none; border: 0; padding: 0; margin-top: 4px; color: var(--zwart); text-decoration: underline; cursor: pointer; font: inherit; font-size: 12px; }
+    .geklokt .gereedform { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .geklokt.klein-kaart { padding: 16px; border-radius: 12px; }
 </style>

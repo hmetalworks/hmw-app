@@ -17,7 +17,7 @@
             @php $kan = $k->magWijzigenDoor(auth()->user()); @endphp
             <a class="urenregel{{ $kan ? '' : ' uit' }}" @if ($kan) href="{{ route('klokken.wijzigen', $k) }}" @endif>
                 <span><span class="tijden">{{ $k->start->format('H:i') }} – {{ $k->isLopend() ? 'loopt' : $k->stop->format('H:i') }}</span>
-                    <span class="klein">{{ $k->opdracht->nummer }} · {{ $k->opdracht->onderwerp }}@foreach ($k->waterjet as $w) · waterjet {{ $w->tekst() }} @endforeach @if ($k->opmerking || $k->fotos->isNotEmpty()) · opmerking @endif @if ($k->correcties->isNotEmpty()) · <em>aangepast</em>@endif</span></span>
+                    <span class="klein">{{ $k->opdracht->nummer }} · {{ $k->opdracht->onderwerp }}@foreach ($k->waterjet as $w) · waterjet {{ $w->tekst() }} @endforeach @if ($k->opmerking || $k->fotos->isNotEmpty()) · opmerking @endif @if ($k->correcties->isNotEmpty()) · <em>aangepast</em>@endif @if ($k->isVastgelegd()) · goedgekeurd @endif</span></span>
                 <span class="uren">{{ \App\Support\Bedrag::getal($k->minuten() / 60) }} u @if ($kan)<span class="pijl">›</span>@endif</span>
             </a>
         @endforeach

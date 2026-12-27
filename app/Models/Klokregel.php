@@ -43,7 +43,13 @@ class Klokregel extends Model
      */
     public function magWijzigenDoor(User $user): bool
     {
-        return $this->user_id === $user->id && ! $this->isLopend() && $this->start >= self::wijzigenVanaf();
+        return $this->user_id === $user->id && ! $this->isLopend() && $this->start >= self::wijzigenVanaf() && ! $this->isVastgelegd();
+    }
+
+    /** Stap 5c: de opdracht is gereed gemeld; de uren zijn goedgekeurd en liggen vast. */
+    public function isVastgelegd(): bool
+    {
+        return (bool) $this->opdracht?->isGereed();
     }
 
     public static function wijzigenVanaf(): \Carbon\CarbonInterface
