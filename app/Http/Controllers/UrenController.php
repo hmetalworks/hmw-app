@@ -33,7 +33,8 @@ class UrenController extends Controller
             'rijen' => Dagcontrole::voor($dag),
             'norm' => Dagcontrole::werkdagMinuten($dag),
             'vorige' => $vorige,
-            'volgende' => $volgende->isFuture() ? null : $volgende,
+            // Volgende werkdag ligt in de toekomst (bijv. vrijdag → maandag op zondag)? Dan naar vandaag.
+            'volgende' => $dag->isToday() ? null : ($volgende->isFuture() ? CarbonImmutable::today() : $volgende),
         ]);
     }
 }

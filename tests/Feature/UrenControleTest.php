@@ -85,6 +85,11 @@ class UrenControleTest extends TestCase
     public function test_dag_kiezen_en_rechten(): void
     {
         $this->als($this->iwan)->get(route('uren.index', ['dag' => '2027-01-08']))->assertOk()->assertSee('Vrijdag 8 januari 2027')->assertSee('werkdag 5,7 uur');
+        // Vrijdag bekijken op zondag: › gaat naar vandaag (maandag ligt nog in de toekomst).
+        $this->travelTo('2027-01-10 09:00');
+        $this->als($this->iwan)->get(route('uren.index', ['dag' => '2027-01-08']))->assertSee(route('uren.index', ['dag' => '2027-01-10']), false);
+        $this->als($this->iwan)->get(route('uren.index', ['dag' => '2027-01-10']))->assertSee('aria-disabled="true"', false);
+        $this->travelTo('2027-01-12 07:45');
         $this->als($this->iwan)->get(route('uren.index', ['dag' => '2030-01-01']))->assertOk()->assertSee('Dinsdag 12 januari 2027');
         $this->als(User::factory()->kantoor()->create())->get(route('uren.index'))->assertOk();
         $this->als(User::factory()->medewerker()->create())->get(route('uren.index'))->assertForbidden();
