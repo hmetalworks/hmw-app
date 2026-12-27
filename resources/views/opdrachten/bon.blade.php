@@ -56,9 +56,13 @@
     <tr><td class="l">Leverdatum</td><td><b>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</b></td>
         <td class="l">Medewerkers</td><td>{{ $medewerkers ?: '—' }}</td></tr>
     <tr><td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td>
-        <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
+        @if ($uren !== null)
+            <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
+        @else
+            <td class="l">Uren</td><td><b>Nacalculatie</b></td></tr>
+        @endif
     <tr><td class="l">Ref. klant</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td>
-        <td class="l">Tekeningen</td><td>{{ $opdracht->map ? 'HMW-map '.$opdracht->nummer : '—' }}</td></tr>
+        <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
 </table>
 
 @foreach ($groepen as $g)
@@ -68,7 +72,7 @@
     </div>
 @endforeach
 
-<div class="vak"><div class="k">Materiaal intern</div><div class="b" style="height:30mm">Extern materiaal gebruikt?&nbsp;&nbsp; <span class="hokje"></span> Ja, zie computer&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee</div></div>
+<div class="vak"><div class="k">Materiaal intern</div><div class="b" style="height:30mm">Extern materiaal gebruikt?&nbsp;&nbsp; <span class="hokje"></span> Ja&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee</div></div>
 <div class="vak"><div class="k">Overig / opmerkingen</div><div class="b" style="height:24mm"></div></div>
 <div class="vak"><div class="k">Uren (alleen als klokken niet lukt)</div><div class="b" style="height:16mm"></div></div>
 </body>

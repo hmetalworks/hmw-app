@@ -32,18 +32,18 @@ final class OpdrachtbonPdf
     /** Alles wat op de bon komt (ook voor tests): geen enkel bedrag. */
     public static function gegevens(Opdracht $opdracht): array
     {
-        $opdracht->loadMissing('groepen.regels', 'contactpersoon', 'medewerkers');
-        $c = $opdracht->contactpersoon;
-        $telefoon = $c?->mobiel ?: $c?->telefoon;
+        $opdracht->loadMissing('groepen.regels', 'contactpersoon', 'relatie', 'medewerkers');
         $qr = (new Writer(new ImageRenderer(new RendererStyle(240, 1), new SvgImageBackEnd)))->writeString(self::klokLink($opdracht));
 
         return [
             'opdracht' => $opdracht,
             // Geplande week komt later uit de Planning (stap 6); tot dan de week van de leverdatum.
             'week' => $opdracht->leverdatum?->isoWeek(),
-            'contact' => trim(($opdracht->contactpersoon_naam ?? '').($telefoon ? ' · '.$telefoon : '')),
+            'contact' => $opdracht->contactpersoon_naam,
+            'telefoon' => self::telefoon($opdracht),
             'medewerkers' => $opdracht->medewerkers->pluck('name')->implode(', '),
-            'uren' => Berekening::uren($opdracht->telbareRegels()),
+            // Bij nacalculatie geen gecalculeerde uren op de bon (Stefan, 27-12-2026): de werkelijke uren tellen.
+            'uren' => $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie ? null : Berekening::uren($opdracht->telbareRegels()),
             'groepen' => $opdracht->groepen->reject->is_optie->values()->map(fn ($g, $i) => [
                 'letter' => $g->letter($i),
                 'naam' => $g->naam ?: 'Groep '.$g->letter($i),
@@ -53,6 +53,25 @@ final class OpdrachtbonPdf
             'qr' => 'data:image/svg+xml;base64,'.base64_encode($qr),
             'fonts' => resource_path('pdf/fonts'),
         ];
+    }
+
+    /**
+     * Telefoon van de klant (Stefan, 27-12-2026): bij voorkeur een 06-nummer, anders de vaste lijn.
+     * Eerst van de contactpersoon, dan van de relatie.
+     */
+    public static function telefoon(Opdracht $opdracht): ?string
+    {
+        $c = $opdracht->contactpersoon;
+        $r = $opdracht->relatie;
+        $nummers = array_values(array_filter(array_map(fn ($n) => trim((string) $n),
+            [$c?->mobiel, $c?->telefoon, $r?->mobiel, $r?->telefoon])));
+        foreach ($nummers as $nummer) {
+            if (preg_match('/^(06|\+316|00316)/', preg_replace('/[\s\-().]/', '', $nummer))) {
+                return $nummer;
+            }
+        }
+
+        return $nummers[0] ?? null;
     }
 
     public static function maak(Opdracht $opdracht): string

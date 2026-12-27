@@ -41,14 +41,50 @@ class OpdrachtbonTest extends TestCase
     {
         $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht))->render();
         foreach (['WEEK', '>2<', 'Opdracht 20000', 'Walsen koker', 'Voorbeeld Klant B.V.', 'do 14-01-2027', 'Els Vries', 'PO-12',
-            'Iwan Test', '6 uur', 'HMW-map 20000', 'A · Walsen', '3×', '6 ringen<br />', 'Materiaal intern', 'Overig / opmerkingen',
+            'Iwan Test', '6 uur', 'A · Walsen', '3×', '6 ringen<br />', 'Materiaal intern', 'Overig / opmerkingen',
             'Uren (alleen als klokken niet lukt)', 'data:image/svg+xml;base64,'] as $tekst) {
             $this->assertStringContainsString($tekst, $html);
         }
         // Geen prijzen, ook niet van de optie (die staat niet op de bon).
         $this->assertDoesNotMatchRegularExpression('/€|87,65|12,34|9,99|43,21|EUR/', $html);
         $this->assertStringNotContainsString('poedercoaten', $html);
+        $this->assertStringNotContainsString('Tekeningen', $html, 'tekeningen komen vaak later; niet op de bon');
+        $this->assertStringContainsString('Ja&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee', $html);
         $this->assertStringContainsString(route('klokken.opdracht', 20000), OpdrachtbonPdf::klokLink($this->opdracht));
+    }
+
+    public function test_bij_nacalculatie_geen_gecalculeerde_uren(): void
+    {
+        $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Nacalculatie]);
+        $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render();
+        $this->assertStringContainsString('Nacalculatie', $html);
+        $this->assertStringNotContainsString('Gecalculeerd', $html);
+        $this->assertStringNotContainsString('6 uur', $html);
+
+        $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Delen]);
+        $this->assertStringContainsString('6 uur', view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render());
+    }
+
+    public function test_telefoon_bij_voorkeur_06_anders_vaste_lijn(): void
+    {
+        $relatie = \App\Models\Relatie::create(['soort' => \App\Enums\RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Klant B.V.', 'klantnummer' => 1000001, 'telefoon' => '0297-123456']);
+        $els = \App\Models\Contactpersoon::create(['relatie_id' => $relatie->id, 'voornaam' => 'Els', 'achternaam' => 'Vries', 'telefoon' => '020-7654321']);
+        $this->opdracht->update(['relatie_id' => $relatie->id, 'contactpersoon_id' => $els->id]);
+        $telefoon = fn () => OpdrachtbonPdf::telefoon($this->opdracht->fresh());
+
+        $this->assertSame('020-7654321', $telefoon(), 'geen 06: vaste lijn van de contactpersoon');
+        $relatie->update(['mobiel' => '06-11112222']);
+        $this->assertSame('06-11112222', $telefoon(), '06 van de relatie gaat voor een vaste lijn');
+        $els->update(['telefoon' => '+31 6 3333 4444']);
+        $this->assertSame('+31 6 3333 4444', $telefoon(), '06 van de contactpersoon eerst, ook in het veld telefoon');
+        $this->opdracht->update(['contactpersoon_id' => null]);
+        $this->assertSame('06-11112222', $telefoon());
+        $relatie->update(['mobiel' => null]);
+        $this->assertSame('0297-123456', $telefoon());
+
+        $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render();
+        $this->assertStringContainsString('Telefoon', $html);
+        $this->assertStringContainsString('0297-123456', $html);
     }
 
     public function test_bon_printen_en_qr_link(): void
