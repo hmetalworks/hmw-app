@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * open, of gefactureerd en gearchiveerd.
  */
 #[Fillable(['nummer', 'offerte_id', 'relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam', 'onderwerp',
-    'klantreferentie', 'datum', 'leverdatum', 'leverdatum_in_app', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
+    'klantreferentie', 'datum', 'leverdatum', 'leverdatum_in_app', 'montage_datum', 'montage_tijd', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
 // gereed_op / gereed_door alleen via OpdrachtGereedController (forceFill).
 class Opdracht extends Model
 {
@@ -42,6 +42,7 @@ class Opdracht extends Model
             'datum' => 'date',
             'leverdatum' => 'date',
             'leverdatum_in_app' => 'boolean',
+            'montage_datum' => 'date',
             'factureren_op' => FacturerenOp::class,
             'gearchiveerd_op' => 'datetime',
             'gereed_op' => 'datetime',
@@ -58,6 +59,17 @@ class Opdracht extends Model
     public function planningen(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Planning::class)->orderBy('jaar')->orderBy('week');
+    }
+
+    /** Montage op een vaste dag, bijv. "wo 13-01-2027 08:00" (kort: "wo 13 08:00"). */
+    public function montageTekst(bool $kort = false): ?string
+    {
+        if ($this->montage_datum === null) {
+            return null;
+        }
+        $datum = $this->montage_datum->locale('nl')->isoFormat($kort ? 'dd D' : 'dd DD-MM-YYYY');
+
+        return trim($datum.' '.($this->montage_tijd ?? ''));
     }
 
     /** Weeknummer voor de bon (Stefan, 27-12-2026): eerste geplande week; niet gepland → week van de leverdatum. */

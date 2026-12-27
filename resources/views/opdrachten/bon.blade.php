@@ -57,7 +57,7 @@
         <td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td></tr>
     <tr><td class="l">Uren</td><td>{{ $uren !== null ? Bedrag::getal($uren).' uur' : 'Nacalculatie' }}</td>
         <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
-    <tr><td></td><td></td>
+    <tr><td class="l">{{ $opdracht->montage_datum ? 'Montage' : '' }}</td><td><strong>{{ $opdracht->montage_datum ? ucfirst($opdracht->montageTekst()) : '' }}</strong></td>
         <td class="l">Referentie</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td></tr>
 </table>
 

@@ -129,6 +129,22 @@ class PlanningTest extends TestCase
         $this->als($this->iwan)->postJson(route('planning.leverdatum'), ['opdracht' => $o->id, 'leverdatum' => 'morgen'])->assertStatus(422);
     }
 
+    public function test_montage_op_een_vaste_dag(): void
+    {
+        $o = $this->opdracht(20001, '2027-01-22', 'Hek plaatsen');
+        $this->als($this->iwan)->postJson(route('opdrachten.montage', 20001), ['montage_datum' => '2027-01-13', 'montage_tijd' => '08:00'])
+            ->assertOk()->assertJson(['tekst' => 'wo 13-01-2027 08:00', 'kort' => 'wo 13 08:00', 'week' => '2027-02']);
+
+        $this->als($this->iwan)->get(route('planning.index'))->assertSee('🔧 wo 13 08:00');
+        $this->als($this->iwan)->get(route('opdrachten.show', 20001))->assertOk()->assertSee('Montage op')->assertSee('value="08:00"', false);
+        $this->assertStringContainsString('Wo 13-01-2027 08:00', view('opdrachten.bon', \App\Opdrachten\OpdrachtbonPdf::gegevens($o->fresh()))->render());
+
+        $this->als($this->iwan)->postJson(route('opdrachten.montage', 20001), ['montage_datum' => null, 'montage_tijd' => '08:00'])
+            ->assertJson(['tekst' => null]);
+        $this->assertNull($o->fresh()->montage_tijd, 'zonder datum geen tijd');
+        $this->als($this->iwan)->postJson(route('opdrachten.montage', 20001), ['montage_datum' => '2027-01-13', 'montage_tijd' => '8 uur'])->assertStatus(422);
+    }
+
     public function test_weeknummer_op_de_bon_is_de_eerste_geplande_week(): void
     {
         $o = $this->opdracht(20001, '2027-01-29'); // leverweek 4

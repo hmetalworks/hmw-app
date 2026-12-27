@@ -49,6 +49,7 @@
 
 <div class="kopgegevens">
     <div><span class="zacht klein">Leverdatum</span><div>{{ $opdracht->leverdatum?->format('d-m-Y') ?? '—' }}</div></div>
+    @if ($opdracht->exists && ! $concept) @include('opdrachten.montage') @endif
     <div><span class="zacht klein">Factureren op</span><div>{{ $opdracht->factureren_op?->label() ?? 'Vaste prijs' }}</div></div>
     <div><span class="zacht klein">Medewerkers</span><div>{{ $opdracht->medewerkers->pluck('name')->implode(', ') ?: '—' }}</div></div>
     <div><span class="zacht klein">Map met tekeningen</span><div>
