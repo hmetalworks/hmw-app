@@ -121,8 +121,9 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   Signalen: klok niet gestopt, klok liep door naar een volgende dag, minder of meer dan de werkdag (marge 15 min), niet geklokt
   (actieve medewerkers), geklokt in het weekend. "Niet ingepland" komt met de planning. Feestdagen nog niet.
 - **5b Corrigeren:** Iwan of Stefan past tijd en opdracht aan, voegt een regel toe of haalt er een weg; oude waarde bewaard.
-- **5c Goedkeuren:** per medewerker per dag; daarna kan de medewerker niet meer wijzigen; alleen goedgekeurde uren tellen mee in
-  de nacalculatie.
+- **5c Goedkeuren per opdracht (besluit Stefan 27-12-2026):** niet dagelijks. Het overzicht (5a) is om in te zien en te schakelen.
+  Goedkeuren gebeurt aan het einde van de klus, bij het afmelden (nu: archiveren): bij de opdracht alle geklokte uren per persoon,
+  één knop "Uren goedkeuren". Daarna kan de medewerker ze niet meer wijzigen en gaan ze naar de nacalculatie.
 
 ## Stap 6 – Planning (afspraken)
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de

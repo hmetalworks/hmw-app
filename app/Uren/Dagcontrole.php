@@ -27,7 +27,7 @@ class Dagcontrole
         };
     }
 
-    /** Vorige werkdag (Iwan controleert elke ochtend de vorige werkdag). */
+    /** Vorige werkdag (Standaard de vorige werkdag, om in te zien). */
     public static function vorigeWerkdag(?CarbonImmutable $vanaf = null): CarbonImmutable
     {
         $dag = ($vanaf ?? CarbonImmutable::today())->subDay();
