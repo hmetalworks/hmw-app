@@ -145,6 +145,16 @@ class KlokkenTest extends TestCase
         $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
     }
 
+    /** Blok Geklokt: geklokt tegenover gecalculeerd, per persoon, opmerkingen apart. */
+    public function test_blok_geklokt_tegenover_gecalculeerd(): void
+    {
+        $this->walsen->groepen()->create(['naam' => 'Walsen', 'volgorde' => 1, 'aantal' => 1])->regels()->create(['product_naam' => 'Arbeid', 'omschrijving' => 'Arbeid', 'aantal' => '10', 'eenheid' => 'uur', 'verkoopprijs_cent' => 6500, 'inkoopprijs_cent' => 0, 'korting_procent' => 0, 'btw_procent' => 21, 'volgorde' => 1]);
+        Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 10:00', 'opmerking' => 'Kokers zijn op.']);
+        $iwan = User::factory()->werkplaats()->create();
+        $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('/ 10</span> u', false)->assertSee('van gecalculeerd')
+            ->assertSee('Opmerkingen')->assertSee('Kokers zijn op.')->assertSee('Alle regels tonen (1)')->assertDontSee('€');
+    }
+
     /** Stap 4d: Mijn dag toont de opdrachten waaraan de medewerker gekoppeld is, met Start. */
     public function test_mijn_dag_met_eigen_opdrachten(): void
     {
@@ -175,7 +185,7 @@ class KlokkenTest extends TestCase
 
         $iwan = User::factory()->werkplaats()->create(['name' => 'Iwan Test']);
         $this->als($iwan)->get(route('opdrachten.show', 20000))->assertOk()
-            ->assertSee('Geklokt')->assertSee('Piet Test')->assertSee('loopt')->assertSee('9,12 uur')->assertDontSee('€');
+            ->assertSee('Geklokt')->assertSee('Piet Test')->assertSee('loopt')->assertSee('9,12 u')->assertDontSee('€');
         $this->als(User::factory()->kantoor()->create())->get(route('opdrachten.show', 20000))->assertOk()
             ->assertSee('Geklokt')->assertSee('7:30 – 16:00', false);
     }
