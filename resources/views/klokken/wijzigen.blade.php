@@ -30,7 +30,7 @@
     <div class="klokkaart">
         <strong>Eerder aangepast</strong>
         @foreach ($klok->correcties as $c)
-            <div class="klein" style="margin-top:6px">{{ $c->created_at->format('d-m H:i') }} door {{ $c->user->name }}: was {{ $c->oud_start->format('H:i') }}–{{ $c->oud_stop?->format('H:i') ?? 'loopt' }}@if ($c->reden) · {{ $c->reden }}@endif</div>
+            <div class="klein" style="margin-top:6px">{{ $c->tekst() }}</div>
         @endforeach
     </div>
 @endif

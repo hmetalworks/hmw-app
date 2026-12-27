@@ -1,7 +1,7 @@
 {{-- Stap 4a: geklokte uren op de opdracht (kantoor en werkplaats; geen bedragen). Compact voor de smalle kolom. --}}
 @php
     use App\Support\Bedrag;
-    $klokregels = $opdracht->klokregels()->with('user', 'correcties.user', 'waterjet', 'fotos')->get();
+    $klokregels = $opdracht->klokregels()->with('user', 'correcties.user', 'correcties.oudeOpdracht', 'waterjet', 'fotos')->get();
     $geklokt = $klokregels->sum(fn ($k) => $k->minuten()) / 60;
     $waterjet = $klokregels->sum(fn ($k) => $k->waterjetMinuten());
     $nacalculatie = $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie;
@@ -60,7 +60,7 @@
                     <div class="zacht klein">{{ $k->start->format('H:i') }} – @if ($k->isLopend())<strong>loopt</strong>@else{{ $k->stop->format($k->stop->isSameDay($k->start) ? 'H:i' : 'd-m H:i') }}@endif
                         @foreach ($k->waterjet as $w) · waterjet {{ $w->tekst() }}@endforeach</div>
                     @foreach ($k->correcties as $c)
-                        <div class="correctie">Aangepast {{ $c->created_at->format('d-m H:i') }} door {{ $c->user->name }}: was {{ $c->oud_start->format('H:i') }}–{{ $c->oud_stop?->format('H:i') ?? 'loopt' }}@if ($c->reden) · {{ $c->reden }}@endif</div>
+                        <div class="correctie">{{ $c->tekst() }}</div>
                     @endforeach
                 </div>
             @endforeach

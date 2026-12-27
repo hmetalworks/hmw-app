@@ -35,20 +35,22 @@
             <span class="totaal">{{ $u($r['minuten']) }} uur @if ($norm) <span class="zacht">/ {{ $u($norm) }}</span>@endif</span>
             @if ($r['waterjet']) <span class="zacht">· waterjet {{ $r['waterjet'] }} min</span> @endif
             <span class="labels">@foreach ($r['signalen'] as $s)<span class="label signaal">{{ $s }}</span>@endforeach</span>
+            <a class="toevoegen" href="{{ route('uren.nieuw', ['medewerker' => $r['user']->id, 'dag' => $dag->toDateString()]) }}">+ Regel toevoegen</a>
         </div>
         @if ($r['regels']->isNotEmpty())
             <table class="urentabel">
-                <thead><tr><th>Tijd</th><th>Opdracht</th><th class="getal">Uren</th><th>Waterjet</th><th>Opmerking</th></tr></thead>
+                <thead><tr><th>Tijd</th><th>Opdracht</th><th class="getal">Uren</th><th>Waterjet</th><th>Opmerking</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($r['regels'] as $k)
                     <tr class="{{ $k->isLopend() && ! $dag->isToday() ? 'fout-rij' : '' }}">
                         <td class="nowrap">{{ $k->start->format('H:i') }} – {{ $k->isLopend() ? 'loopt' : $k->stop->format($k->stop->isSameDay($k->start) ? 'H:i' : 'd-m H:i') }}
-                            @if ($k->correcties->isNotEmpty())<div class="aangepast" title="@foreach ($k->correcties as $c){{ $c->created_at->format('d-m H:i') }} {{ $c->user->name }}: was {{ $c->oud_start->format('H:i') }}–{{ $c->oud_stop?->format('H:i') ?? 'loopt' }}{{ $c->reden ? ' ('.$c->reden.')' : '' }}&#10;@endforeach">aangepast · was {{ $k->correcties->last()->oud_start->format('H:i') }}–{{ $k->correcties->last()->oud_stop?->format('H:i') ?? 'loopt' }}</div>@endif
+                            @foreach ($k->correcties as $c)<div class="aangepast">{{ $c->tekst() }}</div>@endforeach
                         </td>
                         <td><a href="{{ route('opdrachten.show', $k->opdracht->nummer) }}">{{ $k->opdracht->nummer }}</a> · {{ $k->opdracht->onderwerp }}</td>
                         <td class="getal nowrap">{{ $k->isLopend() && ! $dag->isToday() ? '—' : $u($k->minuten()) }}</td>
                         <td>{!! $k->waterjet->map(fn ($w) => '<span class="nowrap">'.e($w->tekst()).'</span>')->implode('<br>') !!}</td>
                         <td>{{ $k->opmerking }}@if ($k->fotos->isNotEmpty()) <span class="zacht">· {{ $k->fotos->count() }} {{ $k->fotos->count() === 1 ? 'foto' : "foto's" }}</span>@endif</td>
+                        <td class="actie"><a class="knop klein licht" href="{{ route('uren.regel', $k) }}">{{ $k->isLopend() && ! $dag->isToday() ? 'Stop invullen' : 'Aanpassen' }}</a></td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -85,6 +87,8 @@
     .urentabel tr.fout-rij td { background: #fff7ed; }
     .urentabel .aangepast { font-size: 12px; color: #b45309; }
     .nowrap { white-space: nowrap; }
+    .urenkaartkop .toevoegen { margin-left: auto; font-size: 13px; }
+    .urentabel td.actie { text-align: right; width: 1%; white-space: nowrap; }
     .klein { font-size: 12px; }
 </style>
 @endpush

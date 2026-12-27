@@ -43,7 +43,7 @@ class Dagcontrole
      */
     public static function voor(CarbonImmutable $dag): Collection
     {
-        $regels = Klokregel::with('opdracht', 'user', 'waterjet', 'fotos', 'correcties.user')
+        $regels = Klokregel::with('opdracht', 'user', 'waterjet', 'fotos', 'correcties.user', 'correcties.oudeOpdracht')
             ->where('start', '>=', $dag->startOfDay())->where('start', '<=', $dag->endOfDay())
             ->orderBy('start')->get()->groupBy('user_id');
 

@@ -8,7 +8,6 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -29,7 +28,7 @@ class MijnUrenController extends Controller
     {
         abort_unless($klokregel->magWijzigenDoor($request->user()), 403, 'Deze tijd kun je niet meer wijzigen. Vraag het aan Iwan.');
 
-        return view('klokken.wijzigen', ['klok' => $klokregel->load('opdracht', 'correcties.user')]);
+        return view('klokken.wijzigen', ['klok' => $klokregel->load('opdracht', 'correcties.user', 'correcties.oudeOpdracht')]);
     }
 
     public function update(Request $request, Klokregel $klokregel): RedirectResponse
@@ -45,20 +44,7 @@ class MijnUrenController extends Controller
         $start = Carbon::parse($dag.' '.$gegevens['start']);
         $stop = Carbon::parse($dag.' '.$gegevens['stop']);
 
-        if ($stop <= $start) {
-            throw ValidationException::withMessages(['stop' => 'De eindtijd moet na de begintijd liggen.']);
-        }
-        if ($stop > now()) {
-            throw ValidationException::withMessages(['stop' => 'Je kunt geen tijd in de toekomst invullen.']);
-        }
-        $overlap = Klokregel::where('user_id', $klokregel->user_id)->whereKeyNot($klokregel->id)
-            ->where('start', '<', $stop)
-            ->where(fn ($q) => $q->whereNull('stop')->orWhere('stop', '>', $start))
-            ->with('opdracht')->first();
-        if ($overlap) {
-            throw ValidationException::withMessages(['start' => 'Dit valt over een andere tijd heen: '.$overlap->opdracht->nummer.', '
-                .$overlap->start->format('H:i').'–'.($overlap->stop?->format('H:i') ?? 'loopt').'. Pas die eerst aan.']);
-        }
+        \App\Uren\Tijdcontrole::controleer($klokregel->user_id, $start, $stop, $klokregel->id);
         if ($start->equalTo($klokregel->start) && $stop->equalTo($klokregel->stop)) {
             return redirect()->route('klokken.mijn')->with('melding', 'Niets gewijzigd.');
         }
@@ -67,6 +53,7 @@ class MijnUrenController extends Controller
             Klokcorrectie::create([
                 'klokregel_id' => $klokregel->id, 'user_id' => $request->user()->id,
                 'oud_start' => $klokregel->start, 'oud_stop' => $klokregel->stop,
+                'oud_opdracht_id' => $klokregel->opdracht_id, 'nieuw_opdracht_id' => $klokregel->opdracht_id,
                 'nieuw_start' => $start, 'nieuw_stop' => $stop, 'reden' => $gegevens['reden'] ?? null,
             ]);
             $klokregel->update(['start' => $start, 'stop' => $stop]);
