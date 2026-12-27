@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable(['nummer', 'offerte_id', 'relatie_id', 'relatie_naam', 'contactpersoon_id', 'contactpersoon_naam', 'onderwerp',
     'klantreferentie', 'datum', 'leverdatum', 'map', 'factureren_op', 'omschrijving', 'gearchiveerd_op', 'gripp_id'])]
+// gereed_op / gereed_door alleen via OpdrachtGereedController (forceFill).
 class Opdracht extends Model
 {
     use HeeftGroepen;
@@ -42,6 +43,7 @@ class Opdracht extends Model
             'leverdatum' => 'date',
             'factureren_op' => FacturerenOp::class,
             'gearchiveerd_op' => 'datetime',
+            'gereed_op' => 'datetime',
         ];
     }
 
@@ -49,6 +51,17 @@ class Opdracht extends Model
     public function isBewerkbaar(): bool
     {
         return $this->gripp_id === null;
+    }
+
+    /** Stap 5c: gereed gemeld (afgemeld); de uren zijn dan goedgekeurd en liggen vast. */
+    public function isGereed(): bool
+    {
+        return $this->gereed_op !== null;
+    }
+
+    public function gereedDoor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'gereed_door');
     }
 
     public function groepen(): HasMany

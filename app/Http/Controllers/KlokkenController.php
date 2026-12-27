@@ -39,6 +39,7 @@ class KlokkenController extends Controller
     {
         $opdracht = Opdracht::where('nummer', $nummer)->firstOrFail();
         abort_if($opdracht->gearchiveerd_op !== null, 409, 'Deze opdracht is afgerond.');
+        abort_if($opdracht->isGereed(), 409, 'Deze opdracht is gereed gemeld. Vraag Iwan om hem te heropenen.');
 
         DB::transaction(function () use ($request, $opdracht) {
             $lopend = $request->user()->lopendeKlok();

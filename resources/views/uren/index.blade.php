@@ -50,7 +50,7 @@
                         <td class="getal nowrap">{{ $k->isLopend() && ! $dag->isToday() ? '—' : $u($k->minuten()) }}</td>
                         <td>{!! $k->waterjet->map(fn ($w) => '<span class="nowrap">'.e($w->tekst()).'</span>')->implode('<br>') !!}</td>
                         <td>{{ $k->opmerking }}@if ($k->fotos->isNotEmpty()) <span class="zacht">· {{ $k->fotos->count() }} {{ $k->fotos->count() === 1 ? 'foto' : "foto's" }}</span>@endif</td>
-                        <td class="actie"><a class="knop klein licht" href="{{ route('uren.regel', $k) }}">{{ $k->isLopend() && ! $dag->isToday() ? 'Stop invullen' : 'Aanpassen' }}</a></td>
+                        <td class="actie">@if ($k->isVastgelegd())<span class="zacht klein" title="Opdracht gereed gemeld: uren goedgekeurd">🔒 gereed</span>@else<a class="knop klein licht" href="{{ route('uren.regel', $k) }}">{{ $k->isLopend() && ! $dag->isToday() ? 'Stop invullen' : 'Aanpassen' }}</a>@endif</td>
                     </tr>
                 @endforeach
                 </tbody>
