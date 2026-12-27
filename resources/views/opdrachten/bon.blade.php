@@ -56,7 +56,11 @@
     <tr><td class="l">Leverdatum</td><td><b>{{ $opdracht->leverdatum ? $opdracht->leverdatum->locale('nl')->isoFormat('dd DD-MM-YYYY') : '—' }}</b></td>
         <td class="l">Medewerkers</td><td>{{ $medewerkers ?: '—' }}</td></tr>
     <tr><td class="l">Contactpersoon</td><td>{{ $contact ?: '—' }}</td>
-        <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
+        @if ($uren !== null)
+            <td class="l">Gecalculeerd</td><td>{{ Bedrag::getal($uren) }} uur</td></tr>
+        @else
+            <td class="l">Uren</td><td><b>Nacalculatie</b></td></tr>
+        @endif
     <tr><td class="l">Ref. klant</td><td>{{ $opdracht->klantreferentie ?: '—' }}</td>
         <td class="l">Telefoon</td><td>{{ $telefoon ?: '—' }}</td></tr>
 </table>

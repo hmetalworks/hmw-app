@@ -53,6 +53,18 @@ class OpdrachtbonTest extends TestCase
         $this->assertStringContainsString(route('klokken.opdracht', 20000), OpdrachtbonPdf::klokLink($this->opdracht));
     }
 
+    public function test_bij_nacalculatie_geen_gecalculeerde_uren(): void
+    {
+        $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Nacalculatie]);
+        $html = view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render();
+        $this->assertStringContainsString('Nacalculatie', $html);
+        $this->assertStringNotContainsString('Gecalculeerd', $html);
+        $this->assertStringNotContainsString('6 uur', $html);
+
+        $this->opdracht->update(['factureren_op' => \App\Enums\FacturerenOp::Delen]);
+        $this->assertStringContainsString('6 uur', view('opdrachten.bon', OpdrachtbonPdf::gegevens($this->opdracht->fresh()))->render());
+    }
+
     public function test_telefoon_bij_voorkeur_06_anders_vaste_lijn(): void
     {
         $relatie = \App\Models\Relatie::create(['soort' => \App\Enums\RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Klant B.V.', 'klantnummer' => 1000001, 'telefoon' => '0297-123456']);

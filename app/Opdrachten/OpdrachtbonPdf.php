@@ -42,7 +42,8 @@ final class OpdrachtbonPdf
             'contact' => $opdracht->contactpersoon_naam,
             'telefoon' => self::telefoon($opdracht),
             'medewerkers' => $opdracht->medewerkers->pluck('name')->implode(', '),
-            'uren' => Berekening::uren($opdracht->telbareRegels()),
+            // Bij nacalculatie geen gecalculeerde uren op de bon (Stefan, 27-12-2026): de werkelijke uren tellen.
+            'uren' => $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie ? null : Berekening::uren($opdracht->telbareRegels()),
             'groepen' => $opdracht->groepen->reject->is_optie->values()->map(fn ($g, $i) => [
                 'letter' => $g->letter($i),
                 'naam' => $g->naam ?: 'Groep '.$g->letter($i),
