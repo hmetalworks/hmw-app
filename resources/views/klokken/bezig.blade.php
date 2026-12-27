@@ -9,8 +9,9 @@
     <div class="klein">Je werkt al</div>
     <div class="tijd" id="teller" data-teller='@json($teller)'>{{ intdiv($klok->minuten(), 60) }}:{{ str_pad((string) ($klok->minuten() % 60), 2, '0', STR_PAD_LEFT) }}:00</div>
     <div class="klein">uur : min : sec · pauzes gaan er automatisch af</div>
-    @if ($waterjetVandaag > 0)
-        <div class="waterjetregel">Waterjet vandaag <strong>{{ $waterjetVandaag }} min</strong></div>
+    @if ($waterjetVandaag->isNotEmpty())
+        <div class="waterjetregel">Waterjet vandaag <strong>{{ $waterjetVandaag->sum('minuten') }} min</strong>
+            <div class="klein">{{ $waterjetVandaag->map->tekst()->implode(' · ') }}</div></div>
     @endif
 </div>
 

@@ -107,6 +107,8 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   stap 5). Elke wijziging bewaard met de oude tijd, wie en wanneer (tabel klokcorrecties); te zien bij de opdracht.
 - **4b Waterjet-tijd (27-12-2026):** terwijl de klok loopt minuten toevoegen (+1/+5/+15, −1/−5, Wis, typen), meerdere keren;
   per klokregel bewaard (tabel waterjettijden). Te zien bij Bezig, na stop, in Mijn uren en bij de opdracht. Voor de nacalculatie.
+  Met materiaal (RVS, Staal, Alu, Overig) en dikte in mm (knoppen 1–5 mm, dikker via Anders), beide verplicht; vorige keuze van
+  vandaag staat klaar; scherm past zonder scrollen (Stefan, 27-12-2026).
 - **4c Opmerking na stop:** typen (inspreken via het toetsenbord van de telefoon) en foto.
 - **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
 

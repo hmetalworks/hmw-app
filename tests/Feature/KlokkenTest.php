@@ -114,22 +114,32 @@ class KlokkenTest extends TestCase
         $this->als($this->piet)->get('/k/20000')->assertSee('WATERJET-TIJD')->assertDontSee('Waterjet vandaag');
         $this->als($this->piet)->get(route('klokken.waterjet'))->assertOk()->assertSee('Waterjet-tijd')->assertSee('+15');
 
-        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 0])->assertSessionHasErrors('minuten');
-        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 12])->assertRedirect(route('klokken.opdracht', 20000));
-        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 25]);
-        $this->als($this->piet)->get('/k/20000')->assertSee('Waterjet vandaag')->assertSee('37 min')->assertSee('STOP');
+        $opslaan = fn (array $g) => $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), $g);
+        $opslaan(['minuten' => 0, 'materiaal' => 'RVS', 'dikte' => '3'])->assertSessionHasErrors('minuten');
+        $opslaan(['minuten' => 12])->assertSessionHasErrors(['materiaal', 'dikte']);
+        $opslaan(['minuten' => 12, 'materiaal' => 'Koper', 'dikte' => '3'])->assertSessionHasErrors('materiaal');
+        $opslaan(['minuten' => 12, 'materiaal' => 'RVS', 'dikte' => 'anders', 'dikte_anders' => ''])->assertSessionHasErrors('dikte');
+        $opslaan(['minuten' => 12, 'materiaal' => 'RVS', 'dikte' => '3'])->assertRedirect(route('klokken.opdracht', 20000))
+            ->assertSessionHas('melding', '12 min · RVS 3 mm waterjet toegevoegd.');
+        // Tweede keer: materiaal en dikte van de vorige keer staan klaar.
+        $this->als($this->piet)->get(route('klokken.waterjet'))->assertSee('value="RVS" checked', false)->assertSee('value="3" checked', false);
+        $opslaan(['minuten' => 25, 'materiaal' => 'Staal', 'dikte' => 'anders', 'dikte_anders' => '25,5']);
+        $this->assertSame('25.5', \App\Models\Waterjettijd::latest('id')->first()->dikte_mm);
+        $this->als($this->piet)->get(route('klokken.waterjet'))->assertSee('value="anders" checked', false)->assertSee('value="25,5"', false);
+        $this->als($this->piet)->get('/k/20000')->assertSee('Waterjet vandaag')->assertSee('37 min')->assertSee('12 min · RVS 3 mm')
+            ->assertSee('25 min · Staal 25,5 mm')->assertSee('STOP');
         $this->assertNotNull($this->piet->lopendeKlok(), 'klok loopt door');
 
         $this->travelTo('2027-01-12 09:30');
         $this->als($this->piet)->post(route('klokken.stop'));
-        $this->als($this->piet)->get(route('klokken.gestopt', Klokregel::first()))->assertSee('Waterjet vandaag')->assertSee('37 min');
+        $this->als($this->piet)->get(route('klokken.gestopt', Klokregel::first()))->assertSee('Waterjet vandaag')->assertSee('12 min · RVS 3 mm');
         $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
         $this->assertSame(0, $this->trolley->fresh()->waterjetMinuten());
 
         $iwan = User::factory()->werkplaats()->create();
-        $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('waterjet 37 min')->assertDontSee('€');
-        $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('waterjet 37 min');
-        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 5])->assertRedirect(route('start'));
+        $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('waterjet 37 min')->assertSee('12 min · RVS 3 mm')->assertDontSee('€');
+        $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('waterjet 25 min · Staal 25,5 mm');
+        $opslaan(['minuten' => 5, 'materiaal' => 'RVS', 'dikte' => '3'])->assertRedirect(route('start'));
         $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
     }
 

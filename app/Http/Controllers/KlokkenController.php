@@ -96,7 +96,12 @@ class KlokkenController extends Controller
             return redirect()->route('start');
         }
 
-        return view('klokken.waterjet', ['klok' => $lopend, 'opdracht' => $lopend->opdracht]);
+        // Materiaal en dikte van de vorige keer vandaag staan al klaar.
+        $vorige = \App\Models\Waterjettijd::whereHas('klokregel', fn ($q) => $q->where('user_id', $request->user()->id)->where('start', '>=', today()))
+            ->whereNotNull('materiaal')->latest('id')->first();
+
+        return view('klokken.waterjet', ['klok' => $lopend, 'opdracht' => $lopend->opdracht, 'vorige' => $vorige,
+            'vandaag' => $lopend->waterjet()->latest('id')->get()]);
     }
 
     public function waterjetOpslaan(Request $request): RedirectResponse
@@ -105,12 +110,21 @@ class KlokkenController extends Controller
         if (! $lopend) {
             return redirect()->route('start')->with('melding', 'Je klok loopt niet meer. Waterjet-tijd niet opgeslagen.');
         }
-        $minuten = (int) $request->validate(['minuten' => ['required', 'integer', 'min:1', 'max:600']], [
+        $dikte = $request->input('dikte') === 'anders' ? $request->input('dikte_anders') : $request->input('dikte');
+        $request->merge(['dikte' => str_replace(',', '.', trim((string) $dikte))]);
+        $g = $request->validate([
+            'materiaal' => ['required', \Illuminate\Validation\Rule::in(\App\Models\Waterjettijd::MATERIALEN)],
+            'dikte' => ['required', 'numeric', 'min:0.1', 'max:300'],
+            'minuten' => ['required', 'integer', 'min:1', 'max:600'],
+        ], [
+            'materiaal.required' => 'Kies het materiaal.', 'materiaal.in' => 'Kies het materiaal.',
+            'dikte.required' => 'Kies de dikte.', 'dikte.numeric' => 'Vul de dikte in als getal, bijv. 3 of 1,5.',
+            'dikte.min' => 'Vul de dikte in als getal, bijv. 3 of 1,5.', 'dikte.max' => 'Dikker dan 300 mm kan niet.',
             'minuten.min' => 'Vul minstens 1 minuut in.', 'minuten.max' => 'Meer dan 600 minuten kan niet.',
-        ])['minuten'];
-        $lopend->waterjet()->create(['minuten' => $minuten]);
+        ]);
+        $regel = $lopend->waterjet()->create(['minuten' => (int) $g['minuten'], 'materiaal' => $g['materiaal'], 'dikte_mm' => round((float) $g['dikte'], 1)]);
 
-        return redirect()->route('klokken.opdracht', $lopend->opdracht->nummer)->with('melding', "{$minuten} min waterjet toegevoegd.");
+        return redirect()->route('klokken.opdracht', $lopend->opdracht->nummer)->with('melding', $regel->tekst().' waterjet toegevoegd.');
     }
 
     public function gestopt(Request $request, Klokregel $klokregel): View
@@ -129,12 +143,12 @@ class KlokkenController extends Controller
             ->get()->sum(fn (Klokregel $k) => $k->minuten());
     }
 
-    /** Waterjet-minuten van deze persoon op deze opdracht op de dag van de klokregel. */
-    private function waterjetVandaag(Klokregel $klok): int
+    /** Waterjet-tijd van deze persoon op deze opdracht op de dag van de klokregel. */
+    private function waterjetVandaag(Klokregel $klok): \Illuminate\Support\Collection
     {
-        return (int) \App\Models\Waterjettijd::whereHas('klokregel', fn ($q) => $q->where('user_id', $klok->user_id)
+        return \App\Models\Waterjettijd::whereHas('klokregel', fn ($q) => $q->where('user_id', $klok->user_id)
             ->where('opdracht_id', $klok->opdracht_id)
-            ->whereBetween('start', [$klok->start->copy()->startOfDay(), $klok->start->copy()->endOfDay()]))->sum('minuten');
+            ->whereBetween('start', [$klok->start->copy()->startOfDay(), $klok->start->copy()->endOfDay()]))->orderBy('id')->get();
     }
 
     private function bezig(Klokregel $klok): View
