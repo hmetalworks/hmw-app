@@ -93,6 +93,30 @@ class PlanningTest extends TestCase
         $this->assertSame('Geen mensen', Weekplanning::bezetting(5, 0)['label']);
     }
 
+    public function test_inzoomen_en_blokken_zodat_een_late_leverdatum_niet_wegzakt(): void
+    {
+        $nu = $this->opdracht(20001, '2027-02-26', 'Hek eind februari'); // calc 0, maar deze week gepland
+        $inplannen = $this->opdracht(20002, '2027-01-15', 'Nog niet gepland');
+        $later = $this->opdracht(20003, '2027-01-20', 'Volgende maand');
+        Planning::create(['opdracht_id' => $nu->id, 'jaar' => 2027, 'week' => 2, 'uren' => 8]);
+        Planning::create(['opdracht_id' => $later->id, 'jaar' => 2027, 'week' => 6, 'uren' => 3]);
+
+        $blokken = Weekplanning::blokken(Weekplanning::klussen(), array_slice(Weekplanning::weken(now()->toImmutable()), 0, 2));
+        $nummers = fn ($b) => $blokken[$b]->map(fn ($k) => $k['opdracht']->nummer)->all();
+        $this->assertSame([20001], $nummers('nu'));
+        $this->assertSame([20002], $nummers('inplannen'));
+        $this->assertSame([20003], $nummers('anders'));
+
+        $this->als($this->iwan)->get(route('planning.index'))->assertOk()
+            ->assertSeeInOrder(['Gepland in deze 2 weken', 'Hek eind februari', 'Nog in te plannen', 'Nog niet gepland', 'Gepland in andere weken', 'Volgende maand'])
+            ->assertSee('Wk 3')->assertDontSee('Wk 4');
+        $this->als($this->iwan)->get(route('planning.index', ['zoom' => 1]))->assertSee('Gepland deze week')->assertDontSee('Wk 3');
+        $this->als($this->iwan)->get(route('planning.index', ['zoom' => 8]))->assertSee('Wk 9');
+        // Week 6 ingezoomd: de klus van volgende maand staat dan bij "nu".
+        $this->als($this->iwan)->get(route('planning.index', ['vanaf' => '2027-06', 'zoom' => 1]))
+            ->assertSeeInOrder(['Gepland deze week', 'Volgende maand', 'Nog in te plannen']);
+    }
+
     public function test_weeknummer_op_de_bon_is_de_eerste_geplande_week(): void
     {
         $o = $this->opdracht(20001, '2027-01-29'); // leverweek 4
