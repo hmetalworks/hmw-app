@@ -49,6 +49,17 @@ class Klokregel extends Model
         return today()->subDays(6);
     }
 
+    /** Stap 4b: waterjet-tijd bij deze klokregel. */
+    public function waterjet(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Waterjettijd::class);
+    }
+
+    public function waterjetMinuten(): int
+    {
+        return (int) $this->waterjet->sum('minuten');
+    }
+
     public function scopeLopend(Builder $query): void
     {
         $query->whereNull('stop');

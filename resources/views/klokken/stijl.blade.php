@@ -12,13 +12,15 @@
     .groteknop:active { filter: brightness(.92); }
     .groteknop.start { background: #15803d; height: 96px; margin-top: 1.5rem; }
     .groteknop.stop { background: #b91c1c; height: 80px; margin-top: .75rem; }
-    .groteknop.pauze { background: #fff; color: var(--zwart); border: 1.5px solid #c5cbd3; height: 64px; font-size: 19px; margin-top: 1.25rem; box-shadow: none; }
+    .groteknop.pauze { background: #fff; color: var(--zwart); border: 1.5px solid #c5cbd3; height: 60px; font-size: 19px; margin-top: .75rem; box-shadow: none; }
+    .groteknop.waterjet { background: #1d4ed8; height: 60px; font-size: 19px; margin-top: .75rem; }
     .groteknop.verder { background: var(--zwart); height: 60px; font-size: 19px; margin-top: 1.25rem; }
     a.groteknop, a.groteknop:visited { color: #fff; text-decoration: none; }
     a.groteknop.pauze, a.groteknop.pauze:visited { color: var(--zwart); }
     .uitleg { text-align: center; font-size: 14px; color: var(--zacht); margin-top: .75rem; }
-    .teller { background: #fff; border: 1px solid var(--rand); border-radius: 20px; padding: 20px; text-align: center; margin-top: 1.25rem; }
-    .teller .tijd { font-size: 56px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .teller { background: #fff; border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; text-align: center; margin-top: 1rem; }
+    .teller .waterjetregel { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef0f3; font-size: 15px; color: #1d4ed8; }
+    .teller .tijd { font-size: 52px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
     .teller .klein, .klokkaart .klein { font-size: 13px; color: var(--zacht); }
     .klokkaart { background: #fff; border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; margin-top: 1rem; font-size: 15px; }
     .klokkaart .rij { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }

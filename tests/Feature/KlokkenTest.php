@@ -106,6 +106,33 @@ class KlokkenTest extends TestCase
         $this->als($this->piet)->get(route('klokken.gestopt', Klokregel::latest('id')->first()))->assertSee('Vandaag op deze opdracht')->assertSee('1,5 u');
     }
 
+    /** Stap 4b: waterjet-tijd tussendoor, meerdere keren; zichtbaar na stop en bij de opdracht. */
+    public function test_waterjet_tijd(): void
+    {
+        $this->als($this->piet)->get(route('klokken.waterjet'))->assertRedirect(route('start')); // klok loopt niet
+        $this->als($this->piet)->post(route('klokken.start', 20000));
+        $this->als($this->piet)->get('/k/20000')->assertSee('WATERJET-TIJD')->assertDontSee('Waterjet vandaag');
+        $this->als($this->piet)->get(route('klokken.waterjet'))->assertOk()->assertSee('Waterjet-tijd')->assertSee('+15');
+
+        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 0])->assertSessionHasErrors('minuten');
+        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 12])->assertRedirect(route('klokken.opdracht', 20000));
+        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 25]);
+        $this->als($this->piet)->get('/k/20000')->assertSee('Waterjet vandaag')->assertSee('37 min')->assertSee('STOP');
+        $this->assertNotNull($this->piet->lopendeKlok(), 'klok loopt door');
+
+        $this->travelTo('2027-01-12 09:30');
+        $this->als($this->piet)->post(route('klokken.stop'));
+        $this->als($this->piet)->get(route('klokken.gestopt', Klokregel::first()))->assertSee('Waterjet vandaag')->assertSee('37 min');
+        $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
+        $this->assertSame(0, $this->trolley->fresh()->waterjetMinuten());
+
+        $iwan = User::factory()->werkplaats()->create();
+        $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('waterjet 37 min')->assertDontSee('€');
+        $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('waterjet 37 min');
+        $this->als($this->piet)->post(route('klokken.waterjet.opslaan'), ['minuten' => 5])->assertRedirect(route('start'));
+        $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
+    }
+
     public function test_geklokte_uren_bij_de_opdracht_zonder_bedragen_voor_werkplaats(): void
     {
         Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 16:00']);
