@@ -65,6 +65,8 @@
     <p class="zacht">Nog niets gecalculeerd.</p>
 @endforelse
 </div>
+
+<div style="margin-top:18px">@include('opdrachten.geklokt')</div>
 @endsection
 
 @push('stijl')

@@ -11,6 +11,7 @@ use App\Http\Controllers\OfferteVersturenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OffertesController;
 use App\Http\Controllers\OpdrachtbevestigingController;
+use App\Http\Controllers\KlokkenController;
 use App\Http\Controllers\OpdrachtenController;
 use App\Http\Controllers\RelatiesController;
 use Illuminate\Http\Request;
@@ -36,8 +37,13 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
 
     Route::get('/', fn (Request $request) => redirect()->route($request->user()->rol->startRoute()))->name('start');
 
-    // QR-code op de opdrachtbon: vaste, korte link om op een opdracht te klokken (klokken zelf: stap 4).
-    Route::get('/k/{nummer}', [OpdrachtenController::class, 'klokken'])->whereNumber('nummer')->name('klokken.opdracht');
+    // Stap 4: klokken. QR-code op de opdrachtbon = vaste, korte link /k/{nummer}. Iedere rol mag klokken.
+    Route::get('/k/{nummer}', [KlokkenController::class, 'opdracht'])->whereNumber('nummer')->name('klokken.opdracht');
+    Route::post('/k/{nummer}/start', [KlokkenController::class, 'start'])->whereNumber('nummer')->name('klokken.start');
+    Route::post('/klokken/stop', [KlokkenController::class, 'stop'])->name('klokken.stop');
+    Route::post('/klokken/pauze', [KlokkenController::class, 'pauze'])->name('klokken.pauze');
+    Route::post('/klokken/klaar', [KlokkenController::class, 'klaar'])->name('klokken.klaar');
+    Route::get('/klokken/{klokregel}/gestopt', [KlokkenController::class, 'gestopt'])->whereNumber('klokregel')->name('klokken.gestopt');
 
     Route::view('/kantoor', 'start.kantoor')->middleware('rol:kantoor')->name('kantoor.start');
     Route::middleware('rol:kantoor')->prefix('controle')->name('controle.')->group(function () {

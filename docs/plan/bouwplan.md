@@ -96,6 +96,21 @@ hergebruikt voor de facturen uit de app (stap 7).
   een nummer, pakket 19; kantoor calculeert daarna). Wijzigen, calculeren, verwijderen en bevestigen blijft Kantoor.
   Let op: omschrijvingen van regels ziet de werkplaats zoals ze getypt zijn. "Gereed melden" komt met de Planning.
 
+## Stap 4 – Klokken (spec 03 Uren, 05)
+In kleine stappen (afgesproken met Stefan, 27-12-2026):
+- **4a Start en stop (27-12-2026):** QR op de bon → /k/{nummer} → grote Start; Bezig met teller en Stop; na stop wat er geklokt is.
+  Pauzes gaan er automatisch af (10:00–10:20 en 13:00–13:30; vrijdag alleen koffie), ook als de klok over meerdere dagen liep.
+  Starten op een andere opdracht stopt de klok die nog liep. Geklokte uren staan bij de opdracht (Kantoor en Werkplaats).
+  Iedere rol mag klokken. Op een afgeronde opdracht kan niet geklokt worden.
+  Pauze (Stefan, 27-12-2026): klok stopt; Verder start een nieuwe regel op dezelfde opdracht; of Klaar met deze opdracht.
+- **4b Waterjet-tijd:** terwijl de klok loopt minuten toevoegen (+1/+5/+15, −1/−5, typen).
+- **4c Opmerking na stop:** typen (inspreken via het toetsenbord van de telefoon) en foto.
+- **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
+
+## Stap 6 – Planning (afspraken)
+- Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
+  leverdatum; geen van beide → streepje. Tot de planning er is: altijd de week van de leverdatum.
+
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen
 koppeling waarmee Claude offertes en opdrachten kan opzoeken, aanmaken en invullen, net als nu in Gripp.

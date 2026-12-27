@@ -67,6 +67,18 @@ class Opdracht extends Model
         return $this->hasMany(OfferteVerzending::class)->latest('id');
     }
 
+    /** Stap 4: geklokte tijd op deze opdracht. */
+    public function klokregels(): HasMany
+    {
+        return $this->hasMany(Klokregel::class)->orderByDesc('start');
+    }
+
+    /** Netto geklokte minuten (pauzes eraf), lopende klokken tot nu. */
+    public function geklokteMinuten(): int
+    {
+        return $this->klokregels->sum(fn (Klokregel $k) => $k->minuten());
+    }
+
     public function offerte(): BelongsTo
     {
         return $this->belongsTo(Offerte::class);

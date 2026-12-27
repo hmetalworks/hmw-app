@@ -36,6 +36,15 @@
         .wie button:hover { background: #fff; color: #111; }
         .wie form { margin: 0; }
         .schil > main { flex: 999 1 560px; min-width: 0; }
+        /* Medewerker (telefoon): smalle kop, geen menu. */
+        .schil.telefoon { flex-direction: column; }
+        .schil.telefoon aside.zijbalk { flex: none; flex-direction: row; align-items: center; justify-content: space-between; padding: 8px 12px; gap: 10px; }
+        .schil.telefoon nav.menu { display: none; }
+        .schil.telefoon .wie { margin: 0; padding: 0; background: transparent; display: flex; align-items: center; gap: 10px; }
+        .schil.telefoon .wie strong { display: inline; font-weight: 500; }
+        .schil.telefoon .wie .rol { display: none; }
+        .schil.telefoon .wie button { margin: 0; }
+        .schil.telefoon > main { flex: none; }
         @media (max-width: 800px) {
             aside.zijbalk { flex: 1 1 100%; padding: 10px; gap: 10px; }
             nav.menu { flex-direction: row; flex-wrap: wrap; }
@@ -110,7 +119,7 @@
 </head>
 <body>
 @auth
-<div class="schil">
+<div class="schil{{ auth()->user()->rol->value === 'medewerker' ? ' telefoon' : '' }}">
     <aside class="zijbalk">
         <a class="merk" href="{{ route('start') }}" aria-label="Start">
             <svg viewBox="0 0 1792 2069" aria-hidden="true"><path d="M0 517 895 0l897 517v388h-362V725L1075 520v385H715V520L360 725v180H0zM0 1162h360v181l355 205v-386h360v386l355-205v-181h362v424l-897 483L0 1586z"/></svg>
@@ -151,7 +160,7 @@
             @endif
         </nav>
         <div class="wie">
-            <strong>Ingelogd: {{ auth()->user()->name }}</strong>{{ auth()->user()->rol->label() }}
+            <strong>Ingelogd: {{ auth()->user()->name }}</strong><span class="rol">{{ auth()->user()->rol->label() }}</span>
             <form method="post" action="{{ route('uitloggen') }}">
                 @csrf
                 <button type="submit">Uitloggen</button>
