@@ -141,7 +141,7 @@ class KlokkenTest extends TestCase
         $iwan = User::factory()->werkplaats()->create();
         $this->als($iwan)->get(route('opdrachten.show', 20000))->assertSee('waterjet 37 min')->assertSee('12 min · RVS 3 mm')->assertDontSee('€');
         $this->als($this->piet)->get(route('klokken.mijn'))->assertSee('waterjet 25 min · Staal 25,5 mm');
-        $opslaan(['minuten' => 5, 'materiaal' => 'RVS', 'dikte' => '3'])->assertRedirect(route('start'));
+        $opslaan(['minuten' => 5, 'materiaal' => 'RVS', 'dikte' => '3'])->assertRedirect(route('medewerker.start'));
         $this->assertSame(37, $this->walsen->fresh()->waterjetMinuten());
     }
 

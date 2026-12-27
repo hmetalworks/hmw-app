@@ -24,6 +24,8 @@
     <button type="submit" class="groteknop verder">Opslaan</button>
 </form>
 
+<p class="uitleg"><a href="{{ route('klokken.gestopt', $klok) }}">Opmerking of foto toevoegen</a></p>
+
 @if ($klok->correcties->isNotEmpty())
     <div class="klokkaart">
         <strong>Eerder aangepast</strong>

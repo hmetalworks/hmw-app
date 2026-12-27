@@ -109,7 +109,9 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   per klokregel bewaard (tabel waterjettijden). Te zien bij Bezig, na stop, in Mijn uren en bij de opdracht. Voor de nacalculatie.
   Met materiaal (RVS, Staal, Alu, Overig) en dikte in mm (knoppen 1–5 mm, dikker via Anders), beide verplicht; vorige keuze van
   vandaag staat klaar; scherm past zonder scrollen (Stefan, 27-12-2026).
-- **4c Opmerking na stop:** typen (inspreken via het toetsenbord van de telefoon) en foto.
+- **4c Opmerking na stop (27-12-2026):** typen (inspreken via de microfoon van het toetsenbord) en max. 5 foto's per keer klokken;
+  foto's op de telefoon verkleind (max. 1600 px), bewaard in storage/app/private/klokfotos/{opdracht} (niet in git).
+  Zichtbaar bij de opdracht (Kantoor en Werkplaats). Toevoegen/weghalen door de medewerker zelf binnen 7 dagen.
 - **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
 
 ## Stap 6 – Planning (afspraken)

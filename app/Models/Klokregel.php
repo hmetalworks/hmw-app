@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Stap 4a: een keer klokken (start–stop) van een medewerker op een opdracht. Lopend als stop leeg is. */
-#[Fillable(['user_id', 'opdracht_id', 'start', 'stop', 'gepauzeerd'])]
+#[Fillable(['user_id', 'opdracht_id', 'start', 'stop', 'gepauzeerd', 'opmerking'])]
 class Klokregel extends Model
 {
     protected $table = 'klokregels';
@@ -58,6 +58,18 @@ class Klokregel extends Model
     public function waterjetMinuten(): int
     {
         return (int) $this->waterjet->sum('minuten');
+    }
+
+    /** Stap 4c: foto's bij de opmerking. */
+    public function fotos(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Klokfoto::class)->orderBy('id');
+    }
+
+    /** Opmerking en foto's: de eigen medewerker binnen 7 dagen (zelfde regel als tijd wijzigen). */
+    public function magOpmerkingDoor(User $user): bool
+    {
+        return $this->magWijzigenDoor($user);
     }
 
     public function scopeLopend(Builder $query): void
