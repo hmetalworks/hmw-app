@@ -70,8 +70,12 @@
         </div>
 
         <div id="groepen">
-        @forelse ($groepen as $g)
-            @include('offertes.groep-bewerken', ['g' => $g, 'open' => true, 'bewerkbaar' => $keuzes])
+        @forelse ($groepen as $i => $g)
+            @if ($bewerkbaar)
+                @include('offertes.groep-bewerken', ['g' => $g, 'open' => true, 'bewerkbaar' => $keuzes])
+            @else
+                @include('offertes.groep-inzien', ['g' => $g, 'i' => $i])
+            @endif
         @empty
             <p class="zacht" data-geen-groepen>Deze opdracht heeft nog geen groepen.</p>
         @endforelse

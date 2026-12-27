@@ -11,6 +11,7 @@
     .gripp { font-size: 13px; padding: .4rem .7rem; border-radius: 6px; display: inline-block; }
     .gripp.goed { background: #dcfce7; color: #166534; }
     .fout-blok { background: #fee2e2; color: #991b1b; }
+    .gripp[hidden] { display: none; }
     .tweekoloms { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 18px; }
     .links { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .rechts { flex: 1 1 300px; min-width: 280px; display: flex; flex-direction: column; gap: 14px; }
