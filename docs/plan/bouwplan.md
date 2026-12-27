@@ -138,6 +138,8 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - Inzoomen (Stefan, 27-12-2026): tabel 1, 2 (standaard) of 5 weken; weekkaarten altijd 5, klik = inzoomen; kopregel blijft staan bij scrollen. Klussen in drie
   blokken: gepland in de getoonde weken / nog in te plannen (gepland < calc) / gepland in andere weken (ingeklapt), zodat een
   klus met een late leverdatum die al gemaakt wordt niet onderaan wegzakt.
+- Leverdatum direct in de planning wijzigen (Stefan, 27-12-2026), ook als hij leeg is. Bij opdrachten uit Gripp wint de app:
+  is de leverdatum in de app gewijzigd, dan laat de Gripp-sync hem met rust (verdwijnt vanzelf als Gripp eruit gaat).
 - Montage op een vaste dag (Stefan, 27-12-2026): veld "Montage op" (datum, eventueel tijd) bij de opdracht; label in de
   planning, vast bij de verdeling, op Mijn week en de bon. Na 6b.
 - Daarna (Stefan, 27-12-2026): eerder in Gripp geschreven uren per opdracht meenemen in Geklokt en de planning.
