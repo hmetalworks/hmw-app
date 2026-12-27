@@ -18,10 +18,10 @@ use Illuminate\Support\Collection;
  */
 class Weekplanning
 {
-    public const AANTAL_WEKEN = 8;
+    public const AANTAL_WEKEN = 5;
 
-    /** Inzoomen (Stefan, 27-12-2026): 1, 2 of 8 weken in de tabel; de weekkaarten tonen er altijd 8. */
-    public const ZOOM = [1, 2, 8];
+    /** Inzoomen (Stefan, 27-12-2026): 1, 2 of 5 weken in de tabel; de weekkaarten tonen er altijd 5. */
+    public const ZOOM = [1, 2, 5];
 
     /** @return list<CarbonImmutable> maandagen */
     public static function weken(CarbonImmutable $vanaf): array

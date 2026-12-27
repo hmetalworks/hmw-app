@@ -111,7 +111,7 @@ class PlanningTest extends TestCase
             ->assertSeeInOrder(['Gepland in deze 2 weken', 'Hek eind februari', 'Nog in te plannen', 'Nog niet gepland', 'Gepland in andere weken', 'Volgende maand'])
             ->assertSee('Wk 3')->assertDontSee('Wk 4');
         $this->als($this->iwan)->get(route('planning.index', ['zoom' => 1]))->assertSee('Gepland deze week')->assertDontSee('Wk 3');
-        $this->als($this->iwan)->get(route('planning.index', ['zoom' => 8]))->assertSee('Wk 9');
+        $this->als($this->iwan)->get(route('planning.index', ['zoom' => 5]))->assertSee('Wk 6')->assertDontSee('Wk 7');
         // Week 6 ingezoomd: de klus van volgende maand staat dan bij "nu".
         $this->als($this->iwan)->get(route('planning.index', ['vanaf' => '2027-06', 'zoom' => 1]))
             ->assertSeeInOrder(['Gepland deze week', 'Volgende maand', 'Nog in te plannen']);
