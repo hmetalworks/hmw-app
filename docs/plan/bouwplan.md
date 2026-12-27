@@ -112,7 +112,8 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - **4c Opmerking na stop (27-12-2026):** typen (inspreken via de microfoon van het toetsenbord) en max. 5 foto's per keer klokken;
   foto's op de telefoon verkleind (max. 1600 px), bewaard in storage/app/private/klokfotos/{opdracht} (niet in git).
   Zichtbaar bij de opdracht (Kantoor en Werkplaats). Toevoegen/weghalen door de medewerker zelf binnen 7 dagen.
-- **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
+- **4d Mijn dag (27-12-2026):** open opdrachten waaraan de medewerker gekoppeld is (Medewerkers), vroegste leverdatum eerst,
+  elk met Start; lopende/gepauzeerde klok bovenaan. Na stap 6 de klussen van vandaag zoals Iwan ze indeelde.
 
 ## Stap 6 – Planning (afspraken)
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de

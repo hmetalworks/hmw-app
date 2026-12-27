@@ -33,6 +33,22 @@ class User extends Authenticatable
         ];
     }
 
+    /** Opdrachten waaraan deze persoon gekoppeld is (Medewerkers in de opdracht). */
+    public function opdrachten(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Opdracht::class, 'opdracht_medewerker');
+    }
+
+    /**
+     * Stap 4d: Mijn dag. Open opdrachten waaraan de medewerker gekoppeld is, vroegste leverdatum eerst.
+     * Na stap 6 (planning): de klussen waarop Iwan hem vandaag heeft ingedeeld.
+     */
+    public function mijnOpdrachten(): \Illuminate\Support\Collection
+    {
+        return $this->opdrachten()->whereNull('gearchiveerd_op')
+            ->orderByRaw('leverdatum is null')->orderBy('leverdatum')->orderBy('nummer')->get();
+    }
+
     /** Stap 4: de klok die nu loopt (hooguit één per persoon). */
     public function lopendeKlok(): ?Klokregel
     {
