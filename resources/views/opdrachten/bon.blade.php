@@ -68,7 +68,7 @@
     </div>
 @endforeach
 
-<div class="vak"><div class="k">Materiaal intern</div><div class="b" style="height:30mm">Extern materiaal gebruikt?&nbsp;&nbsp; <span class="hokje"></span> Ja, zie computer&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee</div></div>
+<div class="vak"><div class="k">Materiaal intern</div><div class="b" style="height:30mm">Extern materiaal gebruikt?&nbsp;&nbsp; <span class="hokje"></span> Ja&nbsp;&nbsp;&nbsp; <span class="hokje"></span> Nee</div></div>
 <div class="vak"><div class="k">Overig / opmerkingen</div><div class="b" style="height:24mm"></div></div>
 <div class="vak"><div class="k">Uren (alleen als klokken niet lukt)</div><div class="b" style="height:16mm"></div></div>
 </body>
