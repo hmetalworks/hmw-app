@@ -39,6 +39,13 @@ class User extends Authenticatable
         return Klokregel::where('user_id', $this->id)->lopend()->with('opdracht')->latest('start')->first();
     }
 
+    /** Stap 4: vandaag op Pauze gezet en nog niet verder gegaan (alleen als er geen klok loopt). */
+    public function gepauzeerdeKlok(): ?Klokregel
+    {
+        return Klokregel::where('user_id', $this->id)->where('gepauzeerd', true)->where('stop', '>=', today())
+            ->with('opdracht')->latest('stop')->first();
+    }
+
     public function heeftTweestaps(): bool
     {
         return $this->tweestaps_bevestigd_op !== null && $this->tweestaps_geheim !== null;

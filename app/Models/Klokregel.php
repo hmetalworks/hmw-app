@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Stap 4a: een keer klokken (start–stop) van een medewerker op een opdracht. Lopend als stop leeg is. */
-#[Fillable(['user_id', 'opdracht_id', 'start', 'stop'])]
+#[Fillable(['user_id', 'opdracht_id', 'start', 'stop', 'gepauzeerd'])]
 class Klokregel extends Model
 {
     protected $table = 'klokregels';
 
     protected function casts(): array
     {
-        return ['start' => 'datetime', 'stop' => 'datetime'];
+        return ['start' => 'datetime', 'stop' => 'datetime', 'gepauzeerd' => 'boolean'];
     }
 
     public function user(): BelongsTo

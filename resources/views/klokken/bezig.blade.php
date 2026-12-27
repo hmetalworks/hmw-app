@@ -11,6 +11,11 @@
     <div class="klein">uur : minuten · pauzes gaan er automatisch af</div>
 </div>
 
+<form method="post" action="{{ route('klokken.pauze') }}">
+    @csrf
+    <button type="submit" class="groteknop pauze">❚❚&nbsp; PAUZE</button>
+</form>
+
 <form method="post" action="{{ route('klokken.stop') }}">
     @csrf
     <button type="submit" class="groteknop stop">■&nbsp; STOP</button>

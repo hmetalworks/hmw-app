@@ -41,6 +41,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::get('/k/{nummer}', [KlokkenController::class, 'opdracht'])->whereNumber('nummer')->name('klokken.opdracht');
     Route::post('/k/{nummer}/start', [KlokkenController::class, 'start'])->whereNumber('nummer')->name('klokken.start');
     Route::post('/klokken/stop', [KlokkenController::class, 'stop'])->name('klokken.stop');
+    Route::post('/klokken/pauze', [KlokkenController::class, 'pauze'])->name('klokken.pauze');
+    Route::post('/klokken/klaar', [KlokkenController::class, 'klaar'])->name('klokken.klaar');
     Route::get('/klokken/{klokregel}/gestopt', [KlokkenController::class, 'gestopt'])->whereNumber('klokregel')->name('klokken.gestopt');
 
     Route::view('/kantoor', 'start.kantoor')->middleware('rol:kantoor')->name('kantoor.start');

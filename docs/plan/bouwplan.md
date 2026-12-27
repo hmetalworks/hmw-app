@@ -102,6 +102,7 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   Pauzes gaan er automatisch af (10:00–10:20 en 13:00–13:30; vrijdag alleen koffie), ook als de klok over meerdere dagen liep.
   Starten op een andere opdracht stopt de klok die nog liep. Geklokte uren staan bij de opdracht (Kantoor en Werkplaats).
   Iedere rol mag klokken. Op een afgeronde opdracht kan niet geklokt worden.
+  Pauze (Stefan, 27-12-2026): klok stopt; Verder start een nieuwe regel op dezelfde opdracht; of Klaar met deze opdracht.
 - **4b Waterjet-tijd:** terwijl de klok loopt minuten toevoegen (+1/+5/+15, −1/−5, typen).
 - **4c Opmerking na stop:** typen (inspreken via het toetsenbord van de telefoon) en foto.
 - **4d Mijn dag:** opdrachten waaraan de medewerker gekoppeld is; na stap 6 de klussen van vandaag zoals Iwan ze indeelde.

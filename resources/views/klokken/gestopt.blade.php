@@ -9,6 +9,9 @@
 <div class="klokkaart">
     <div class="rij"><span>Gewerkt</span><strong>{{ $klok->start->format('H:i') }} – {{ $klok->stop->format('H:i') }} · {{ \App\Support\Bedrag::getal($klok->minuten() / 60) }} u</strong></div>
     <div class="rij"><span>Pauze eraf</span><span>{{ $klok->pauzeMinuten() }} min</span></div>
+    @if ($vandaag !== $klok->minuten())
+        <div class="rij"><span>Vandaag op deze opdracht</span><strong>{{ \App\Support\Bedrag::getal($vandaag / 60) }} u</strong></div>
+    @endif
 </div>
 <a class="groteknop verder" href="{{ route('start') }}">Klaar</a>
 @endsection

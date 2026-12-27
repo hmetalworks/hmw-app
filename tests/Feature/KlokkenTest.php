@@ -81,6 +81,31 @@ class KlokkenTest extends TestCase
         $this->assertSame($this->trolley->id, $this->piet->lopendeKlok()->opdracht_id);
     }
 
+    public function test_pauze_en_verder(): void
+    {
+        $this->als($this->piet)->post(route('klokken.start', 20000));
+        $this->als($this->piet)->get('/k/20000')->assertSee('PAUZE');
+        $this->travelTo('2027-01-12 09:57');
+        $this->als($this->piet)->post(route('klokken.pauze'))->assertRedirect(route('klokken.opdracht', 20000));
+        $this->assertNull($this->piet->lopendeKlok());
+        $this->als($this->piet)->get('/k/20000')->assertSee('pauze sinds 09:57')->assertSee('VERDER')->assertSee('1 u');
+        $this->als($this->piet)->get(route('medewerker.start'))->assertSee('Pauze sinds 09:57');
+
+        $this->travelTo('2027-01-12 10:30');
+        $this->als($this->piet)->post(route('klokken.start', 20000));
+        $this->assertSame($this->walsen->id, $this->piet->lopendeKlok()->opdracht_id);
+        $this->assertNull($this->piet->gepauzeerdeKlok());
+
+        $this->travelTo('2027-01-12 11:00');
+        $this->als($this->piet)->post(route('klokken.pauze'));
+        $this->als($this->piet)->post(route('klokken.klaar'))->assertRedirect();
+        $this->assertNull($this->piet->gepauzeerdeKlok());
+        $this->als($this->piet)->get('/k/20000')->assertSee('START');
+        // 08:57–09:57 (60) + 10:30–11:00 (30); vaste koffiepauze viel in de eigen pauze, dus niet dubbel eraf.
+        $this->assertSame(90, $this->walsen->fresh()->geklokteMinuten());
+        $this->als($this->piet)->get(route('klokken.gestopt', Klokregel::latest('id')->first()))->assertSee('Vandaag op deze opdracht')->assertSee('1,5 u');
+    }
+
     public function test_geklokte_uren_bij_de_opdracht_zonder_bedragen_voor_werkplaats(): void
     {
         Klokregel::create(['user_id' => $this->piet->id, 'opdracht_id' => $this->walsen->id, 'start' => '2027-01-11 07:30', 'stop' => '2027-01-11 16:00']);

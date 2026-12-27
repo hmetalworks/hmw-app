@@ -15,6 +15,7 @@ return new class extends Migration
             $table->foreignId('opdracht_id')->constrained('opdrachten')->restrictOnDelete();
             $table->dateTime('start');
             $table->dateTime('stop')->nullable();
+            $table->boolean('gepauzeerd')->default(false); // gestopt met Pauze: Verder start een nieuwe regel op dezelfde opdracht
             $table->timestamps();
             $table->index(['user_id', 'stop']);
         });

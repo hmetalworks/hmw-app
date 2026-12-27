@@ -3,7 +3,7 @@
 @section('mainklasse', 'klok')
 @include('klokken.stijl')
 @section('inhoud')
-@php $lopend = auth()->user()->lopendeKlok(); @endphp
+@php $lopend = auth()->user()->lopendeKlok(); $pauze = $lopend ? null : auth()->user()->gepauzeerdeKlok(); @endphp
 <div class="klokkop">
     <div class="nr">{{ ucfirst(now()->locale('nl')->isoFormat('dd D MMMM')) }} · week {{ now()->isoWeek() }}</div>
     <h1>Hoi {{ auth()->user()->name }}</h1>
@@ -14,6 +14,12 @@
         <div class="klein">Bezig sinds {{ $lopend->start->format('H:i') }}</div>
         <div style="font-size:18px;font-weight:700">{{ $lopend->opdracht->nummer }} · {{ $lopend->opdracht->onderwerp }}</div>
         <a class="groteknop verder" href="{{ route('klokken.opdracht', $lopend->opdracht->nummer) }}">Naar de klok</a>
+    </div>
+@elseif ($pauze)
+    <div class="klokkaart">
+        <div class="klein">Pauze sinds {{ $pauze->stop->format('H:i') }}</div>
+        <div style="font-size:18px;font-weight:700">{{ $pauze->opdracht->nummer }} · {{ $pauze->opdracht->onderwerp }}</div>
+        <a class="groteknop verder" href="{{ route('klokken.opdracht', $pauze->opdracht->nummer) }}">Naar de klok</a>
     </div>
 @else
     <div class="klokkaart">
