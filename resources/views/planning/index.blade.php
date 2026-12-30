@@ -40,7 +40,7 @@
            @class(['weekkaart', 'dicht' => $b['kleur'] === 'dicht', 'nu' => $k === $dezeWeek, 'inbeeld' => in_array($k, $sleutels, true)]) data-weekkaart="{{ $k }}">
             <div class="wk-kop"><strong>Week {{ $m->isoWeek() }}</strong><span class="zacht">{{ $m->locale('nl')->isoFormat('D MMM') }}</span></div>
             <div class="wk-balk"><div class="wk-vul {{ $b['kleur'] }}" style="width: {{ min(100, $b['procent']) }}%"></div></div>
-            <div class="wk-cijfers"><span><span data-benodigd>{{ $g($benodigd[$k]) }}</span> / {{ $g($beschikbaar[$k]) }} u</span><strong class="wk-label {{ $b['kleur'] }}">{{ $b['label'] }}</strong></div>
+            <div class="wk-cijfers"><span><span data-benodigd>{{ $g($benodigd[$k]) }}</span> / <span data-kaart-bes>{{ $g($beschikbaar[$k]) }}</span> u</span><strong class="wk-label {{ $b['kleur'] }}">{{ $b['label'] }}</strong></div>
         </a>
     @endforeach
 </div>
@@ -100,13 +100,113 @@
         @endforeach
         <tfoot>
             <tr><td colspan="6">Benodigd</td>@foreach ($sleutels as $s)<td class="wk" data-som-benodigd="{{ $s }}">{{ $g($benodigd[$s]) }}</td>@endforeach</tr>
-            <tr><td colspan="6">Beschikbaar <span class="zacht klein">(actieve medewerkers × werkdag; aanpassen per dag volgt in 6b)</span></td>@foreach ($sleutels as $s)<td class="wk" data-beschikbaar="{{ $beschikbaar[$s] }}">{{ $g($beschikbaar[$s]) }}</td>@endforeach</tr>
+            <tr><td colspan="6">Beschikbaar <span class="zacht klein">(uit de capaciteit hieronder)</span></td>@foreach ($sleutels as $s)<td class="wk" data-bes-week="{{ $s }}">{{ $g($beschikbaar[$s]) }}</td>@endforeach</tr>
             <tr><td colspan="6">Over</td>@foreach ($sleutels as $s)@php $over = $beschikbaar[$s] - $benodigd[$s]; @endphp<td @class(['wk', 'tekort' => $over < 0, 'ruimte' => $over >= 0]) data-over="{{ $s }}">{{ $g($over) }}</td>@endforeach</tr>
         </tfoot>
     </table>
     </div>
 </section>
 <p class="melding-fout" id="planfout" hidden></p>
+
+@php
+    $capDagen = collect($capWeken)->flatMap(fn ($m) => \App\Planning\Capaciteit::dagen($m));
+    $wd = ['', 'ma', 'di', 'wo', 'do', 'vr'];
+@endphp
+<section class="planblok" id="capaciteit">
+    <div class="planblok-kop">
+        <h2>Capaciteit per medewerker per dag</h2>
+        <span class="zacht klein">Standaard per medewerker · typ een dag over bij eerder weg of vrij · <span class="capleg afw">aangepast</span> <span class="capleg dicht">dicht</span> · klik op een dag om hem dicht te zetten</span>
+    </div>
+    @if ($rooster['mensen']->isEmpty())
+        <p class="capleeg">Nog niemand in de capaciteit. Voeg hieronder je mensen toe, ook zzp'ers: een naam is genoeg, een inlog is niet nodig.</p>
+    @else
+    <div class="planscroll">
+    <table class="plantabel captabel">
+        <thead><tr>
+            <th>Medewerker</th><th>Soort</th>
+            @foreach ($capWeken as $m)
+                @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
+                    @php $dk = $d->toDateString(); @endphp
+                    <th @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'isdicht' => isset($rooster['dicht'][$dk])])>
+                        <button type="button" class="dichtknop" data-dicht-datum="{{ $dk }}" data-dicht="{{ isset($rooster['dicht'][$dk]) ? 1 : 0 }}"
+                            title="{{ isset($rooster['dicht'][$dk]) ? 'Weer open zetten' : 'Zaak dicht op deze dag' }}">{{ $wd[$d->dayOfWeekIso] }} {{ $d->day }}</button>
+                    </th>
+                @endforeach
+                <th class="capweek">Wk {{ $m->isoWeek() }}</th>
+            @endforeach
+        </tr></thead>
+        <tbody>
+        @foreach ($rooster['mensen'] as $mens)
+            <tr data-mens="{{ $mens->id }}">
+                <td class="klant">{{ $mens->naam }}</td>
+                <td class="zacht">{{ $mens->soort === 'zzp' ? 'Zzp' : 'Vast' }}@if ($mens->notitie) · {{ $mens->notitie }}@endif</td>
+                @foreach ($capWeken as $m)
+                    @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
+                        @php $dk = $d->toDateString(); $c = $rooster['uren'][$mens->id][$dk]; @endphp
+                        @if (isset($rooster['dicht'][$dk]))
+                            <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'isdicht'])>{{ $rooster['dicht'][$dk] }}</td>
+                        @else
+                            <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'afw' => $c['afwijkend']])>
+                                <input class="capcel" inputmode="decimal" autocomplete="off" data-datum="{{ $dk }}" data-week="{{ Planning::sleutel($d) }}"
+                                    value="{{ $g($c['uren']) }}" aria-label="{{ $mens->naam }} {{ $wd[$d->dayOfWeekIso] }} {{ $d->format('d-m') }}">
+                            </td>
+                        @endif
+                    @endforeach
+                    <td class="capweek" data-mens-week="{{ Planning::sleutel($m) }}">—</td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+        <tfoot><tr>
+            <td colspan="2">Totaal</td>
+            @foreach ($capWeken as $m)
+                @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
+                    <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1]) data-dag-totaal="{{ $d->toDateString() }}">—</td>
+                @endforeach
+                <td class="capweek" data-cap-week="{{ Planning::sleutel($m) }}">{{ $g($rooster['week'][Planning::sleutel($m)]) }}</td>
+            @endforeach
+        </tr></tfoot>
+    </table>
+    </div>
+    @endif
+
+    <details class="capbeheer" @if ($rooster['mensen']->isEmpty() || $errors->any()) open @endif>
+        <summary>Medewerkers en standaard per weekdag</summary>
+        @if ($errors->any()) <p class="melding-fout">{{ $errors->first() }}</p> @endif
+        <table class="capvormen">
+            <thead><tr><th>Naam</th><th>Soort</th><th>Notitie</th>@foreach ([1, 2, 3, 4, 5] as $d)<th>{{ $wd[$d] }}</th>@endforeach<th></th></tr></thead>
+            <tbody>
+            @foreach ($rooster['mensen'] as $mens)
+                <tr>
+                    <td><input form="mens-{{ $mens->id }}" name="naam" value="{{ $mens->naam }}" required maxlength="60" aria-label="Naam"></td>
+                    <td><select form="mens-{{ $mens->id }}" name="soort" aria-label="Soort"><option value="vast" @selected($mens->soort === 'vast')>Vast</option><option value="zzp" @selected($mens->soort === 'zzp')>Zzp</option></select></td>
+                    <td><input form="mens-{{ $mens->id }}" name="notitie" value="{{ $mens->notitie }}" maxlength="100" placeholder="bijv. montage" aria-label="Notitie"></td>
+                    @foreach ([1, 2, 3, 4, 5] as $d)
+                        <td><input class="std" form="mens-{{ $mens->id }}" name="standaard_{{ $d }}" value="{{ $g($mens->standaard($d)) }}" inputmode="decimal" aria-label="Standaard {{ $wd[$d] }}"></td>
+                    @endforeach
+                    <td class="nowrap">
+                        <form id="mens-{{ $mens->id }}" method="post" action="{{ route('capaciteit.update', $mens) }}" class="inline">@csrf @method('put')
+                            <button class="knop klein licht">Opslaan</button></form>
+                        <form method="post" action="{{ route('capaciteit.destroy', $mens) }}" class="inline" onsubmit="return confirm('{{ $mens->naam }} uit de capaciteit halen?')">@csrf @method('delete')
+                            <button class="knop klein gevaar" title="Uit de capaciteit halen">Weghalen</button></form>
+                    </td>
+                </tr>
+            @endforeach
+                <tr class="nieuw">
+                    <td><input form="mens-nieuw" name="naam" required maxlength="60" placeholder="Naam" aria-label="Naam nieuwe medewerker"></td>
+                    <td><select form="mens-nieuw" name="soort" aria-label="Soort"><option value="vast">Vast</option><option value="zzp">Zzp</option></select></td>
+                    <td><input form="mens-nieuw" name="notitie" maxlength="100" placeholder="bijv. start 4 jan" aria-label="Notitie"></td>
+                    @foreach ([1, 2, 3, 4, 5] as $d)
+                        <td><input class="std" form="mens-nieuw" name="standaard_{{ $d }}" value="{{ $d === 5 ? '5,7' : '7,7' }}" inputmode="decimal" aria-label="Standaard {{ $wd[$d] }}"></td>
+                    @endforeach
+                    <td><form id="mens-nieuw" method="post" action="{{ route('capaciteit.store') }}" class="inline">@csrf
+                        <button class="knop klein">+ Toevoegen</button></form></td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="zacht klein">Standaard = de uren die iemand normaal op die weekdag werkt (werktijden: ma–do 7,7 u, vr 5,7 u). Weghalen telt niet meer mee; eerdere gegevens blijven bewaard.</p>
+    </details>
+</section>
 @endsection
 
 @push('stijl')
@@ -178,6 +278,30 @@
     .telaat { padding: 2px 6px; border-radius: 5px; background: #fee2e2; color: #991b1b; font-size: 11px; font-weight: 600; }
     [data-gepland].gelijk { color: #166534; font-weight: 600; } [data-gepland].afwijkend { color: #92400e; font-weight: 600; }
     .melding-fout { color: #991b1b; }
+    #capaciteit { margin-top: 20px; }
+    .capleeg { padding: 0 16px 8px; }
+    .captabel th, .captabel td { text-align: center; }
+    .captabel th:nth-child(-n+2), .captabel td:nth-child(-n+2) { text-align: left; }
+    .captabel .weekbegin { border-left: 2px solid #cbd5e1; }
+    .captabel .capweek { background: #eef2ff; font-weight: 700; color: #1e3a8a; width: 56px; }
+    .captabel td.afw { background: #fef3c7; }
+    .captabel td.afw .capcel { color: #92400e; font-weight: 600; }
+    .captabel .isdicht { background: #fef2f2; color: #991b1b; font-size: 11px; }
+    .capcel { width: 42px; box-sizing: border-box; text-align: center; padding: 3px; border: 1px solid #e5e7eb; border-radius: 5px; font: inherit; background: #fff; }
+    .capcel.fout { border-color: #b91c1c; background: #fee2e2; }
+    .dichtknop { font: inherit; font-weight: 600; color: inherit; background: none; border: 1px dashed transparent; border-radius: 5px; padding: 2px 4px; cursor: pointer; white-space: nowrap; }
+    .dichtknop:hover { border-color: #fca5a5; background: #fff; }
+    .capleg { padding: 1px 6px; border-radius: 4px; }
+    .capleg.afw { background: #fef3c7; color: #92400e; } .capleg.dicht { background: #fef2f2; color: #991b1b; }
+    .capbeheer { padding: 10px 16px 14px; border-top: 1px solid #eef0f3; }
+    .capbeheer summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+    .capvormen { border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    .capvormen th { text-align: left; font-size: 12px; color: #4b5563; padding: 4px 6px; }
+    .capvormen td { padding: 3px 6px; }
+    .capvormen input, .capvormen select { font: inherit; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+    .capvormen input[name=naam] { width: 130px; } .capvormen input[name=notitie] { width: 150px; }
+    .capvormen input.std { width: 48px; text-align: center; }
+    .capvormen form.inline { display: inline; }
 </style>
 @endpush
 
@@ -190,28 +314,91 @@
     const toon = (n) => (Math.round(n * 10) / 10).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
     const fout = document.getElementById('planfout');
 
+    // Per week: benodigd (geplande uren) en beschikbaar (capaciteit), zodat kaarten en voetregels meelopen.
+    const ben = @json($benodigd), bes = @json($beschikbaar);
+    function herteken(w) {
+        const som = ben[w] ?? 0, b = bes[w] ?? 0;
+        const tdBen = document.querySelector('[data-som-benodigd="' + w + '"]'); if (tdBen) { tdBen.textContent = toon(som); }
+        const tdBes = document.querySelector('[data-bes-week="' + w + '"]'); if (tdBes) { tdBes.textContent = toon(b); }
+        const over = document.querySelector('[data-over="' + w + '"]');
+        if (over) { over.textContent = toon(b - som); over.classList.toggle('tekort', b - som < 0); over.classList.toggle('ruimte', b - som >= 0); }
+        const kaart = document.querySelector('[data-weekkaart="' + w + '"]');
+        if (kaart) {
+            kaart.querySelector('[data-benodigd]').textContent = toon(som);
+            kaart.querySelector('[data-kaart-bes]').textContent = toon(b);
+            const p = b > 0 ? som / b * 100 : 0;
+            const kleur = b <= 0 ? 'dicht' : p >= 95 ? 'vol' : p >= 75 ? 'bezet' : 'rustig';
+            kaart.classList.toggle('dicht', kleur === 'dicht');
+            const vul = kaart.querySelector('.wk-vul'); vul.className = 'wk-vul ' + kleur; vul.style.width = Math.min(100, Math.round(p)) + '%';
+            const label = kaart.querySelector('.wk-label'); label.className = 'wk-label ' + kleur;
+            label.textContent = { dicht: 'Dicht', vol: 'Vol', bezet: 'Goed bezet', rustig: 'Rustig' }[kleur];
+        }
+    }
     function sommen() {
         document.querySelectorAll('[data-som-benodigd]').forEach(function (td) {
             const w = td.dataset.somBenodigd;
             let som = 0;
             document.querySelectorAll('.wkcel[data-week="' + w + '"]').forEach(function (i) { som += getal(i.value); });
-            td.textContent = toon(som);
-            const idx = Array.from(td.parentNode.children).indexOf(td);
-            const bes = parseFloat(td.closest('tfoot').rows[1].children[idx].dataset.beschikbaar);
-            const over = td.closest('tfoot').rows[2].children[idx];
-            over.textContent = toon(bes - som);
-            over.classList.toggle('tekort', bes - som < 0); over.classList.toggle('ruimte', bes - som >= 0);
-            const kaart = document.querySelector('[data-weekkaart="' + w + '"]');
-            if (kaart) {
-                kaart.querySelector('[data-benodigd]').textContent = toon(som);
-                const p = bes > 0 ? som / bes * 100 : 0;
-                const kleur = bes <= 0 ? 'dicht' : p >= 95 ? 'vol' : p >= 75 ? 'bezet' : 'rustig';
-                const vul = kaart.querySelector('.wk-vul'); vul.className = 'wk-vul ' + kleur; vul.style.width = Math.min(100, Math.round(p)) + '%';
-                const label = kaart.querySelector('.wk-label'); label.className = 'wk-label ' + kleur;
-                label.textContent = { dicht: 'Geen mensen', vol: 'Vol', bezet: 'Goed bezet', rustig: 'Rustig' }[kleur];
-            }
+            ben[w] = som; herteken(w);
         });
     }
+
+    // Capaciteit (6b): totalen per persoon per week, per dag en per week.
+    function capSommen() {
+        document.querySelectorAll('.captabel tbody tr').forEach(function (rij) {
+            rij.querySelectorAll('[data-mens-week]').forEach(function (td) {
+                let som = 0;
+                rij.querySelectorAll('.capcel[data-week="' + td.dataset.mensWeek + '"]').forEach(function (i) { som += getal(i.value); });
+                td.textContent = toon(som);
+            });
+        });
+        document.querySelectorAll('[data-dag-totaal]').forEach(function (td) {
+            let som = 0;
+            document.querySelectorAll('.capcel[data-datum="' + td.dataset.dagTotaal + '"]').forEach(function (i) { som += getal(i.value); });
+            td.textContent = toon(som);
+        });
+        document.querySelectorAll('[data-cap-week]').forEach(function (td) {
+            const w = td.dataset.capWeek;
+            let som = 0;
+            document.querySelectorAll('.capcel[data-week="' + w + '"]').forEach(function (i) { som += getal(i.value); });
+            td.textContent = toon(som);
+            bes[w] = Math.round(som * 10) / 10; herteken(w);
+        });
+    }
+    capSommen();
+
+    const dagUrl = @json(route('capaciteit.dag')), dichtUrl = @json(route('capaciteit.dicht'));
+    async function post(u, data) {
+        const antw = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(data) });
+        const d = await antw.json();
+        if (!antw.ok) { throw new Error(d.message || 'Opslaan mislukt.'); }
+        return d;
+    }
+    document.querySelectorAll('.capcel').forEach(function (cel) {
+        cel.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); cel.blur(); } });
+        cel.addEventListener('focus', function () { cel.select(); });
+        cel.addEventListener('change', async function () {
+            cel.classList.remove('fout'); fout.hidden = true;
+            try {
+                const d = await post(dagUrl, { mens: cel.closest('tr').dataset.mens, datum: cel.dataset.datum, uren: cel.value });
+                cel.value = toon(d.uren);
+                cel.parentNode.classList.toggle('afw', d.afwijkend);
+                capSommen();
+            } catch (e) { cel.classList.add('fout'); fout.textContent = e.message; fout.hidden = false; }
+        });
+    });
+    document.querySelectorAll('.dichtknop').forEach(function (knop) {
+        knop.addEventListener('click', async function () {
+            const dicht = knop.dataset.dicht !== '1';
+            let omschrijving = null;
+            if (dicht) {
+                omschrijving = prompt('Zaak dicht op ' + knop.textContent.trim() + '. Omschrijving (bijv. Kerst):', 'Dicht');
+                if (omschrijving === null) { return; }
+            } else if (!confirm('Deze dag weer open zetten?')) { return; }
+            try { await post(dichtUrl, { datum: knop.dataset.dichtDatum, dicht: dicht, omschrijving: omschrijving }); location.reload(); }
+            catch (e) { fout.textContent = e.message; fout.hidden = false; }
+        });
+    });
 
     const leverUrl = @json(route('planning.leverdatum'));
     document.querySelectorAll('.leverknop').forEach(function (knop) {

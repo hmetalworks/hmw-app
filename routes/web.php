@@ -89,6 +89,11 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     // Stap 5: uren controleren (Werkplaats en Kantoor; geen bedragen).
     Route::middleware('rol:kantoor,werkplaats')->group(function () {
         Route::get('/planning', [\App\Http\Controllers\PlanningController::class, 'index'])->name('planning.index');
+        Route::post('/planning/capaciteit/dag', [\App\Http\Controllers\CapaciteitController::class, 'dag'])->name('capaciteit.dag');
+        Route::post('/planning/capaciteit/dicht', [\App\Http\Controllers\CapaciteitController::class, 'dicht'])->name('capaciteit.dicht');
+        Route::post('/planning/capaciteit', [\App\Http\Controllers\CapaciteitController::class, 'store'])->name('capaciteit.store');
+        Route::put('/planning/capaciteit/{mens}', [\App\Http\Controllers\CapaciteitController::class, 'update'])->name('capaciteit.update');
+        Route::delete('/planning/capaciteit/{mens}', [\App\Http\Controllers\CapaciteitController::class, 'destroy'])->name('capaciteit.destroy');
         Route::post('/planning/leverdatum', [\App\Http\Controllers\PlanningController::class, 'leverdatum'])->name('planning.leverdatum');
         Route::post('/planning/cel', [\App\Http\Controllers\PlanningController::class, 'cel'])->name('planning.cel');
         Route::post('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'gereed'])->whereNumber('nummer')->name('opdrachten.gereed');
