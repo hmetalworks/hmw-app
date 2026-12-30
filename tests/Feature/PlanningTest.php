@@ -49,7 +49,7 @@ class PlanningTest extends TestCase
 
         $this->als($this->iwan)->get(route('planning.index'))->assertOk()
             ->assertSeeInOrder(['Te laat', 'te laat', 'Eerst', 'Later', 'Zonder datum'])
-            ->assertSee('Wk 2')->assertSee('▲ lever', false)
+            ->assertSee('Wk 2')->assertSee('title="Leverweek">▲', false)
             ->assertDontSee('€');
     }
 

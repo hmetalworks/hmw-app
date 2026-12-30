@@ -88,8 +88,7 @@
                 @foreach ($sleutels as $s)
                     @php $u = $k['per_week'][$s] ?? null; @endphp
                     <td @class(['wk', 'nu' => $s === $dezeWeek])>
-                        <input class="wkcel" inputmode="decimal" autocomplete="off" data-week="{{ $s }}" value="{{ $u ? $g($u) : '' }}" aria-label="Uren {{ $o->nummer }} week {{ (int) substr($s, 5) }}">
-                        @if ($k['leverweek'] === $s) <div class="lever">▲ lever</div> @endif
+                        <span class="wkcelvak">@if ($k['leverweek'] === $s)<span class="lever" title="Leverweek">▲</span>@endif<input class="wkcel" inputmode="decimal" autocomplete="off" data-week="{{ $s }}" value="{{ $u ? $g($u) : '' }}" aria-label="Uren {{ $o->nummer }} week {{ (int) substr($s, 5) }}"></span>
                         @if ($k['montageweek'] === $s) <div class="montage">🔧 {{ $o->montageTekst(kort: true) }}</div> @endif
                     </td>
                 @endforeach
@@ -126,14 +125,14 @@
         <thead><tr>
             <th>Medewerker</th><th>Soort</th>
             @foreach ($capWeken as $m)
+                <th class="capweek weekbegin">Wk {{ $m->isoWeek() }}</th>
                 @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
                     @php $dk = $d->toDateString(); @endphp
-                    <th @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'isdicht' => isset($rooster['dicht'][$dk])])>
+                    <th @class(['capdag', 'isdicht' => isset($rooster['dicht'][$dk])])>
                         <button type="button" class="dichtknop" data-dicht-datum="{{ $dk }}" data-dicht="{{ isset($rooster['dicht'][$dk]) ? 1 : 0 }}"
                             title="{{ isset($rooster['dicht'][$dk]) ? 'Weer open zetten' : 'Zaak dicht op deze dag' }}">{{ $wd[$d->dayOfWeekIso] }} {{ $d->day }}</button>
                     </th>
                 @endforeach
-                <th class="capweek">Wk {{ $m->isoWeek() }}</th>
             @endforeach
         </tr></thead>
         <tbody>
@@ -142,18 +141,18 @@
                 <td class="klant">{{ $mens->naam }}</td>
                 <td class="zacht">{{ $mens->soort === 'zzp' ? 'Zzp' : 'Vast' }}@if ($mens->notitie) · {{ $mens->notitie }}@endif</td>
                 @foreach ($capWeken as $m)
+                    <td class="capweek weekbegin" data-mens-week="{{ Planning::sleutel($m) }}">—</td>
                     @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
                         @php $dk = $d->toDateString(); $c = $rooster['uren'][$mens->id][$dk]; @endphp
                         @if (isset($rooster['dicht'][$dk]))
-                            <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'isdicht'])>{{ $rooster['dicht'][$dk] }}</td>
+                            <td @class(['capdag', 'isdicht'])>{{ $rooster['dicht'][$dk] }}</td>
                         @else
-                            <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1, 'afw' => $c['afwijkend']])>
+                            <td @class(['capdag', 'afw' => $c['afwijkend']])>
                                 <input class="capcel" inputmode="decimal" autocomplete="off" data-datum="{{ $dk }}" data-week="{{ Planning::sleutel($d) }}"
                                     value="{{ $g($c['uren']) }}" aria-label="{{ $mens->naam }} {{ $wd[$d->dayOfWeekIso] }} {{ $d->format('d-m') }}">
                             </td>
                         @endif
                     @endforeach
-                    <td class="capweek" data-mens-week="{{ Planning::sleutel($m) }}">—</td>
                 @endforeach
             </tr>
         @endforeach
@@ -161,10 +160,10 @@
         <tfoot><tr>
             <td colspan="2">Totaal</td>
             @foreach ($capWeken as $m)
+                <td class="capweek weekbegin" data-cap-week="{{ Planning::sleutel($m) }}">{{ $g($rooster['week'][Planning::sleutel($m)]) }}</td>
                 @foreach (\App\Planning\Capaciteit::dagen($m) as $d)
-                    <td @class(['capdag', 'weekbegin' => $d->dayOfWeekIso === 1]) data-dag-totaal="{{ $d->toDateString() }}">—</td>
+                    <td @class(['capdag']) data-dag-totaal="{{ $d->toDateString() }}">—</td>
                 @endforeach
-                <td class="capweek" data-cap-week="{{ Planning::sleutel($m) }}">{{ $g($rooster['week'][Planning::sleutel($m)]) }}</td>
             @endforeach
         </tr></tfoot>
     </table>
@@ -265,7 +264,8 @@
     .wkcel { width: 52px; box-sizing: border-box; text-align: center; padding: 4px; border: 1px solid #e5e7eb; border-radius: 6px; font: inherit; background: #fff; }
     .wkcel:not(:placeholder-shown) { background: #dbeafe; color: #1e3a8a; font-weight: 600; border-color: #bfdbfe; }
     .wkcel.bezig { opacity: .5; } .wkcel.fout { border-color: #b91c1c; background: #fee2e2; }
-    .lever { font-size: 11px; color: #b45309; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+    .wkcelvak { position: relative; display: inline-block; }
+    .lever { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; font-size: 12px; color: #b45309; line-height: 1; pointer-events: none; }
     .leverknop { font: inherit; color: inherit; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 3px 6px; margin-left: -7px; cursor: pointer; }
     .leverknop:hover { border-color: #9ca3af; background: #fff; }
     .leverknop.bezig { opacity: .5; }

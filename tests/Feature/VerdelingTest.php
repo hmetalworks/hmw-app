@@ -98,6 +98,21 @@ class VerdelingTest extends TestCase
         $this->assertSame(0, Verdeling::count());
     }
 
+    public function test_verdeeld_blijft_staan_en_extra_uren_veranderen_de_weekplanning_niet(): void
+    {
+        $maandag = CarbonImmutable::parse('2027-01-11');
+        Verdeler::toewijzen($this->hek, $this->piet, $maandag, 20);
+        $week = Verdeler::week($maandag);
+        $this->assertCount(0, $week['teVerdelen']);
+        $this->assertSame(20.0, $week['verdeeld']->first()['verdeeld']);
+        $this->als($this->iwan)->get(route('verdeling.index'))->assertSee('Verdeeld (1)')->assertSee('20 / 20 u verdeeld');
+
+        $this->als($this->iwan)->post(route('verdeling.toewijzen'), ['opdracht' => $this->hek->id, 'mens' => $this->jan->id, 'week' => '2027-02', 'uren' => '4'])
+            ->assertRedirect();
+        $this->als($this->iwan)->get(route('verdeling.index'))->assertSee('24 / 20 u verdeeld')->assertSee('meer dan gepland');
+        $this->assertSame(20.0, (float) Planning::where('opdracht_id', $this->hek->id)->value('uren'));
+    }
+
     public function test_afgeronde_opdracht_en_medewerker_zonder_toegang(): void
     {
         $this->hek->forceFill(['gereed_op' => now()])->save();

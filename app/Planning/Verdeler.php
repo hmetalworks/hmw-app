@@ -27,11 +27,14 @@ class Verdeler
         $gepland = Planning::where(['jaar' => $jaar, 'week' => $week])->where('uren', '>', 0)
             ->whereHas('opdracht', fn ($q) => $q->whereNull('gearchiveerd_op')->whereNull('gereed_op'))
             ->with('opdracht')->get();
-        $teVerdelen = $gepland->map(function (Planning $p) use ($verdelingen) {
-            $verdeeld = $verdelingen->where('opdracht_id', $p->opdracht_id)->sum('uren');
+        $alle = $gepland->map(function (Planning $p) use ($verdelingen) {
+            $verdeeld = round($verdelingen->where('opdracht_id', $p->opdracht_id)->sum('uren'), 2);
 
-            return ['opdracht' => $p->opdracht, 'uren' => round((float) $p->uren - $verdeeld, 2), 'gepland' => (float) $p->uren];
-        })->filter(fn ($k) => $k['uren'] > 0.001)->sortBy(fn ($k) => $k['opdracht']->leverdatum?->toDateString() ?? '9999')->values();
+            return ['opdracht' => $p->opdracht, 'uren' => round((float) $p->uren - $verdeeld, 2), 'gepland' => (float) $p->uren, 'verdeeld' => $verdeeld];
+        })->sortBy(fn ($k) => $k['opdracht']->leverdatum?->toDateString() ?? '9999')->values();
+        $teVerdelen = $alle->filter(fn ($k) => $k['uren'] > 0.001)->values();
+        // Helemaal verdeeld (of meer dan gepland): blijft zichtbaar, zodat Iwan er nog uren bij kan zetten als een klus uitloopt.
+        $verdeeld = $alle->filter(fn ($k) => $k['uren'] <= 0.001)->values();
 
         $kolommen = $rooster['mensen']->map(function (CapaciteitMens $mens) use ($verdelingen, $rooster, $dagen) {
             $eigen = $verdelingen->where('capaciteit_mens_id', $mens->id);
@@ -47,7 +50,7 @@ class Verdeler
                 'klussen' => $klussen];
         });
 
-        return ['dagen' => $dagen, 'dicht' => $rooster['dicht'], 'teVerdelen' => $teVerdelen, 'kolommen' => $kolommen];
+        return ['dagen' => $dagen, 'dicht' => $rooster['dicht'], 'teVerdelen' => $teVerdelen, 'verdeeld' => $verdeeld, 'kolommen' => $kolommen];
     }
 
     /**
