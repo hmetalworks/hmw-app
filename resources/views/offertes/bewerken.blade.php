@@ -136,7 +136,7 @@
     // ---------- Bewerken aan/uit ----------
     function bewerkbaar(in_, aan) {
         $$('input.stil, textarea.stil', in_).forEach(function (el) { el.readOnly = !aan; });
-        $$('select.stil, input[name="is_optie"]', in_).forEach(function (el) { el.disabled = !aan; });
+        $$('select.stil, input[name="is_optie"], input[name="regels_tonen"]', in_).forEach(function (el) { el.disabled = !aan; });
     }
     function start() {
         bewerken = true;
@@ -284,6 +284,7 @@
             var kopieG = g.cloneNode(true);
             kopieSelects(g, kopieG);
             veld(kopieG, 'is_optie').checked = veld(g, 'is_optie').checked;
+            veld(kopieG, 'regels_tonen').checked = veld(g, 'regels_tonen').checked;
             kopieG.removeAttribute('id');
             kopieG.dataset.id = '';
             $$('[data-regel]', kopieG).forEach(function (r) { r.dataset.kopie = r.dataset.id || r.dataset.kopie || ''; r.dataset.id = ''; });
@@ -336,6 +337,7 @@
                 omschrijving: g.querySelector('.groepomschrijving [name="omschrijving"]').value,
                 aantal: veld(g, 'aantal').value,
                 is_optie: veld(g, 'is_optie').checked,
+                regels_tonen: veld(g, 'regels_tonen').checked,
                 pakket_nummer: g.dataset.pakket || null,
                 regels: $$('[data-regel]', g).map(function (rij) {
                     return {

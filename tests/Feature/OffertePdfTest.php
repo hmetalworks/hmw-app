@@ -70,6 +70,30 @@ class OffertePdfTest extends TestCase
         $this->assertNull($g['handtekening']);
     }
 
+    public function test_regels_tonen_aan_klant_per_groep(): void
+    {
+        $offerte = $this->offerte();
+        $groep = $offerte->groepen()->first();
+        $groep->regels()->create(['volgorde' => 2, 'product_naam' => 'Materiaal calculatie', 'omschrijving' => 'RVS 2 mm', 'aantal' => '7.55',
+            'eenheid' => 'kg', 'verkoopprijs_cent' => 990, 'inkoopprijs_cent' => 0, 'korting_procent' => '10', 'btw_procent' => 21]);
+        $groep->regels()->create(['volgorde' => 3, 'product_naam' => 'Correctie', 'aantal' => '1', 'eenheid' => 'stuks',
+            'verkoopprijs_cent' => 0, 'inkoopprijs_cent' => 0, 'korting_procent' => '0', 'btw_procent' => 21]);
+
+        // Standaard uit: alleen de groep.
+        $html = view('offertes.pdf', OffertePdf::gegevens($offerte->fresh()))->render();
+        $this->assertStringNotContainsString('Materiaal calculatie', $html);
+
+        $groep->update(['regels_tonen' => true]);
+        $g = OffertePdf::gegevens($offerte->fresh());
+        $this->assertSame(['Arbeid', 'Materiaal calculatie'], array_column($g['vast'][0]['regels'], 'naam'), 'lege regel niet');
+        $this->assertSame([], $g['vast'][1]['regels']);
+        $html = view('offertes.pdf', $g)->render();
+        $this->assertStringContainsString('Materiaal calculatie', $html);
+        $this->assertStringContainsString('7,55 kg', $html);
+        $this->assertStringContainsString('-10%', $html);
+        $this->assertStringContainsString('€ 67,27', $html); // 7,55 × 9,90 − 10%
+    }
+
     public function test_pdf_bekijken(): void
     {
         $this->offerte();

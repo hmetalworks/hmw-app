@@ -554,6 +554,7 @@ class GrippSync
                     'naam' => $naam = $this->tekst($regel['additionalsubject'] ?? null),
                     // Gripp kent geen optievinkje; een groep die met "Optie" begint is een optie.
                     'is_optie' => Offertegroep::isOptieNaam($naam),
+                    'regels_tonen' => ! ($regel['hidedetails'] ?? true),
                     'omschrijving' => $this->platteTekst($regel['description'] ?? null),
                     'aantal' => $this->aantal($regel['amount'] ?? 1),
                     'gripp_id' => $regel['id'] ?? null,

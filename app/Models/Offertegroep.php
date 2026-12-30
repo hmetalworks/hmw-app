@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['offerte_id', 'opdracht_id', 'volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer', 'gripp_id'])]
+#[Fillable(['offerte_id', 'opdracht_id', 'volgorde', 'naam', 'omschrijving', 'aantal', 'is_optie', 'regels_tonen', 'pakket_nummer', 'gripp_id'])]
 class Offertegroep extends Model
 {
     protected $table = 'offertegroepen';
@@ -19,6 +19,7 @@ class Offertegroep extends Model
             'volgorde' => 'integer',
             'aantal' => 'decimal:12',
             'is_optie' => 'boolean',
+            'regels_tonen' => 'boolean',
             'pakket_nummer' => 'integer',
         ];
     }
