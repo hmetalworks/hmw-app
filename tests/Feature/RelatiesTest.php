@@ -90,6 +90,29 @@ class RelatiesTest extends TestCase
         $this->als($kantoor)->get(route('relaties.show', 99999))->assertNotFound();
     }
 
+    public function test_relatiekaart_toont_opdrachten_facturen_omzet_en_openstaand(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-12-30 20:00');
+        [$staal, $lev] = $this->relaties();
+        \App\Models\Opdracht::create(['nummer' => 18500, 'relatie_id' => $staal->id, 'relatie_naam' => $staal->naam, 'onderwerp' => 'Balustrade test', 'datum' => '2026-11-02', 'leverdatum' => '2026-12-04']);
+        $factuur = fn ($nummer, $datum, $verval, $excl, $open, $status = 'verzonden') => \App\Models\Verkoopfactuur::create([
+            'nummer' => $nummer, 'datum' => $datum, 'vervaldatum' => $verval, 'relatie_id' => $staal->id, 'relatie_naam' => $staal->naam,
+            'onderwerp' => 'Factuur '.$nummer, 'status' => $status, 'excl_cent' => $excl, 'incl_cent' => (int) round($excl * 1.21), 'open_cent' => $open]);
+        $factuur(25100, '2025-05-01', '2025-05-31', 100000, 0);              // betaald
+        $factuur(26100, '2026-12-07', '2027-01-06', 200000, 242000);         // open
+        $factuur(26050, '2026-10-01', '2026-10-31', 50000, 60500);           // te laat
+        $factuur(26200, '2026-12-28', null, 999900, 0, 'concept');           // telt niet mee
+
+        $this->als(User::factory()->kantoor()->create())->get(route('relaties.show', $staal))->assertOk()
+            ->assertSeeInOrder(['Omzet 2026', '€ 2.500', 'Omzet 2025', '€ 1.000', 'Openstaand', '€ 3.025,00', 'waarvan te laat € 605,00'])
+            ->assertSeeInOrder(['Offertes', 'Opdrachten <span class="zacht" style="font-weight:400">(1)</span>', '18500', 'Balustrade test', 'Open'], false)
+            ->assertSeeInOrder(['Verkoopfacturen <span class="zacht" style="font-weight:400">(4)</span>', '26200', '26100', '26050', 'Te laat', '25100', 'Betaald'], false)
+            ->assertSee('data-href="'.route('verkoopfacturen.show', 26100).'"', false);
+
+        $this->als(User::factory()->kantoor()->create())->get(route('relaties.show', $lev))->assertOk()
+            ->assertDontSee('Openstaand')->assertSee('Nog geen opdrachten voor deze relatie.')->assertSee('Nog geen facturen voor deze relatie.');
+    }
+
     public function test_menu_toont_relaties_voor_kantoor(): void
     {
         $kantoor = User::factory()->kantoor()->create();

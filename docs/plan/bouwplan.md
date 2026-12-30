@@ -155,12 +155,25 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - Montage op een vaste dag (Stefan, 27-12-2026): "Montage op" (datum, eventueel tijd) direct in te vullen op het
   opdrachtscherm (ook Gripp-opdrachten) en in de planning (+ montage); paars label 🔧 in de juiste week; op de bon.
   Vast bij de verdeling (6c) en zichtbaar op Mijn week (6d) volgen met die schermen.
-- Daarna (Stefan, 27-12-2026): eerder in Gripp geschreven uren per opdracht meenemen in Geklokt en de planning.
+- **Gripp-uren** (Stefan, 27-12-2026): sync-onderdeel `uren` haalt de in Gripp geschreven uren op van de opdrachten die
+  in de app staan (eerste keer alles per opdracht, 25 per vraag; daarna alleen gewijzigde). Alleen datum en aantal uur,
+  geen medewerkers. Telt mee bij Geklokt op de opdracht ("waarvan x u eerder in Gripp geschreven") en in de planning.
+  In Gripp verwijderde uren worden (nog) niet opgemerkt.
 - Opdrachten uit Gripp (Stefan, 27-12-2026): de nachtelijke sync haalt ook opdrachten op (de eerste keer de open opdrachten,
   daarna alles wat aangemaakt of gewijzigd is). Alleen inzien, zoals offertes uit Gripp; klokken, gereed melden, medewerkers
   en planning gebeuren in de app en blijven staan. Leverdatum = "Leverdatum" in Gripp (anders "Deadline").
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
   leverdatum; geen van beide → streepje. Tot de planning er is: altijd de week van de leverdatum.
+
+## Facturen (afspraak Stefan, 30-12-2026, na overleg met Informer)
+Informer start de boekhouding meteen in 2027 (beginbalans later). Volgorde, in kleine stappen:
+- **a. Archief verkoopfacturen uit Gripp** (alle jaren, alleen inzien; menu Verkoopfacturen, alleen Kantoor). Sync-onderdeel
+  `verkoopfacturen`: eerste keer alles, daarna nieuw of gewijzigd. Regels met grootboek en btw. Betaalstatus zoals Gripp hem
+  kent (open, te laat, betaald). PDF-knop opent de Gripp-PDF (werkt zolang Gripp er is).
+- b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
+- c. Archief inkoopfacturen en betaalstatus uit Informer.
+- Later: vóór het opzeggen van Gripp alles exporteren naar SharePoint (Gripp-archief): XAF, PDF's, exportlijsten
+  (bewaarplicht 7 jaar). De volledige Gripp-boekhouding hoeft niet in de app.
 
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen

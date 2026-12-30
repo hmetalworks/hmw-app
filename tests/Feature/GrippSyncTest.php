@@ -48,7 +48,11 @@ class GrippSyncTest extends TestCase
 
             foreach ($aanroep['params'][0] as $filter) {
                 if ($filter['operator'] === 'in') {
-                    $rijen = array_values(array_filter($rijen, fn ($r) => in_array($r['id'], $filter['value'])));
+                    $veld = str_ends_with($filter['field'], '.offerprojectbase') ? fn ($r) => $r['offerprojectbase']['id'] : fn ($r) => $r['id'];
+                    $rijen = array_values(array_filter($rijen, fn ($r) => in_array($veld($r), $filter['value'])));
+                }
+                if ($filter['operator'] === 'greaterequals' && $onderdeel === 'hour') {
+                    $rijen = array_values(array_filter($rijen, fn ($r) => ($r[explode('.', $filter['field'])[1]]['date'] ?? '') >= $filter['value']));
                 }
             }
 
@@ -116,7 +120,48 @@ class GrippSyncTest extends TestCase
             ],
             'offer' => [$this->offerte()],
             'project' => [$this->opdracht()],
+            'invoice' => [$this->factuur(3763, 26100, '2026-12-07', '229.32', '277.48', '277.48'),
+                $this->factuur(3500, 25200, '2025-03-10', '100.00', '121.00', '0.00')],
+            // Geschreven uren: twee op opdracht 4266, één op een opdracht die niet in de app staat.
+            'hour' => [
+                $this->uur(501, 4266, '2026-12-14', 3.5),
+                $this->uur(502, 4266, '2026-12-15', 2.25),
+                $this->uur(503, 9999, '2026-12-15', 8),
+                // Waterjet-tijd: geschreven op de regel Waterjet snijden (eenheid Minuten), telt niet als uren.
+                $this->uur(505, 4266, '2026-12-15', 45) + ['offerprojectline' => ['id' => 3]],
+            ],
         ];
+    }
+
+    /** Verzonnen verkoopfactuur: groepregel + twee regels, op opdracht 4266. */
+    private function factuur(int $id, int $nummer, string $datum, string $excl, string $incl, string $open): array
+    {
+        $d = fn ($x) => ['date' => $x.' 00:00:00.000000'];
+        $regel = fn ($volgorde, $type, $product, $aantal, $prijs, $korting, $extra = []) => [
+            '_ordering' => $volgorde, 'rowtype' => ['id' => $type], 'amount' => $aantal, 'sellingprice' => $prijs, 'discount' => $korting,
+            'product' => ['id' => 1, 'searchname' => $product], 'unit' => ['id' => 1, 'searchname' => 'uur'],
+            'vat' => ['id' => 27, 'searchname' => 'BTW 21%'], 'project' => ['id' => 4266],
+            'ledger' => ['id' => 20464, 'searchname' => 'Omzet - Omzet geproduceerde goederen (80000)'], 'description' => '',
+        ] + $extra;
+
+        return ['id' => $id, 'number' => $nummer, 'date' => $d($datum), 'expirydate' => $d(substr($datum, 0, 8).'28'),
+            'subject' => 'Testfactuur '.$nummer, 'clientreference' => 'REF-'.$nummer, 'description' => '<p>Test</p>',
+            'status' => ['id' => 3, 'searchname' => 'Verzonden'], 'company' => ['id' => 1, 'searchname' => 'Voorbeeld Staal B.V.'],
+            'contact' => ['id' => 11, 'searchname' => 'Voorbeeld Staal B.V. - Els de Vries'],
+            'totalincldiscountexclvat' => $excl, 'totalinclvat' => $incl, 'totalopeninclvat' => $open,
+            'createdon' => $d($datum), 'updatedon' => null, 'directpdfurl' => 'https://gripp.test/pdf/'.$nummer,
+            'invoicelines' => [
+                $regel(2, 1, 'Arbeid (20015)', 1.75, '85.00', 10, ['description' => 'Arbeid werkplaats<p>lassen</p>']),
+                $regel(1, 2, 'Groep', 1, '0.00', 0, ['additionalsubject' => 'Bak aluminium']),
+                $regel(3, 1, 'Materiaal calculatie (20328)', 7.55, '9.90', 0),
+            ]];
+    }
+
+    private function uur(int $id, int $opdracht, string $datum, float $uren, string $gewijzigd = '2026-12-15 16:00:00'): array
+    {
+        return ['id' => $id, 'offerprojectbase' => ['id' => $opdracht], 'employee' => ['id' => 7, 'searchname' => 'Test Medewerker'],
+            'date' => ['date' => $datum.' 00:00:00.000000'], 'amount' => $uren, 'status' => ['id' => 'DEFINITIVE'],
+            'createdon' => ['date' => '2026-12-15 16:00:00.000000'], 'updatedon' => ['date' => $gewijzigd.'.000000']];
     }
 
     /** Verzonnen opdracht zoals Gripp die geeft (pakket 19, leverdatum in deliverydate). */
@@ -320,6 +365,63 @@ class GrippSyncTest extends TestCase
         $this->assertSame(1, Offerte::count());
         $this->assertSame(3, Offerteregel::whereIn('offertegroep_id', \App\Models\Offertegroep::whereNotNull('offerte_id')->pluck('id'))->count());
         $this->assertSame('40', rtrim(rtrim(Offerte::first()->groepen[1]->regels[0]->aantal, '0'), '.'));
+    }
+
+    public function test_verkoopfacturen_archief_alle_jaren_alleen_inzien(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $f = \App\Models\Verkoopfactuur::firstWhere('nummer', 26100);
+        $this->assertSame([22932, 27748, 27748, 4816], [$f->excl_cent, $f->incl_cent, $f->open_cent, $f->btwCent()]);
+        $this->assertSame('Voorbeeld Staal B.V.', $f->relatie->naam);
+        $this->assertSame('Els de Vries', $f->contactpersoon_naam);
+        $this->assertSame(18478, $f->opdracht->nummer);
+        $this->assertSame(['Bak aluminium', 'Arbeid', 'Materiaal calculatie'], $f->regels->pluck('naam')->all());
+        $this->assertSame([true, false, false], $f->regels->pluck('is_groep')->all());
+        $this->assertSame(['80000', 13388, 7475], [$f->regels[1]->grootboek, $f->regels[1]->totaalCent(), $f->regels[2]->totaalCent()]);
+        $this->assertSame('open', $f->betaalstatus()); // vervaldatum 28-12-2026, nu 21-12-2026
+        $this->assertSame('betaald', \App\Models\Verkoopfactuur::firstWhere('nummer', 25200)->betaalstatus());
+
+        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $als = fn ($u) => $this->actingAs($u)->withSession(['ingelogd_op' => now()->getTimestamp()]);
+        $als($kantoor)->get(route('verkoopfacturen.index'))->assertOk()->assertSeeInOrder(['26100', '25200'])->assertSee('2 facturen');
+        $als($kantoor)->get(route('verkoopfacturen.index', ['jaar' => 2025]))->assertSee('25200')->assertDontSee('Testfactuur 26100');
+        $als($kantoor)->get(route('verkoopfacturen.index', ['filter' => 'betaald']))->assertSee('25200')->assertDontSee('Testfactuur 26100');
+        $als($kantoor)->get(route('verkoopfacturen.show', 26100))->assertOk()
+            ->assertSee('Bak aluminium')->assertSee('€ 133,88')->assertSee('€ 277,48')->assertSee('REF-26100');
+        $als($kantoor)->get(route('verkoopfacturen.pdf', 26100))->assertRedirect('https://gripp.test/pdf/26100');
+
+        // Werkplaats ziet nergens bedragen: geen toegang.
+        $als(\App\Models\User::factory()->werkplaats()->create())->get(route('verkoopfacturen.index'))->assertForbidden();
+    }
+
+    public function test_geschreven_uren_uit_gripp_tellen_mee_bij_geklokt(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
+        $this->assertSame(5.75, $opdracht->grippUrenTotaal());
+        $this->assertSame(45, $opdracht->grippWaterjetMinuten(), 'waterjet-minuten tellen niet als uren');
+        $this->assertSame(3, \App\Models\GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
+        $this->assertNotNull($opdracht->fresh()->gripp_uren_op);
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
+            && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'hour.offerprojectbase', 'operator' => 'in', 'value' => [4266]]);
+
+        // Telt mee bij Geklokt (opdracht en planning), samen met wat in de app geklokt is.
+        $piet = \App\Models\User::factory()->medewerker()->create();
+        \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 09:30']);
+        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
+            ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('7,75')->assertSee('waarvan 5,75 u eerder in Gripp geschreven')->assertSee('waterjet 45 min in Gripp');
+        $this->assertEqualsWithDelta(7.75, \App\Planning\Weekplanning::klussen()->first()['geklokt'], 0.001);
+
+        // Volgende keer alleen gewijzigde uren; een aangepast uur wordt bijgewerkt, niet dubbel geteld.
+        $this->gripp['hour'][1] = $this->uur(502, 4266, '2026-12-15', 4, '2026-12-22 15:00:00');
+        $this->gripp['hour'][] = $this->uur(504, 4266, '2026-12-22', 1, '2026-12-22 15:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $this->assertSame(8.5, $opdracht->grippUrenTotaal());
+        $this->assertSame(4, \App\Models\GrippUur::count());
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
+            && ($r->data()[0]['params'][0][0]['field'] ?? null) === 'hour.updatedon');
     }
 
     public function test_opdrachten_uit_gripp_alleen_inzien_en_app_gegevens_blijven(): void

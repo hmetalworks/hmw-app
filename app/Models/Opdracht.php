@@ -119,6 +119,23 @@ class Opdracht extends Model
         return $this->klokregels->sum(fn (Klokregel $k) => $k->minuten());
     }
 
+    /** Uren die al in Gripp op deze opdracht zijn geschreven (vóór de app). */
+    public function grippUren(): HasMany
+    {
+        return $this->hasMany(GrippUur::class);
+    }
+
+    public function grippUrenTotaal(): float
+    {
+        return round((float) $this->grippUren()->where('soort', 'uren')->sum('uren'), 2);
+    }
+
+    /** Waterjet-minuten die in Gripp zijn geschreven (op de regel Waterjet snijden). */
+    public function grippWaterjetMinuten(): int
+    {
+        return (int) round((float) $this->grippUren()->where('soort', 'waterjet')->sum('uren'));
+    }
+
     /** Stap 4b: waterjet-minuten op deze opdracht (alle klokregels). */
     public function waterjetMinuten(): int
     {
