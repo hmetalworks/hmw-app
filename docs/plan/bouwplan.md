@@ -170,6 +170,10 @@ Informer start de boekhouding meteen in 2027 (beginbalans later). Volgorde, in k
 - **a. Archief verkoopfacturen uit Gripp** (alle jaren, alleen inzien; menu Verkoopfacturen, alleen Kantoor). Sync-onderdeel
   `verkoopfacturen`: eerste keer alles, daarna nieuw of gewijzigd. Regels met grootboek en btw. Betaalstatus zoals Gripp hem
   kent (open, te laat, betaald). PDF-knop opent de Gripp-PDF (werkt zolang Gripp er is).
+- **Relaties en contactpersonen wijzigbaar in de app** (Stefan, 30-12-2026: vanaf 2027 werkt hij in de app). De Gripp-sync
+  voegt alleen nieuwe relaties en contactpersonen toe en overschrijft geen bestaande meer. Weghalen van een relatie of
+  contactpersoon uit Gripp kan nog niet: die gaat op niet actief. Het opschonen gebeurt later in één keer, met een lijst
+  met voorstellen waar Stefan uit kiest.
 - b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
 - c. Archief inkoopfacturen en betaalstatus uit Informer.
 - Later: vóór het opzeggen van Gripp alles exporteren naar SharePoint (Gripp-archief): XAF, PDF's, exportlijsten

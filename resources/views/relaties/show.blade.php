@@ -17,12 +17,8 @@
         </p>
     </div>
     <div style="display:flex;gap:.5rem;align-items:center">
-        @if ($relatie->uitGripp())
-            <span class="zacht klein" title="Deze relatie wordt elke nacht bijgewerkt vanuit Gripp. Wijzigen doe je voorlopig in Gripp.">Uit Gripp · alleen inzien</span>
-        @else
-            <a class="knop klein licht" href="{{ route('relaties.contact.create', $relatie) }}">+ Contactpersoon</a>
-            <a class="knop klein" href="{{ route('relaties.edit', $relatie) }}">Wijzigen</a>
-        @endif
+        <a class="knop klein licht" href="{{ route('relaties.contact.create', $relatie) }}">+ Contactpersoon</a>
+        <a class="knop klein" href="{{ route('relaties.edit', $relatie) }}">Wijzigen</a>
     </div>
 </div>
 
@@ -61,11 +57,7 @@
         <h2>Contactpersonen <span class="zacht" style="font-weight:400">({{ $contactpersonen->where('actief', true)->count() }})</span></h2>
         @forelse ($contactpersonen as $c)
             <div @class(['contact', 'uit' => ! $c->actief])>
-                @if ($relatie->uitGripp())
-                    <strong>{{ $c->volledigeNaam() }}</strong>
-                @else
-                    <a href="{{ route('relaties.contact.edit', [$relatie, $c]) }}" title="Wijzigen">{{ $c->volledigeNaam() }}</a>
-                @endif
+                <a href="{{ route('relaties.contact.edit', [$relatie, $c]) }}" title="Wijzigen">{{ $c->volledigeNaam() }}</a>
                 @if ($c->functie) <span class="zacht">· {{ $c->functie }}</span>@endif
                 @unless ($c->actief) <span class="zacht">· niet actief</span>@endunless
                 <div class="zacht klein">

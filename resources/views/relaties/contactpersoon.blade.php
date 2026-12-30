@@ -55,7 +55,8 @@
         'actie' => route('relaties.contact.destroy', [$relatie, $contact]),
         'vraag' => "{$contact->volledigeNaam()} echt verwijderen?\n\nDit kan niet ongedaan worden gemaakt.",
         'knop' => 'Contactpersoon verwijderen',
-        'geblokkeerd' => ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count()) ? "Staat op {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Zet de contactpersoon hierboven uit in plaats van verwijderen.' : null,
+        'geblokkeerd' => $contact->gripp_id ? 'Deze contactpersoon komt uit Gripp en kan nog niet weg. Zet hem hierboven uit; het opschonen doen we later in één keer.'
+            : (($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count()) ? "Staat op {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Zet de contactpersoon hierboven uit in plaats van verwijderen.' : null),
     ])
     </div>
 @endunless

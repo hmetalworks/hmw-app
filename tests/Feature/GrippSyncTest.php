@@ -504,10 +504,11 @@ class GrippSyncTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
-        $this->assertSame('Voorbeeld Staal en RVS B.V.', Relatie::firstWhere('gripp_id', 1)->naam);
+        // De app is leidend voor relaties: een wijziging in Gripp overschrijft de relatie in de app niet meer.
+        $this->assertSame('Voorbeeld Staal B.V.', Relatie::firstWhere('gripp_id', 1)->naam);
         $this->assertSame(3, Relatie::count());
         $this->assertSame(2, Pakketregel::count());
-        $this->assertSame(1, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('bijgewerkt'));
+        $this->assertSame(0, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('bijgewerkt'));
         $this->assertSame(0, DB::table('gripp_sync_status')->where('onderdeel', 'relaties')->value('nieuw'));
 
         // De tweede keer wordt gefilterd op "aangemaakt of gewijzigd sinds".
