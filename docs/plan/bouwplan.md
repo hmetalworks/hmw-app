@@ -155,7 +155,10 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - Montage op een vaste dag (Stefan, 27-12-2026): "Montage op" (datum, eventueel tijd) direct in te vullen op het
   opdrachtscherm (ook Gripp-opdrachten) en in de planning (+ montage); paars label 🔧 in de juiste week; op de bon.
   Vast bij de verdeling (6c) en zichtbaar op Mijn week (6d) volgen met die schermen.
-- Daarna (Stefan, 27-12-2026): eerder in Gripp geschreven uren per opdracht meenemen in Geklokt en de planning.
+- **Gripp-uren** (Stefan, 27-12-2026): sync-onderdeel `uren` haalt de in Gripp geschreven uren op van de opdrachten die
+  in de app staan (eerste keer alles per opdracht, 25 per vraag; daarna alleen gewijzigde). Alleen datum en aantal uur,
+  geen medewerkers. Telt mee bij Geklokt op de opdracht ("waarvan x u eerder in Gripp geschreven") en in de planning.
+  In Gripp verwijderde uren worden (nog) niet opgemerkt.
 - Opdrachten uit Gripp (Stefan, 27-12-2026): de nachtelijke sync haalt ook opdrachten op (de eerste keer de open opdrachten,
   daarna alles wat aangemaakt of gewijzigd is). Alleen inzien, zoals offertes uit Gripp; klokken, gereed melden, medewerkers
   en planning gebeuren in de app en blijven staan. Leverdatum = "Leverdatum" in Gripp (anders "Deadline").

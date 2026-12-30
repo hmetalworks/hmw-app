@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GrippSync
 {
-    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten'];
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten', 'uren'];
 
     /** Offertes met al hun regels zijn groot: minder per verzoek. */
     private const OFFERTES_PER_PAGINA = 50;
@@ -75,6 +75,7 @@ class GrippSync
                 'contactpersonen' => $this->contactpersonen($vanaf),
                 'offertes' => $this->offertes($vanaf),
                 'opdrachten' => $this->opdrachten($vanaf),
+                'uren' => $this->uren($vanaf),
             };
 
             $this->bewaarStatus($onderdeel, $start);
@@ -426,6 +427,45 @@ class GrippSync
         $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
 
         $this->groepenOpbouwen('opdracht_id', $opdracht->id, $r['projectlines'] ?? [], 'Opdracht '.$opdracht->nummer);
+    }
+
+    /**
+     * Geschreven uren uit Gripp per opdracht (alleen inzien). Opdrachten waarvan nog niets is opgehaald: alle uren,
+     * 25 opdrachten per vraag. Daarna alleen uren die sinds de vorige keer nieuw of gewijzigd zijn.
+     * Medewerkers worden niet overgenomen; alleen datum en aantal uur.
+     */
+    private function uren(?CarbonInterface $vanaf): void
+    {
+        $opdrachten = \App\Models\Opdracht::whereNotNull('gripp_id')->pluck('id', 'gripp_id');
+
+        $nieuw = \App\Models\Opdracht::whereNotNull('gripp_id')->whereNull('gripp_uren_op')->pluck('gripp_id');
+        foreach ($nieuw->chunk(25) as $groep) {
+            $ids = $groep->values()->all();
+            foreach ($this->gripp->alles('hour', [$this->filter('hour.offerprojectbase', 'in', $ids)]) as $r) {
+                $this->uur($r, $opdrachten);
+            }
+            \App\Models\Opdracht::whereIn('gripp_id', $ids)->update(['gripp_uren_op' => now()]);
+        }
+
+        if ($vanaf !== null) {
+            foreach ($this->gewijzigdSinds('hour', $vanaf) as $r) {
+                $this->uur($r, $opdrachten);
+            }
+        }
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, int>  $opdrachten  gripp_id => id */
+    private function uur(array $r, \Illuminate\Support\Collection $opdrachten): void
+    {
+        $opdrachtId = $opdrachten[$r['offerprojectbase']['id'] ?? 0] ?? null;
+        if ($opdrachtId === null) {
+            return; // uren op een offerte of op een opdracht die niet in de app staat
+        }
+        $this->bewaar(\App\Models\GrippUur::class, 'uren', $r['id'], [
+            'opdracht_id' => $opdrachtId,
+            'datum' => isset($r['date']['date']) ? substr((string) $r['date']['date'], 0, 10) : null,
+            'uren' => round((float) ($r['amount'] ?? 0), 3),
+        ]);
     }
 
     /**

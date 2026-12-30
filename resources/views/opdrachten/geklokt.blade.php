@@ -3,7 +3,9 @@
     use App\Support\Bedrag;
     $opdracht->loadMissing('gereedDoor');
     $klokregels = $opdracht->klokregels()->with('user', 'correcties.user', 'correcties.oudeOpdracht', 'waterjet', 'fotos')->get();
-    $geklokt = $klokregels->sum(fn ($k) => $k->minuten()) / 60;
+    $inApp = $klokregels->sum(fn ($k) => $k->minuten()) / 60;
+    $inGripp = $opdracht->grippUrenTotaal();
+    $geklokt = $inApp + $inGripp;
     $waterjet = $klokregels->sum(fn ($k) => $k->waterjetMinuten());
     $nacalculatie = $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie;
     $gecalculeerd = $nacalculatie ? 0.0 : (float) \App\Offertes\Berekening::uren($opdracht->telbareRegels());
@@ -19,6 +21,9 @@
 <section class="kaart klein-kaart geklokt">
     <h2>Geklokt</h2>
     <div class="klokstand">{{ Bedrag::getal($geklokt) }}@if ($gecalculeerd > 0)<span class="zacht"> / {{ Bedrag::getal($gecalculeerd) }}</span>@endif u</div>
+    @if ($inGripp > 0)
+        <div class="zacht klein">waarvan {{ Bedrag::getal($inGripp) }} u eerder in Gripp geschreven</div>
+    @endif
     @if ($procent !== null)
         <div class="balk{{ $procent > 100 ? ' over' : '' }}" title="{{ $procent }}% van de gecalculeerde uren"><span style="width:{{ min(100, $procent) }}%"></span></div>
         <div class="zacht klein">{{ $procent }}% van gecalculeerd</div>

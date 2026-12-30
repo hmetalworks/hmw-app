@@ -48,7 +48,11 @@ class GrippSyncTest extends TestCase
 
             foreach ($aanroep['params'][0] as $filter) {
                 if ($filter['operator'] === 'in') {
-                    $rijen = array_values(array_filter($rijen, fn ($r) => in_array($r['id'], $filter['value'])));
+                    $veld = str_ends_with($filter['field'], '.offerprojectbase') ? fn ($r) => $r['offerprojectbase']['id'] : fn ($r) => $r['id'];
+                    $rijen = array_values(array_filter($rijen, fn ($r) => in_array($veld($r), $filter['value'])));
+                }
+                if ($filter['operator'] === 'greaterequals' && $onderdeel === 'hour') {
+                    $rijen = array_values(array_filter($rijen, fn ($r) => ($r[explode('.', $filter['field'])[1]]['date'] ?? '') >= $filter['value']));
                 }
             }
 
@@ -116,7 +120,20 @@ class GrippSyncTest extends TestCase
             ],
             'offer' => [$this->offerte()],
             'project' => [$this->opdracht()],
+            // Geschreven uren: twee op opdracht 4266, één op een opdracht die niet in de app staat.
+            'hour' => [
+                $this->uur(501, 4266, '2026-12-14', 3.5),
+                $this->uur(502, 4266, '2026-12-15', 2.25),
+                $this->uur(503, 9999, '2026-12-15', 8),
+            ],
         ];
+    }
+
+    private function uur(int $id, int $opdracht, string $datum, float $uren, string $gewijzigd = '2026-12-15 16:00:00'): array
+    {
+        return ['id' => $id, 'offerprojectbase' => ['id' => $opdracht], 'employee' => ['id' => 7, 'searchname' => 'Test Medewerker'],
+            'date' => ['date' => $datum.' 00:00:00.000000'], 'amount' => $uren, 'status' => ['id' => 'DEFINITIVE'],
+            'createdon' => ['date' => '2026-12-15 16:00:00.000000'], 'updatedon' => ['date' => $gewijzigd.'.000000']];
     }
 
     /** Verzonnen opdracht zoals Gripp die geeft (pakket 19, leverdatum in deliverydate). */
@@ -320,6 +337,35 @@ class GrippSyncTest extends TestCase
         $this->assertSame(1, Offerte::count());
         $this->assertSame(3, Offerteregel::whereIn('offertegroep_id', \App\Models\Offertegroep::whereNotNull('offerte_id')->pluck('id'))->count());
         $this->assertSame('40', rtrim(rtrim(Offerte::first()->groepen[1]->regels[0]->aantal, '0'), '.'));
+    }
+
+    public function test_geschreven_uren_uit_gripp_tellen_mee_bij_geklokt(): void
+    {
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
+        $this->assertSame(5.75, $opdracht->grippUrenTotaal());
+        $this->assertSame(2, \App\Models\GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
+        $this->assertNotNull($opdracht->fresh()->gripp_uren_op);
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
+            && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'hour.offerprojectbase', 'operator' => 'in', 'value' => [4266]]);
+
+        // Telt mee bij Geklokt (opdracht en planning), samen met wat in de app geklokt is.
+        $piet = \App\Models\User::factory()->medewerker()->create();
+        \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 09:30']);
+        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
+            ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('7,75')->assertSee('waarvan 5,75 u eerder in Gripp geschreven');
+        $this->assertEqualsWithDelta(7.75, \App\Planning\Weekplanning::klussen()->first()['geklokt'], 0.001);
+
+        // Volgende keer alleen gewijzigde uren; een aangepast uur wordt bijgewerkt, niet dubbel geteld.
+        $this->gripp['hour'][1] = $this->uur(502, 4266, '2026-12-15', 4, '2026-12-22 15:00:00');
+        $this->gripp['hour'][] = $this->uur(504, 4266, '2026-12-22', 1, '2026-12-22 15:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+        $this->assertSame(8.5, $opdracht->grippUrenTotaal());
+        $this->assertSame(3, \App\Models\GrippUur::count());
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
+            && ($r->data()[0]['params'][0][0]['field'] ?? null) === 'hour.updatedon');
     }
 
     public function test_opdrachten_uit_gripp_alleen_inzien_en_app_gegevens_blijven(): void

@@ -46,7 +46,7 @@ class Weekplanning
                 'te_laat' => $o->leverdatum !== null && $o->leverdatum < $vandaag,
                 'calc' => $o->factureren_op === FacturerenOp::Nacalculatie ? null : (float) Berekening::uren($o->telbareRegels()),
                 'gepland' => (float) $o->planningen->sum('uren'),
-                'geklokt' => $o->geklokteMinuten() / 60,
+                'geklokt' => $o->geklokteMinuten() / 60 + $o->grippUrenTotaal(),
                 'per_week' => $o->planningen->mapWithKeys(fn (Planning $p) => [sprintf('%04d-%02d', $p->jaar, $p->week) => (float) $p->uren])->all(),
                 'leverweek' => $o->leverdatum ? Planning::sleutel($o->leverdatum) : null,
                 'montageweek' => $o->montage_datum ? Planning::sleutel($o->montage_datum) : null,
