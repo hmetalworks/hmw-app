@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Verkoopfactuur;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** Verkoopfacturen (alleen Kantoor). Nu het archief uit Gripp: alleen inzien. */
+class VerkoopfacturenController extends Controller
+{
+    public const FILTERS = ['open' => 'Open', 'te laat' => 'Te laat', 'betaald' => 'Betaald'];
+
+    public function index(Request $request): View
+    {
+        $zoek = trim((string) $request->input('zoek'));
+        $jaar = $request->integer('jaar') ?: null;
+        $filter = array_key_exists((string) $request->input('filter'), self::FILTERS) ? $request->input('filter') : null;
+
+        $query = Verkoopfactuur::query()
+            ->when($jaar, fn ($q) => $q->whereYear('datum', $jaar))
+            ->when($zoek !== '', fn ($q) => $q->where(fn ($q) => $q->where('nummer', 'like', "%{$zoek}%")
+                ->orWhere('relatie_naam', 'like', "%{$zoek}%")->orWhere('onderwerp', 'like', "%{$zoek}%")
+                ->orWhere('klantreferentie', 'like', "%{$zoek}%")))
+            ->when($filter === 'betaald', fn ($q) => $q->where('status', 'verzonden')->where(fn ($q) => $q->where('open_cent', 0)
+                ->orWhere(fn ($q) => $q->where('incl_cent', '<', 0)->where('open_cent', '>=', 0))))
+            ->when(in_array($filter, ['open', 'te laat'], true), fn ($q) => $q->where('status', 'verzonden')->where('open_cent', '!=', 0)
+                ->where(fn ($q) => $q->where('incl_cent', '>=', 0)->orWhere('open_cent', '<', 0)))
+            ->when($filter === 'te laat', fn ($q) => $q->whereDate('vervaldatum', '<', today()));
+
+        $totalen = (clone $query)->selectRaw('count(*) as aantal, coalesce(sum(excl_cent),0) as excl, coalesce(sum(open_cent),0) as open')->first();
+
+        return view('verkoopfacturen.index', [
+            'facturen' => $query->orderByDesc('datum')->orderByDesc('nummer')->paginate(50)->withQueryString(),
+            'zoek' => $zoek, 'jaar' => $jaar, 'filter' => $filter, 'totalen' => $totalen,
+            'jaren' => $this->jaren(),
+        ]);
+    }
+
+    public function show(int $nummer): View
+    {
+        return view('verkoopfacturen.show', ['factuur' => Verkoopfactuur::where('nummer', $nummer)->with('regels', 'opdracht')->firstOrFail()]);
+    }
+
+    /** PDF zoals Gripp hem maakte (zolang Gripp in gebruik is). */
+    public function pdf(int $nummer): RedirectResponse
+    {
+        $factuur = Verkoopfactuur::where('nummer', $nummer)->firstOrFail();
+        abort_if(! $factuur->pdf_url, 404);
+
+        return redirect()->away($factuur->pdf_url);
+    }
+
+    /** @return list<int> */
+    private function jaren(): array
+    {
+        return Verkoopfactuur::query()->pluck('datum')->map(fn ($d) => (int) $d->format('Y'))->unique()->sortDesc()->values()->all();
+    }
+}

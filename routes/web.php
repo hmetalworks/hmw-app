@@ -67,6 +67,13 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/handtekening', [InstellingenController::class, 'handtekening'])->name('handtekening');
         Route::get('/handtekening', [InstellingenController::class, 'toonHandtekening'])->name('handtekening.toon');
     });
+    // Verkoopfacturen: nu het archief uit Gripp (alleen inzien). Alleen Kantoor.
+    Route::middleware('rol:kantoor')->prefix('verkoopfacturen')->name('verkoopfacturen.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\VerkoopfacturenController::class, 'index'])->name('index');
+        Route::get('/{nummer}', [\App\Http\Controllers\VerkoopfacturenController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::get('/{nummer}/pdf', [\App\Http\Controllers\VerkoopfacturenController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
+    });
+
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
         Route::get('/', [OffertesController::class, 'index'])->name('index');
         Route::get('/nieuw', [OfferteMakenController::class, 'create'])->name('create');

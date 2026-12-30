@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GrippSync
 {
-    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten', 'uren'];
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten', 'uren', 'verkoopfacturen'];
 
     /** Offertes met al hun regels zijn groot: minder per verzoek. */
     private const OFFERTES_PER_PAGINA = 50;
@@ -76,6 +76,7 @@ class GrippSync
                 'offertes' => $this->offertes($vanaf),
                 'opdrachten' => $this->opdrachten($vanaf),
                 'uren' => $this->uren($vanaf),
+                'verkoopfacturen' => $this->verkoopfacturen($vanaf),
             };
 
             $this->bewaarStatus($onderdeel, $start);
@@ -470,6 +471,62 @@ class GrippSync
             'uren' => round((float) ($r['amount'] ?? 0), 3),
             'soort' => str_starts_with(mb_strtolower((string) $eenheid), 'min') ? 'waterjet' : 'uren',
         ]);
+    }
+
+    /**
+     * Archief verkoopfacturen (alle jaren, alleen inzien). Eerste keer alles, daarna alleen nieuw of gewijzigd.
+     * Regels worden elke keer opnieuw opgebouwd zoals in Gripp.
+     */
+    private function verkoopfacturen(?CarbonInterface $vanaf): void
+    {
+        foreach ($this->gewijzigdSinds('invoice', $vanaf, self::OFFERTES_PER_PAGINA) as $r) {
+            DB::transaction(fn () => $this->verkoopfactuur($r));
+        }
+    }
+
+    private function verkoopfactuur(array $r): void
+    {
+        $relatie = isset($r['company']['id']) ? Relatie::where('gripp_id', $r['company']['id'])->first() : null;
+        $datum = fn (?array $d) => isset($d['date']) ? substr((string) $d['date'], 0, 10) : null;
+        $regels = $r['invoicelines'] ?? [];
+        $projectId = collect($regels)->pluck('project.id')->filter()->first();
+        $status = mb_strtolower((string) ($r['status']['searchname'] ?? $r['status']['id'] ?? ''));
+
+        $factuur = $this->bewaar(\App\Models\Verkoopfactuur::class, 'verkoopfacturen', $r['id'], [
+            'nummer' => (int) $r['number'],
+            'datum' => $datum($r['date'] ?? null) ?? $datum($r['createdon'] ?? null),
+            'vervaldatum' => $datum($r['expirydate'] ?? null),
+            'relatie_id' => $relatie?->id,
+            'relatie_naam' => $relatie?->naam ?? $this->tekst($r['company']['searchname'] ?? null),
+            'contactpersoon_naam' => $this->zonderBedrijf($r['contact']['searchname'] ?? null),
+            'onderwerp' => $this->tekst($r['subject'] ?? null),
+            'klantreferentie' => $this->tekst($r['clientreference'] ?? null),
+            'omschrijving' => $this->platteTekst($r['description'] ?? null),
+            'status' => str_contains($status, 'concept') ? 'concept' : 'verzonden',
+            'excl_cent' => $this->centen($r['totalincldiscountexclvat'] ?? 0),
+            'incl_cent' => $this->centen($r['totalinclvat'] ?? $r['totalincldiscountinclvat'] ?? 0),
+            'open_cent' => $this->centen($r['totalopeninclvat'] ?? 0),
+            'opdracht_id' => $projectId ? \App\Models\Opdracht::where('gripp_id', $projectId)->value('id') : null,
+            'pdf_url' => $this->tekst($r['directpdfurl'] ?? null),
+        ]);
+
+        usort($regels, fn ($a, $b) => ($a['_ordering'] ?? 0) <=> ($b['_ordering'] ?? 0));
+        $factuur->regels()->delete();
+        foreach (array_values($regels) as $i => $regel) {
+            $groep = ($regel['rowtype']['id'] ?? 1) == 2;
+            $factuur->regels()->create([
+                'volgorde' => $i + 1,
+                'is_groep' => $groep,
+                'naam' => $groep ? $this->tekst($regel['additionalsubject'] ?? null) : $this->productUitZoeknaam($regel['product']['searchname'] ?? null)[0],
+                'omschrijving' => $this->platteTekst($regel['description'] ?? null),
+                'aantal' => (float) ($regel['amount'] ?? 0),
+                'eenheid' => $this->tekst($regel['unit']['searchname'] ?? null),
+                'prijs_cent' => $this->centen($regel['sellingprice'] ?? 0),
+                'korting_procent' => (float) ($regel['discount'] ?? 0),
+                'btw_procent' => isset($regel['vat']) ? (float) $this->btw($regel['vat'])->percentage : 21,
+                'grootboek' => preg_match('/\((\d+)\)\s*$/', (string) ($regel['ledger']['searchname'] ?? ''), $m) ? $m[1] : null,
+            ]);
+        }
     }
 
     /**

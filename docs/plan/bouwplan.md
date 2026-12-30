@@ -165,6 +165,16 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
 - Weeknummer op de opdrachtbon (Stefan, 27-12-2026): de week waarin de opdracht gepland staat; niet gepland → week van de
   leverdatum; geen van beide → streepje. Tot de planning er is: altijd de week van de leverdatum.
 
+## Facturen (afspraak Stefan, 30-12-2026, na overleg met Informer)
+Informer start de boekhouding meteen in 2027 (beginbalans later). Volgorde, in kleine stappen:
+- **a. Archief verkoopfacturen uit Gripp** (alle jaren, alleen inzien; menu Verkoopfacturen, alleen Kantoor). Sync-onderdeel
+  `verkoopfacturen`: eerste keer alles, daarna nieuw of gewijzigd. Regels met grootboek en btw. Betaalstatus zoals Gripp hem
+  kent (open, te laat, betaald). PDF-knop opent de Gripp-PDF (werkt zolang Gripp er is).
+- b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
+- c. Archief inkoopfacturen en betaalstatus uit Informer.
+- Later: vóór het opzeggen van Gripp alles exporteren naar SharePoint (Gripp-archief): XAF, PDF's, exportlijsten
+  (bewaarplicht 7 jaar). De volledige Gripp-boekhouding hoeft niet in de app.
+
 ## Koppeling voor Claude (gewenst door Stefan, 22-12-2026)
 Stefan doet veel via Claude (nu met Gripp, bijv. calculeren en bonnetjes inboeken). De app krijgt daarom een eigen
 koppeling waarmee Claude offertes en opdrachten kan opzoeken, aanmaken en invullen, net als nu in Gripp.
