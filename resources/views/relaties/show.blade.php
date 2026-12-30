@@ -78,6 +78,16 @@
     </section>
 </div>
 
+@if ($omzetPerJaar || $openstaand)
+<section class="blok kerngetallen">
+    @foreach ($omzetPerJaar as $jaar => $centen)
+        <div class="kaart getalblok"><span class="zacht klein">Omzet {{ $jaar }}</span><strong>{{ \App\Support\Bedrag::heleEuros($centen) }}</strong></div>
+    @endforeach
+    <div class="kaart getalblok"><span class="zacht klein">Openstaand</span><strong>{{ \App\Support\Bedrag::tekst($openstaand) }}</strong>
+        @if ($teLaat)<span class="klein telaat">waarvan te laat {{ \App\Support\Bedrag::tekst($teLaat) }}</span>@endif</div>
+</section>
+@endif
+
 <section class="blok">
     <h2>Offertes <span class="zacht" style="font-weight:400">({{ $aantalOffertes }})</span></h2>
     <div class="kaart tabel">
@@ -105,6 +115,63 @@
         <p class="zacht klein">De laatste {{ $offertes->count() }} van {{ $aantalOffertes }}. <a href="{{ route('offertes.index', ['zoek' => $relatie->naam]) }}">Alle offertes zoeken →</a></p>
     @endif
 </section>
+
+<section class="blok">
+    <h2>Opdrachten <span class="zacht" style="font-weight:400">({{ $aantalOpdrachten }})</span></h2>
+    <div class="kaart tabel">
+        <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Nummer</th><th>Datum</th><th>Onderwerp</th><th>Leverdatum</th><th>Status</th><th class="getal">Excl. btw</th></tr></thead>
+            <tbody>
+            @forelse ($opdrachten as $opdracht)
+                <tr class="klikbaar" data-href="{{ route('opdrachten.show', $opdracht->nummer) }}">
+                    <td class="nr"><a href="{{ route('opdrachten.show', $opdracht->nummer) }}">{{ $opdracht->nummer }}</a></td>
+                    <td class="zacht">{{ $opdracht->datum->format('d-m-Y') }}</td>
+                    <td>{{ $opdracht->onderwerp }}</td>
+                    <td class="zacht">{{ $opdracht->leverdatum?->format('d-m-Y') }}</td>
+                    <td class="zacht">{{ $opdracht->gearchiveerd_op ? 'Gearchiveerd' : ($opdracht->isGereed() ? 'Gereed' : 'Open') }}</td>
+                    <td class="getal">{{ \App\Support\Bedrag::tekst($opdracht->totalen()['excl']) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="zacht">Nog geen opdrachten voor deze relatie.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+        </div>
+    </div>
+    @if ($aantalOpdrachten > $opdrachten->count())
+        <p class="zacht klein">De laatste {{ $opdrachten->count() }} van {{ $aantalOpdrachten }}. <a href="{{ route('opdrachten.index', ['zoek' => $relatie->naam]) }}">Alle opdrachten zoeken →</a></p>
+    @endif
+</section>
+
+<section class="blok">
+    <h2>Verkoopfacturen <span class="zacht" style="font-weight:400">({{ $aantalFacturen }})</span></h2>
+    <div class="kaart tabel">
+        <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Nummer</th><th>Datum</th><th>Onderwerp</th><th>Status</th><th class="getal">Excl. btw</th><th class="getal">Open</th></tr></thead>
+            <tbody>
+            @forelse ($facturen as $f)
+                @php $bs = $f->betaalstatus(); @endphp
+                <tr class="klikbaar" data-href="{{ route('verkoopfacturen.show', $f->nummer) }}">
+                    <td class="nr"><a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a></td>
+                    <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>
+                    <td>{{ $f->onderwerp }}</td>
+                    <td><span class="label betaal-{{ str_replace(' ', '-', $bs) }}">{{ ucfirst($bs) }}</span></td>
+                    <td class="getal">{{ \App\Support\Bedrag::tekst($f->excl_cent) }}</td>
+                    <td class="getal">{{ $f->open_cent !== 0 && $bs !== 'betaald' ? \App\Support\Bedrag::tekst($f->open_cent) : '' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="zacht">Nog geen facturen voor deze relatie.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+        </div>
+    </div>
+    @if ($aantalFacturen > $facturen->count())
+        <p class="zacht klein">De laatste {{ $facturen->count() }} van {{ $aantalFacturen }}. <a href="{{ route('verkoopfacturen.index', ['zoek' => $relatie->naam]) }}">Alle facturen zoeken →</a></p>
+    @endif
+</section>
 @endsection
 
 @push('stijl')
@@ -120,5 +187,12 @@
     .contact.uit { opacity: .6; }
     .contact .klein a { font-weight: 400; }
     .contact > a { font-weight: 700; }
+    .kerngetallen { display: flex; gap: 12px; flex-wrap: wrap; }
+    .getalblok { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; min-width: 150px; margin: 0; }
+    .getalblok strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .getalblok .telaat { color: #991b1b; }
+    .betaal-betaald { color: #1f6b3a; } .betaal-betaald::before { background: #2e9150; }
+    .betaal-open { color: #1d4f8a; } .betaal-open::before { background: #2f6fbf; }
+    .betaal-te-laat { color: #991b1b; } .betaal-te-laat::before { background: #c63c3c; }
 </style>
 @endpush

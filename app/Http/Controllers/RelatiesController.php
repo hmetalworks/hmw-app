@@ -43,9 +43,34 @@ class RelatiesController extends Controller
         return view('relaties.show', [
             'relatie' => $relatie,
             'contactpersonen' => $relatie->contactpersonen()->orderByDesc('actief')->orderBy('voornaam')->orderBy('achternaam')->get(),
-            'offertes' => $relatie->offertes()->with('groepen.regels')->orderByDesc('nummer')->limit(100)->get(),
+            'offertes' => $relatie->offertes()->with('groepen.regels')->orderByDesc('nummer')->limit(self::PER_BLOK)->get(),
             'aantalOffertes' => $relatie->offertes()->count(),
+            'opdrachten' => $relatie->opdrachten()->with('groepen.regels')->orderByDesc('nummer')->limit(self::PER_BLOK)->get(),
+            'aantalOpdrachten' => $relatie->opdrachten()->count(),
+            'facturen' => $relatie->verkoopfacturen()->orderByDesc('datum')->orderByDesc('nummer')->limit(self::PER_BLOK)->get(),
+            'aantalFacturen' => $relatie->verkoopfacturen()->count(),
+            ...$this->kerngetallen($relatie),
         ]);
+    }
+
+    public const PER_BLOK = 10;
+
+    /**
+     * Omzet per jaar (verzonden facturen, excl. btw; de laatste 5 jaar) en wat nog open staat (incl. btw).
+     *
+     * @return array{omzetPerJaar: array<int,int>, openstaand: int, teLaat: int}
+     */
+    private function kerngetallen(Relatie $relatie): array
+    {
+        $facturen = $relatie->verkoopfacturen()->where('status', 'verzonden')->get(['datum', 'vervaldatum', 'excl_cent', 'incl_cent', 'open_cent', 'status']);
+        $omzet = $facturen->groupBy(fn ($f) => (int) $f->datum->format('Y'))->map->sum('excl_cent')->sortKeysDesc()->take(5)->all();
+        $open = $facturen->filter(fn ($f) => in_array($f->betaalstatus(), ['open', 'te laat'], true));
+
+        return [
+            'omzetPerJaar' => $omzet,
+            'openstaand' => (int) $open->sum('open_cent'),
+            'teLaat' => (int) $open->filter(fn ($f) => $f->betaalstatus() === 'te laat')->sum('open_cent'),
+        ];
     }
 
     public function create(): View
