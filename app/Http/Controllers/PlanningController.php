@@ -27,6 +27,9 @@ class PlanningController extends Controller
             'zichtbaar' => $zichtbaar,
             'zoom' => $zoom,
             'blokken' => Weekplanning::blokken(Weekplanning::klussen(), $zichtbaar),
+            // Capaciteit (6b): twee weken vanaf de eerste getoonde week, zoals in het ontwerp.
+            'capWeken' => array_slice($weken, 0, 2),
+            'rooster' => \App\Planning\Capaciteit::rooster(array_slice($weken, 0, 2)),
             'beschikbaar' => Weekplanning::beschikbaar($weken),
             'benodigd' => Weekplanning::benodigd($weken),
             'eerder' => Planning::sleutel($weken[0]->subWeeks($zoom)),

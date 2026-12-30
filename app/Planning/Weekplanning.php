@@ -3,12 +3,9 @@
 namespace App\Planning;
 
 use App\Enums\FacturerenOp;
-use App\Enums\Rol;
 use App\Models\Opdracht;
 use App\Models\Planning;
-use App\Models\User;
 use App\Offertes\Berekening;
-use App\Uren\Dagcontrole;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -80,25 +77,14 @@ class Weekplanning
     }
 
     /**
-     * Beschikbare uren per week. Tot de capaciteit per medewerker er is (6b): de werkdag (ma–do 7,7, vr 5,7)
-     * voor elke actieve medewerker.
+     * Beschikbare uren per week: het weektotaal van de capaciteit (6b).
      *
      * @param  list<CarbonImmutable>  $weken
      * @return array<string, float>
      */
     public static function beschikbaar(array $weken): array
     {
-        $mensen = User::where('actief', true)->where('rol', Rol::Medewerker)->count();
-        $uit = [];
-        foreach ($weken as $maandag) {
-            $minuten = 0;
-            for ($d = 0; $d < 5; $d++) {
-                $minuten += Dagcontrole::werkdagMinuten($maandag->addDays($d));
-            }
-            $uit[Planning::sleutel($maandag)] = round($mensen * $minuten / 60, 1);
-        }
-
-        return $uit;
+        return Capaciteit::rooster($weken)['week'];
     }
 
     /**
@@ -121,11 +107,11 @@ class Weekplanning
         return $uit;
     }
 
-    /** Rustig onder 75%, Goed bezet 75–95%, Vol vanaf 95%. */
+    /** Rustig onder 75%, Goed bezet 75–95%, Vol vanaf 95%; geen capaciteit = Dicht (grijs). */
     public static function bezetting(float $benodigd, float $beschikbaar): array
     {
         if ($beschikbaar <= 0) {
-            return ['label' => 'Geen mensen', 'kleur' => 'dicht', 'procent' => 0];
+            return ['label' => 'Dicht', 'kleur' => 'dicht', 'procent' => 0];
         }
         $p = $benodigd / $beschikbaar * 100;
 

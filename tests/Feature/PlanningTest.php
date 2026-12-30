@@ -84,13 +84,15 @@ class PlanningTest extends TestCase
         $weken = Weekplanning::weken(now()->toImmutable());
         $this->assertSame('2027-01-11', $weken[0]->toDateString());
         $this->assertSame(40.0, Weekplanning::benodigd($weken)['2027-02']);
-        // 2 medewerkers × (4 × 7,7 + 5,7) = 73 u; Iwan (werkplaats) telt nog niet mee.
+        // Capaciteit (6b): 2 mensen × standaard (4 × 7,7 + 5,7) = 73 u.
+        \App\Models\CapaciteitMens::create(['naam' => 'Piet']);
+        \App\Models\CapaciteitMens::create(['naam' => 'Klaas', 'soort' => 'zzp']);
         $this->assertSame(73.0, Weekplanning::beschikbaar($weken)['2027-02']);
 
         $this->assertSame('Rustig', Weekplanning::bezetting(40, 72.8)['label']);
         $this->assertSame('Goed bezet', Weekplanning::bezetting(60, 72.8)['label']);
         $this->assertSame('Vol', Weekplanning::bezetting(70, 72.8)['label']);
-        $this->assertSame('Geen mensen', Weekplanning::bezetting(5, 0)['label']);
+        $this->assertSame('Dicht', Weekplanning::bezetting(5, 0)['label']);
     }
 
     public function test_inzoomen_en_blokken_zodat_een_late_leverdatum_niet_wegzakt(): void
