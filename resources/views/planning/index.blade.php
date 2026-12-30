@@ -175,13 +175,14 @@
         <summary>Medewerkers en standaard per weekdag</summary>
         @if ($errors->any()) <p class="melding-fout">{{ $errors->first() }}</p> @endif
         <table class="capvormen">
-            <thead><tr><th>Naam</th><th>Soort</th><th>Notitie</th>@foreach ([1, 2, 3, 4, 5] as $d)<th>{{ $wd[$d] }}</th>@endforeach<th></th></tr></thead>
+            <thead><tr><th>Naam</th><th>Soort</th><th>Notitie</th><th title="Voor Mijn week op de telefoon; mag leeg">Inlog</th>@foreach ([1, 2, 3, 4, 5] as $d)<th>{{ $wd[$d] }}</th>@endforeach<th></th></tr></thead>
             <tbody>
             @foreach ($rooster['mensen'] as $mens)
                 <tr>
                     <td><input form="mens-{{ $mens->id }}" name="naam" value="{{ $mens->naam }}" required maxlength="60" aria-label="Naam"></td>
                     <td><select form="mens-{{ $mens->id }}" name="soort" aria-label="Soort"><option value="vast" @selected($mens->soort === 'vast')>Vast</option><option value="zzp" @selected($mens->soort === 'zzp')>Zzp</option></select></td>
                     <td><input form="mens-{{ $mens->id }}" name="notitie" value="{{ $mens->notitie }}" maxlength="100" placeholder="bijv. montage" aria-label="Notitie"></td>
+                    <td><select form="mens-{{ $mens->id }}" name="user_id" aria-label="Inlog"><option value="">— geen —</option>@foreach ($inlogs as $u)<option value="{{ $u->id }}" @selected($mens->user_id === $u->id)>{{ $u->name }}</option>@endforeach</select></td>
                     @foreach ([1, 2, 3, 4, 5] as $d)
                         <td><input class="std" form="mens-{{ $mens->id }}" name="standaard_{{ $d }}" value="{{ $g($mens->standaard($d)) }}" inputmode="decimal" aria-label="Standaard {{ $wd[$d] }}"></td>
                     @endforeach
@@ -197,6 +198,7 @@
                     <td><input form="mens-nieuw" name="naam" required maxlength="60" placeholder="Naam" aria-label="Naam nieuwe medewerker"></td>
                     <td><select form="mens-nieuw" name="soort" aria-label="Soort"><option value="vast">Vast</option><option value="zzp">Zzp</option></select></td>
                     <td><input form="mens-nieuw" name="notitie" maxlength="100" placeholder="bijv. start 4 jan" aria-label="Notitie"></td>
+                    <td><select form="mens-nieuw" name="user_id" aria-label="Inlog"><option value="">— geen —</option>@foreach ($inlogs as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select></td>
                     @foreach ([1, 2, 3, 4, 5] as $d)
                         <td><input class="std" form="mens-nieuw" name="standaard_{{ $d }}" value="{{ $d === 5 ? '5,7' : '7,7' }}" inputmode="decimal" aria-label="Standaard {{ $wd[$d] }}"></td>
                     @endforeach

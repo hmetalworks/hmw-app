@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Stap 6b: iemand in de capaciteit (vast of zzp), los van de inlog. */
-#[Fillable(['naam', 'soort', 'notitie', 'standaard_1', 'standaard_2', 'standaard_3', 'standaard_4', 'standaard_5', 'volgorde', 'actief'])]
+#[Fillable(['naam', 'soort', 'notitie', 'user_id', 'standaard_1', 'standaard_2', 'standaard_3', 'standaard_4', 'standaard_5', 'volgorde', 'actief'])]
 class CapaciteitMens extends Model
 {
     protected $table = 'capaciteit_mensen';

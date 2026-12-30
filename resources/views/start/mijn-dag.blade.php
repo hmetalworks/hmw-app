@@ -47,6 +47,7 @@
     <strong>Andere klus?</strong> Scan de QR-code op de opdrachtbon met de camera van je telefoon.
 </div>
 
+<a class="groteknop pauze" href="{{ route('mijnweek.index') }}">Mijn week</a>
 <a class="groteknop pauze" href="{{ route('klokken.mijn') }}">Mijn uren</a>
 @endsection
 
