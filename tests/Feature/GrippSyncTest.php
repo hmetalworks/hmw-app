@@ -125,6 +125,8 @@ class GrippSyncTest extends TestCase
                 $this->uur(501, 4266, '2026-12-14', 3.5),
                 $this->uur(502, 4266, '2026-12-15', 2.25),
                 $this->uur(503, 9999, '2026-12-15', 8),
+                // Waterjet-tijd: geschreven op de regel Waterjet snijden (eenheid Minuten), telt niet als uren.
+                $this->uur(505, 4266, '2026-12-15', 45) + ['offerprojectline' => ['id' => 3]],
             ],
         ];
     }
@@ -344,7 +346,8 @@ class GrippSyncTest extends TestCase
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
         $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
         $this->assertSame(5.75, $opdracht->grippUrenTotaal());
-        $this->assertSame(2, \App\Models\GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
+        $this->assertSame(45, $opdracht->grippWaterjetMinuten(), 'waterjet-minuten tellen niet als uren');
+        $this->assertSame(3, \App\Models\GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
         $this->assertNotNull($opdracht->fresh()->gripp_uren_op);
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
             && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'hour.offerprojectbase', 'operator' => 'in', 'value' => [4266]]);
@@ -354,7 +357,7 @@ class GrippSyncTest extends TestCase
         \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 09:30']);
         $kantoor = \App\Models\User::factory()->kantoor()->create();
         $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
-            ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('7,75')->assertSee('waarvan 5,75 u eerder in Gripp geschreven');
+            ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('7,75')->assertSee('waarvan 5,75 u eerder in Gripp geschreven')->assertSee('waterjet 45 min in Gripp');
         $this->assertEqualsWithDelta(7.75, \App\Planning\Weekplanning::klussen()->first()['geklokt'], 0.001);
 
         // Volgende keer alleen gewijzigde uren; een aangepast uur wordt bijgewerkt, niet dubbel geteld.
@@ -363,7 +366,7 @@ class GrippSyncTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
         $this->assertSame(8.5, $opdracht->grippUrenTotaal());
-        $this->assertSame(3, \App\Models\GrippUur::count());
+        $this->assertSame(4, \App\Models\GrippUur::count());
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
             && ($r->data()[0]['params'][0][0]['field'] ?? null) === 'hour.updatedon');
     }

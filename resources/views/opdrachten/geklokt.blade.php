@@ -5,6 +5,7 @@
     $klokregels = $opdracht->klokregels()->with('user', 'correcties.user', 'correcties.oudeOpdracht', 'waterjet', 'fotos')->get();
     $inApp = $klokregels->sum(fn ($k) => $k->minuten()) / 60;
     $inGripp = $opdracht->grippUrenTotaal();
+    $waterjetGripp = $opdracht->grippWaterjetMinuten();
     $geklokt = $inApp + $inGripp;
     $waterjet = $klokregels->sum(fn ($k) => $k->waterjetMinuten());
     $nacalculatie = $opdracht->factureren_op === \App\Enums\FacturerenOp::Nacalculatie;
@@ -21,8 +22,8 @@
 <section class="kaart klein-kaart geklokt">
     <h2>Geklokt</h2>
     <div class="klokstand">{{ Bedrag::getal($geklokt) }}@if ($gecalculeerd > 0)<span class="zacht"> / {{ Bedrag::getal($gecalculeerd) }}</span>@endif u</div>
-    @if ($inGripp > 0)
-        <div class="zacht klein">waarvan {{ Bedrag::getal($inGripp) }} u eerder in Gripp geschreven</div>
+    @if ($inGripp > 0 || $waterjetGripp > 0)
+        <div class="zacht klein">@if ($inGripp > 0)waarvan {{ Bedrag::getal($inGripp) }} u eerder in Gripp geschreven @endif @if ($waterjetGripp > 0)· waterjet {{ $waterjetGripp }} min in Gripp @endif</div>
     @endif
     @if ($procent !== null)
         <div class="balk{{ $procent > 100 ? ' over' : '' }}" title="{{ $procent }}% van de gecalculeerde uren"><span style="width:{{ min(100, $procent) }}%"></span></div>

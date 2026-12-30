@@ -461,10 +461,14 @@ class GrippSync
         if ($opdrachtId === null) {
             return; // uren op een offerte of op een opdracht die niet in de app staat
         }
+        // Waterjet-tijd schrijft Gripp ook als uur, maar op een regel in minuten (Waterjet snijden).
+        $eenheid = isset($r['offerprojectline']['id'])
+            ? \App\Models\Offerteregel::where('gripp_id', $r['offerprojectline']['id'])->value('eenheid') : null;
         $this->bewaar(\App\Models\GrippUur::class, 'uren', $r['id'], [
             'opdracht_id' => $opdrachtId,
             'datum' => isset($r['date']['date']) ? substr((string) $r['date']['date'], 0, 10) : null,
             'uren' => round((float) ($r['amount'] ?? 0), 3),
+            'soort' => str_starts_with(mb_strtolower((string) $eenheid), 'min') ? 'waterjet' : 'uren',
         ]);
     }
 
