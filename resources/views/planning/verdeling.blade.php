@@ -62,13 +62,14 @@
             <p>Nog niemand in de capaciteit. Voeg je mensen toe onder <a href="{{ route('planning.index', ['vanaf' => $sleutel]) }}#capaciteit">Planning › Capaciteit</a>.</p>
         </section>
     @else
-    <div class="kolommen">
+    <div class="schuifvak"><div class="kolommen">
         @foreach ($kolommen as $c)
             @php
                 $over = $c['ingepland'] - $c['beschikbaar'];
                 $p = $c['beschikbaar'] > 0 ? min(100, $c['ingepland'] / $c['beschikbaar'] * 100) : ($c['ingepland'] > 0 ? 100 : 0);
             @endphp
             <section class="mkolom" data-dropzone="{{ $c['mens']->id }}" data-beschikbaar="{{ $c['beschikbaar'] }}" data-naam="{{ $c['mens']->naam }}">
+                <div class="mk-kop">
                 <div>
                     <div class="mk-naam">{{ $c['mens']->naam }}</div>
                     <div class="zacht klein">{{ $c['mens']->soort === 'zzp' ? 'Zzp' : 'Vast' }}@if ($c['mens']->notitie) · {{ $c['mens']->notitie }}@endif</div>
@@ -76,6 +77,7 @@
                 <div class="mk-balk"><div @class(['mk-vul', 'vol' => $over > 0.05, 'bijna' => $over <= 0.05 && $p >= 85]) style="width: {{ round($p) }}%"></div></div>
                 <div class="klein"><span data-ingepland>{{ $g($c['ingepland']) }}</span> / {{ $g($c['beschikbaar']) }} u</div>
                 <div class="klein teveel" data-teveel @if ($over <= 0.05) hidden @endif>{{ $g(max(0, $over)) }} u te veel ingepland</div>
+                </div>
 
                 @foreach ($c['klussen'] as $k)
                     @php $o = $k['opdracht']; @endphp
@@ -101,7 +103,7 @@
                 <div class="sleephier">Sleep een klus hierheen</div>
             </section>
         @endforeach
-    </div>
+    </div></div>
     @endif
 </div>
 
@@ -117,8 +119,10 @@
     .plankop h1 { margin: 0; } .plankop p { margin: 4px 0 0; }
     .plannav { display: flex; gap: 8px; flex-wrap: wrap; }
     .plannav .knop { box-sizing: border-box; height: 36px; display: inline-flex; align-items: center; padding: 0 14px; line-height: 1; }
-    .verdeelvlak { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-    .teverdelen { flex: 0 1 260px; min-width: 220px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    /* Links een vast blok "Nog te verdelen"; rechts een eigen vak met alle medewerkers naast elkaar dat schuift. */
+    .verdeelvlak { display: flex; gap: 16px; align-items: flex-start; }
+    .schuifvak { flex: 1 1 0; min-width: 0; overflow: auto; max-height: calc(100vh - 150px); overscroll-behavior: contain; padding-bottom: 4px; }
+    .teverdelen { flex: 0 0 250px; max-height: calc(100vh - 150px); overflow-y: auto; box-sizing: border-box; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .teverdelen h2 { margin: 0; font-size: 15px; }
     .teverdelen p { margin: 0; }
     .teverdelen .uitleg { border-top: 1px solid #eef0f3; padding-top: 10px; }
@@ -129,14 +133,18 @@
     .verdeeldblok .vkaart { margin-bottom: 8px; }
     .vkaart.klaar { border-left-color: #15803d; }
     .vk-stand { color: #15803d; font-weight: 600; } .vk-stand.meer { color: #b45309; }
-    .kolommen { flex: 999 1 700px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-    .mkolom { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .kolommen { display: flex; gap: 12px; align-items: stretch; }
+    .mkolom { flex: 0 0 230px; width: 230px; min-width: 0; max-width: 230px; box-sizing: border-box; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0 12px 12px;
+        display: flex; flex-direction: column; gap: 8px; }
+    .mk-kop { position: sticky; top: 0; z-index: 2; background: inherit; padding: 12px 0 8px; margin-bottom: -4px;
+        display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #e5e7eb; }
+    .mkolom.erboven .mk-kop { background: #eff6ff; }
     .mkolom.erboven, .teverdelen.erboven { border-color: #1d4ed8; background: #eff6ff; }
     .mk-naam { font-weight: 600; font-size: 15px; }
     .mk-balk { height: 8px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
     .mk-vul { height: 8px; background: #15803d; } .mk-vul.bijna { background: #b45309; } .mk-vul.vol { background: #b91c1c; }
     .teveel { color: #b91c1c; font-weight: 600; } [data-teveel][hidden] { display: none; }
-    .vkaart { background: #fff; border: 1px solid #d1d5db; border-left: 4px solid #1d4ed8; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .vkaart { min-width: 0; overflow-wrap: anywhere; background: #fff; border: 1px solid #d1d5db; border-left: 4px solid #1d4ed8; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
     .vkaart[draggable=true] { cursor: grab; }
     .vkaart.sleept { opacity: .4; }
     .vk-kop { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; }
@@ -152,7 +160,7 @@
     .vk-dag:has(.dagcel:not(:placeholder-shown)) { background: #dbeafe; color: #1e3a8a; }
     .vk-weg { text-align: right; } .vk-weg .linkknop { font-size: 11px; color: #9ca3af; }
     .sleephier { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 14px 10px; text-align: center; font-size: 12px; color: #4b5563; }
-    .geenmensen { flex: 999 1 500px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+    .geenmensen { flex: 1 1 400px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
     .melding-fout { color: #991b1b; }
 </style>
 @endpush
@@ -171,6 +179,16 @@
         k.addEventListener('dragstart', function (e) { gesleept = k; k.classList.add('sleept'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k.dataset.opdracht); });
         k.addEventListener('dragend', function () { k.classList.remove('sleept'); gesleept = null; });
     });
+    // Tijdens slepen bij de rand vanzelf meeschuiven (links naast "Nog te verdelen", rechts, boven en onder).
+    const vlak = document.querySelector('.schuifvak');
+    if (vlak) {
+        vlak.addEventListener('dragover', function (e) {
+            if (!gesleept) { return; }
+            const r = vlak.getBoundingClientRect(), links = r.left, rand = 60;
+            if (e.clientX > r.right - rand) { vlak.scrollLeft += 18; } else if (e.clientX < links + rand && vlak.scrollLeft > 0) { vlak.scrollLeft -= 18; }
+            if (e.clientY > r.bottom - rand) { vlak.scrollTop += 14; } else if (e.clientY < r.top + rand) { vlak.scrollTop -= 14; }
+        });
+    }
     document.querySelectorAll('.mkolom').forEach(function (z) {
         z.addEventListener('dragover', function (e) { if (gesleept) { e.preventDefault(); z.classList.add('erboven'); } });
         z.addEventListener('dragleave', function () { z.classList.remove('erboven'); });
