@@ -40,6 +40,20 @@
         @empty
             <p class="leegvak">Niets meer te verdelen deze week. Nieuwe uren plan je in de <a href="{{ route('planning.index', ['vanaf' => $sleutel, 'zoom' => 1]) }}">weekplanning</a>.</p>
         @endforelse
+        @if ($verdeeld->isNotEmpty())
+            <details class="verdeeldblok">
+                <summary>Verdeeld ({{ $verdeeld->count() }})</summary>
+                @foreach ($verdeeld as $k)
+                    @php $o = $k['opdracht']; $meer = $k['verdeeld'] - $k['gepland'] > 0.05; @endphp
+                    <div class="vkaart klaar" draggable="true" data-opdracht="{{ $o->id }}" data-rest="" data-naam="{{ $o->nummer }} · {{ $o->relatie_naam }}">
+                        <div class="vk-kop"><span>{{ $o->nummer }} · {{ $o->relatie_naam ?? '—' }}</span></div>
+                        <div class="zacht klein">{{ $o->onderwerp }}</div>
+                        <div @class(['klein', 'vk-stand', 'meer' => $meer])>{{ $g($k['verdeeld']) }} / {{ $g($k['gepland']) }} u verdeeld @if ($meer) · meer dan gepland @endif</div>
+                    </div>
+                @endforeach
+                <p class="zacht klein">Loopt een klus uit? Sleep hem nog een keer naar iemand en vul de extra uren in. De weekplanning verandert daar niet door.</p>
+            </details>
+        @endif
         <p class="zacht klein uitleg">Een klus mag over meer mensen: sleep hem nog een keer en kies het aantal uur. De uren komen op de dagen met ruimte (montagedag eerst); daarna per dag aan te passen.</p>
     </section>
 
@@ -109,6 +123,12 @@
     .teverdelen p { margin: 0; }
     .teverdelen .uitleg { border-top: 1px solid #eef0f3; padding-top: 10px; }
     .leegvak { font-size: 13px; color: #4b5563; }
+    .verdeeldblok { border-top: 1px solid #eef0f3; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .verdeeldblok summary { cursor: pointer; font-weight: 600; font-size: 14px; color: #374151; }
+    .verdeeldblok[open] summary { margin-bottom: 8px; }
+    .verdeeldblok .vkaart { margin-bottom: 8px; }
+    .vkaart.klaar { border-left-color: #15803d; }
+    .vk-stand { color: #15803d; font-weight: 600; } .vk-stand.meer { color: #b45309; }
     .kolommen { flex: 999 1 700px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
     .mkolom { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .mkolom.erboven, .teverdelen.erboven { border-color: #1d4ed8; background: #eff6ff; }
@@ -157,7 +177,8 @@
         z.addEventListener('drop', function (e) {
             e.preventDefault(); z.classList.remove('erboven');
             if (!gesleept) { return; }
-            const uren = prompt('Hoeveel uur van ' + gesleept.dataset.naam + ' naar ' + z.dataset.naam + '?', gesleept.dataset.rest);
+            const vraag = gesleept.dataset.rest ? 'Hoeveel uur van ' : 'Hoeveel uur extra van ';
+            const uren = prompt(vraag + gesleept.dataset.naam + ' naar ' + z.dataset.naam + '?', gesleept.dataset.rest);
             if (uren === null || getal(uren) <= 0) { return; }
             vorm.opdracht.value = gesleept.dataset.opdracht; vorm.mens.value = z.dataset.dropzone; vorm.uren.value = uren;
             vorm.submit();
