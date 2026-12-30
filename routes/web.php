@@ -50,6 +50,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::delete('/klokfotos/{klokfoto}', [KlokkenController::class, 'fotoWeg'])->whereNumber('klokfoto')->name('klokken.foto.weg');
     Route::post('/klokken/waterjet', [KlokkenController::class, 'waterjetOpslaan'])->name('klokken.waterjet.opslaan');
     Route::get('/mijn-uren', [MijnUrenController::class, 'index'])->name('klokken.mijn');
+    Route::get('/mijn-week', [\App\Http\Controllers\MijnWeekController::class, 'index'])->name('mijnweek.index');
     Route::get('/mijn-uren/{klokregel}', [MijnUrenController::class, 'edit'])->whereNumber('klokregel')->name('klokken.wijzigen');
     Route::put('/mijn-uren/{klokregel}', [MijnUrenController::class, 'update'])->whereNumber('klokregel')->name('klokken.bijwerken');
     Route::get('/klokken/{klokregel}/gestopt', [KlokkenController::class, 'gestopt'])->whereNumber('klokregel')->name('klokken.gestopt');

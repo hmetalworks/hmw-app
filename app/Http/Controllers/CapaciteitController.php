@@ -68,7 +68,11 @@ class CapaciteitController extends Controller
 
     public function update(Request $request, CapaciteitMens $mens): RedirectResponse
     {
-        $mens->update($this->gegevens($request));
+        $g = $this->gegevens($request);
+        if ($g['user_id'] && CapaciteitMens::where('user_id', $g['user_id'])->where('id', '!=', $mens->id)->where('actief', true)->exists()) {
+            return back()->withErrors(['user_id' => 'Die inlog hoort al bij iemand anders in de capaciteit.'])->withFragment('capaciteit');
+        }
+        $mens->update($g);
 
         return back()->with('melding', "{$mens->naam} bijgewerkt.")->withFragment('capaciteit');
     }
@@ -86,11 +90,15 @@ class CapaciteitController extends Controller
         foreach ([1, 2, 3, 4, 5] as $d) {
             $request->merge(["standaard_{$d}" => str_replace(',', '.', trim((string) $request->input("standaard_{$d}", '0')))]);
         }
-        $regels = ['naam' => ['required', 'string', 'max:60'], 'soort' => ['required', 'in:vast,zzp'], 'notitie' => ['nullable', 'string', 'max:100']];
+        $regels = ['naam' => ['required', 'string', 'max:60'], 'soort' => ['required', 'in:vast,zzp'], 'notitie' => ['nullable', 'string', 'max:100'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id']];
         foreach ([1, 2, 3, 4, 5] as $d) {
             $regels["standaard_{$d}"] = ['required', 'numeric', 'min:0', 'max:24'];
         }
 
-        return $request->validate($regels, ['naam.required' => 'Vul een naam in.', 'numeric' => 'Vul een getal in, bijv. 7,7.']);
+        $g = $request->validate($regels, ['naam.required' => 'Vul een naam in.', 'numeric' => 'Vul een getal in, bijv. 7,7.']);
+        $g['user_id'] = $g['user_id'] ?? null;
+
+        return $g;
     }
 }

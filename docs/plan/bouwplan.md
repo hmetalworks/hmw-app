@@ -139,6 +139,10 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   Stefan 27-12-2026); vast/zzp en notitie; standaard per weekdag (ma–do 7,7, vr 5,7 voorgevuld); per dag overtypen
   (geel = aangepast, leeg = terug naar standaard); dag dicht voor iedereen met omschrijving (klik op de dag); twee weken
   vanaf de eerste getoonde week. Weektotaal = Beschikbaar in de planning; week zonder capaciteit = Dicht (grijs).
+- **6d Mijn week** (spec 01 §5): telefoon, alleen bekijken. Per dag (ma–vr) de klussen die Iwan bij je zette, met uren,
+  leverdatum en montage(tijd) op die dag; "Vrij" (0 uur in de capaciteit) en "Dicht" (zaak dicht); knop Start klokken.
+  Knop "Mijn week" op Mijn dag. Koppeling: in de capaciteit kun je per persoon een inlog kiezen (mag leeg blijven).
+  Knop naar tekening/dossier volgt als het dossier er is.
 - **6c Verdeling per medewerker** (spec 01 §4): menu Verdeling, per week. Links "Nog te verdelen" (geplande uren van de
   week min wat al bij iemand staat); per medewerker uit de capaciteit een kolom met balk ingepland / beschikbaar en
   "te veel ingepland". Slepen + aantal uur: de app zet de uren op de dagen met ruimte (montagedag eerst, dichte dagen
