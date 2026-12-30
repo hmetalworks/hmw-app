@@ -27,6 +27,7 @@
         <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $eerder, 'zoom' => $zoom]) }}">‹ Eerder</a>
         <a class="knop klein licht" href="{{ route('planning.index', ['zoom' => $zoom]) }}">Deze week</a>
         <a class="knop klein licht" href="{{ route('planning.index', ['vanaf' => $later, 'zoom' => $zoom]) }}">Later ›</a>
+        <a class="knop klein" href="{{ route('verdeling.index', ['week' => $vanaf]) }}">Verdelen over personeel</a>
     </div>
 </div>
 

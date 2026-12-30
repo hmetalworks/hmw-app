@@ -139,6 +139,10 @@ In kleine stappen (afgesproken met Stefan, 27-12-2026):
   Stefan 27-12-2026); vast/zzp en notitie; standaard per weekdag (ma–do 7,7, vr 5,7 voorgevuld); per dag overtypen
   (geel = aangepast, leeg = terug naar standaard); dag dicht voor iedereen met omschrijving (klik op de dag); twee weken
   vanaf de eerste getoonde week. Weektotaal = Beschikbaar in de planning; week zonder capaciteit = Dicht (grijs).
+- **6c Verdeling per medewerker** (spec 01 §4): menu Verdeling, per week. Links "Nog te verdelen" (geplande uren van de
+  week min wat al bij iemand staat); per medewerker uit de capaciteit een kolom met balk ingepland / beschikbaar en
+  "te veel ingepland". Slepen + aantal uur: de app zet de uren op de dagen met ruimte (montagedag eerst, dichte dagen
+  overgeslagen); per dag aan te passen; weghalen = terug naar te verdelen. Knop "Verdelen over personeel" in de planning.
 - Inzoomen (Stefan, 27-12-2026): tabel 1, 2 (standaard) of 5 weken; weekkaarten altijd 5, klik = inzoomen; kopregel blijft staan bij scrollen. Klussen in drie
   blokken: gepland in de getoonde weken / nog in te plannen (gepland < calc) / gepland in andere weken (ingeklapt), zodat een
   klus met een late leverdatum die al gemaakt wordt niet onderaan wegzakt.
