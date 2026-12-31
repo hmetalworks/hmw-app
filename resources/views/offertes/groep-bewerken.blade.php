@@ -42,6 +42,7 @@
     <div class="groepomschrijving">
         <textarea name="omschrijving" rows="1" class="stil" readonly placeholder="Omschrijving voor de klant…" aria-label="Omschrijving voor de klant">{{ $groep?->omschrijving }}</textarea>
         <label class="optievink alleen-bewerken"><input type="checkbox" name="is_optie" @checked($groep?->is_optie)> Optie (telt niet mee in het totaal)</label>
+        <label class="optievink alleen-bewerken"><input type="checkbox" name="regels_tonen" @checked($groep?->regels_tonen)> Regels tonen aan klant</label>
     </div>
     <div class="kolomkop">
         <span>Product</span><span class="r">Aantal</span><span></span><span class="r">Prijs p.e.</span><span class="r">Korting</span><span class="r">Subtotaal</span><span></span>

@@ -276,7 +276,7 @@ class GrippSync
         $velden['klantnummer'] = $nummer;
         $velden['notitie'] = $notities ? implode("\n", $notities) : null;
 
-        $this->bewaar(Relatie::class, 'relaties', $r['id'], $velden);
+        $this->bewaar(Relatie::class, 'relaties', $r['id'], $velden, alleenNieuw: true);
     }
 
     /** Apart factuuradres: als Gripp het zo instelt, of als het postadres afwijkt (meestal een postbus). */
@@ -328,7 +328,7 @@ class GrippSync
                 continue;
             }
 
-            $this->bewaar(Contactpersoon::class, 'contactpersonen', $r['id'], [
+            $this->bewaarNieuw(Contactpersoon::class, 'contactpersonen', $r['id'], [
                 'relatie_id' => $relatieId,
                 'aanhef' => $this->aanhef($r['salutation'] ?? null),
                 'voornaam' => $this->tekst($r['firstname'] ?? null),
@@ -554,6 +554,7 @@ class GrippSync
                     'naam' => $naam = $this->tekst($regel['additionalsubject'] ?? null),
                     // Gripp kent geen optievinkje; een groep die met "Optie" begint is een optie.
                     'is_optie' => Offertegroep::isOptieNaam($naam),
+                    'regels_tonen' => ! ($regel['hidedetails'] ?? true),
                     'omschrijving' => $this->platteTekst($regel['description'] ?? null),
                     'aantal' => $this->aantal($regel['amount'] ?? 1),
                     'gripp_id' => $regel['id'] ?? null,
@@ -648,10 +649,22 @@ class GrippSync
      * @param  class-string<T>  $model
      * @return T
      */
-    private function bewaar(string $model, string $onderdeel, int $grippId, array $velden): Model
+    /**
+     * Relaties en contactpersonen: vanaf eind 2026 is de app leidend (Stefan, 30-12-2026). Een nieuwe uit Gripp komt
+     * er nog bij, maar een bestaande wordt niet meer overschreven: wijzigen doe je in de app.
+     */
+    private function bewaarNieuw(string $model, string $onderdeel, int $grippId, array $velden): Model
+    {
+        return $this->bewaar($model, $onderdeel, $grippId, $velden, alleenNieuw: true);
+    }
+
+    private function bewaar(string $model, string $onderdeel, int $grippId, array $velden, bool $alleenNieuw = false): Model
     {
         $record = $model::firstOrNew(['gripp_id' => $grippId]);
         $nieuw = ! $record->exists;
+        if (! $nieuw && $alleenNieuw) {
+            return $record;
+        }
         $record->fill($velden);
 
         if ($nieuw || $record->isDirty()) {

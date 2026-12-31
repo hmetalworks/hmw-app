@@ -114,7 +114,13 @@
         'actie' => route('relaties.destroy', $relatie),
         'vraag' => "Relatie {$relatie->klantnummer} – {$relatie->naam} echt verwijderen, met de contactpersonen?\n\nDit kan niet ongedaan worden gemaakt.",
         'knop' => 'Relatie verwijderen',
-        'geblokkeerd' => ($n = $relatie->offertes()->count()) ? "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie hierboven op niet actief.' : null,
+        'geblokkeerd' => match (true) {
+            $relatie->uitGripp() => 'Deze relatie komt uit Gripp en kan nog niet weg. Zet hem hierboven op niet actief; het opschonen doen we later in één keer.',
+            ($n = $relatie->offertes()->count()) > 0 => "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie hierboven op niet actief.',
+            ($n = $relatie->opdrachten()->count()) > 0 => "Deze relatie heeft {$n} ".($n === 1 ? 'opdracht' : 'opdrachten').'. Verwijder die eerst, of zet de relatie hierboven op niet actief.',
+            ($n = $relatie->verkoopfacturen()->count()) > 0 => "Deze relatie heeft {$n} ".($n === 1 ? 'factuur' : 'facturen').'. Zet de relatie hierboven op niet actief.',
+            default => null,
+        },
     ])
     </div>
 @endunless

@@ -50,6 +50,11 @@ final class OffertePdf
                     : \Brick\Math\BigDecimal::of($prijs)->dividedBy($aantal, 0, \Brick\Math\RoundingMode::HalfUp)->toInt(),
                 'totaal' => $prijs,
                 'incl' => $prijs + Berekening::btw($regels),
+                // "Regels tonen aan klant": de losse regels (zonder lege) onder de groep.
+                'regels' => ! $groep->regels_tonen ? [] : $groep->regels->filter(fn ($r) => $r->totaalCent() !== 0)->map(fn ($r) => [
+                    'naam' => $r->product_naam, 'omschrijving' => $r->omschrijving, 'aantal' => (string) $r->aantal, 'eenheid' => $r->eenheid,
+                    'prijs' => (int) $r->verkoopprijs_cent, 'korting' => (float) $r->korting_procent, 'totaal' => $r->totaalCent(),
+                ])->values()->all(),
             ];
         };
         $groepen = $offerte->groepen->values()->map(fn ($g, $i) => ['optie' => (bool) $g->is_optie] + $regel($g, $i));

@@ -245,7 +245,7 @@ class OfferteMakenTest extends TestCase
         $groepA = $inhoud['groepen'][0];
         $groepA['regels'] = [$arbeid, $kopieArbeid, $product, $vrij];
         // Groep B: kopie van A (nieuw), als optie.
-        $groepB = ['id' => null, 'naam' => 'Optie: montage', 'is_optie' => true, 'pakket_nummer' => 19, 'aantal' => '1',
+        $groepB = ['id' => null, 'naam' => 'Optie: montage', 'is_optie' => true, 'regels_tonen' => true, 'pakket_nummer' => 19, 'aantal' => '1',
             'regels' => [['id' => null, 'kopie_van' => $arbeid['id']] + $arbeid]];
 
         $this->opslaan(20000, ['groepen' => [$groepA, $groepB]])->assertOk();
@@ -263,6 +263,7 @@ class OfferteMakenTest extends TestCase
         $this->assertSame(21, $a[3]->btw_procent);
         $this->assertSame(['Arbeid'], $groepen[1]->regels->pluck('product_naam')->all());
         $this->assertTrue($groepen[1]->is_optie);
+        $this->assertSame([false, true], $groepen->pluck('regels_tonen')->all());
         $this->assertSame(102000 + 17000 + 5700 + 7500, $offerte->fresh()->totalen()['excl']);
 
         // Groep A weg: alleen B blijft over, met volgorde 1.

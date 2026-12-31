@@ -41,6 +41,7 @@
     table.regels td.t { font-weight: bold; }
     .naam { font-weight: bold; font-size: 8.5pt; }
     .oms { color: #777; margin-top: .8mm; }
+    table.regels tr.detail td { font-size: 7.5pt; color: #444; padding-top: 1mm; padding-bottom: 1mm; border-bottom: .4pt dotted #e5e5e5; }
     .totalen { width: 100%; border-collapse: collapse; margin-top: 3mm; page-break-inside: avoid; }
     .totalen td { padding: 1.3mm 3mm; text-align: right; }
     .totalen .hoofd td { background: #f0f0f0; font-size: 9.5pt; padding: 2.5mm 3mm; border-top: 1.2pt solid #1a1a1a; }

@@ -58,7 +58,7 @@ class Relatie extends Model
         return $this->hasMany(Verkoopfactuur::class);
     }
 
-    /** Uit Gripp gekomen: wordt elke nacht bijgewerkt vanuit Gripp, dus in de app alleen inzien. */
+    /** Uit Gripp gekomen. Sinds eind 2026 is de app leidend: wijzigen in de app, de sync overschrijft niets meer. */
     public function uitGripp(): bool
     {
         return $this->gripp_id !== null;

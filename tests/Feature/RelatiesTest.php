@@ -77,15 +77,15 @@ class RelatiesTest extends TestCase
             ->assertSee('Fabrieksweg 12, 1234 AB Ergenshoven')
             ->assertSee('href="tel:0201234567"', false)
             ->assertSee('href="mailto:info@voorbeeld.test"', false)
-            ->assertSee('Uit Gripp · alleen inzien')
+            ->assertSee(route('relaties.edit', $staal))
             ->assertSeeInOrder(['Els Vries', 'Inkoop', 'Oud Contact', 'niet actief'])
             ->assertSee('Contactpersonen <span class="zacht" style="font-weight:400">(1)</span>', false)
             ->assertSeeInOrder(['18002', 'Trap', '18001', 'Hekwerk'])
             ->assertSee('data-href="'.route('offertes.show', 18002).'"', false);
 
-        // Relatie uit de app (geen Gripp-id): geen "alleen inzien"; geen offertes.
+        // Relatie zonder offertes en contactpersonen.
         $this->als($kantoor)->get(route('relaties.show', $lev))->assertOk()
-            ->assertDontSee('alleen inzien')->assertSee('Nog geen offertes voor deze relatie.')->assertSee('Geen contactpersonen.');
+            ->assertSee('Nog geen offertes voor deze relatie.')->assertSee('Geen contactpersonen.');
 
         $this->als($kantoor)->get(route('relaties.show', 99999))->assertNotFound();
     }
@@ -183,19 +183,34 @@ class RelatiesTest extends TestCase
         $this->assertNull($lev->factuur_straat);
     }
 
-    public function test_relatie_uit_gripp_kan_niet_gewijzigd_worden(): void
+    public function test_relatie_uit_gripp_is_in_de_app_te_wijzigen(): void
     {
         [$staal] = $this->relaties();
         $kantoor = User::factory()->kantoor()->create();
         $contact = $staal->contactpersonen()->first();
 
-        $this->als($kantoor)->get(route('relaties.show', $staal))->assertDontSee(route('relaties.edit', $staal))->assertDontSee('+ Contactpersoon');
-        $this->als($kantoor)->get(route('relaties.edit', $staal))->assertForbidden();
-        $this->als($kantoor)->put(route('relaties.update', $staal), $this->nieuwGegevens())->assertForbidden();
-        $this->als($kantoor)->post(route('relaties.contact.store', $staal), ['voornaam' => 'X'])->assertForbidden();
-        $this->als($kantoor)->put(route('relaties.contact.update', [$staal, $contact]), ['voornaam' => 'X'])->assertForbidden();
-        $this->assertSame('Voorbeeld Staal B.V.', $staal->fresh()->naam);
-        $this->assertSame('Els', $contact->fresh()->voornaam);
+        $this->als($kantoor)->get(route('relaties.show', $staal))->assertSee(route('relaties.edit', $staal))->assertSee('+ Contactpersoon')
+            ->assertSee(route('relaties.contact.edit', [$staal, $contact]));
+        $this->als($kantoor)->get(route('relaties.edit', $staal))->assertOk();
+        $this->als($kantoor)->put(route('relaties.update', $staal), $this->nieuwGegevens())->assertRedirect(route('relaties.show', $staal));
+        $this->als($kantoor)->post(route('relaties.contact.store', $staal), ['voornaam' => 'Nieuw', 'achternaam' => 'Contact'])->assertRedirect();
+        $this->assertSame(3, $staal->contactpersonen()->count());
+        $this->assertNotSame('Voorbeeld Staal B.V.', $staal->fresh()->naam);
+        $this->assertSame(501, $staal->fresh()->gripp_id); // blijft gekoppeld, voor de facturen en opdrachten uit Gripp
+
+        // Weghalen kan nog niet (de sync zou hem terugzetten): eerst op niet actief, opschonen later in één keer.
+        $contact->update(['gripp_id' => 601]);
+        $this->als($kantoor)->delete(route('relaties.contact.destroy', [$staal, $contact]))->assertForbidden();
+        $this->als($kantoor)->get(route('relaties.edit', $staal))->assertSee('kan nog niet weg');
+    }
+
+    public function test_relatie_met_facturen_kan_niet_weg(): void
+    {
+        [, $lev] = $this->relaties();
+        \App\Models\Verkoopfactuur::create(['nummer' => 25001, 'datum' => '2025-01-10', 'relatie_id' => $lev->id, 'relatie_naam' => $lev->naam]);
+
+        $this->als(User::factory()->kantoor()->create())->delete(route('relaties.destroy', $lev))->assertSessionHasErrors('verwijderen');
+        $this->assertNotNull($lev->fresh());
     }
 
     public function test_contactpersonen_toevoegen_wijzigen_en_uitzetten(): void

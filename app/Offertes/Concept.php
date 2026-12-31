@@ -23,7 +23,7 @@ final class Concept
 
     private const MAX = 10;
 
-    private const GROEP = ['naam', 'omschrijving', 'aantal', 'is_optie', 'pakket_nummer'];
+    private const GROEP = ['naam', 'omschrijving', 'aantal', 'is_optie', 'regels_tonen', 'pakket_nummer'];
 
     private const REGEL = ['product_id', 'product_nummer', 'product_naam', 'omschrijving', 'aantal', 'eenheid',
         'verkoopprijs_cent', 'inkoopprijs_cent', 'korting_procent', 'btw_procent'];
@@ -56,7 +56,7 @@ final class Concept
     {
         $pakket->loadMissing(['regels.product.btwTarief', 'regels.eenheid']);
 
-        return ['naam' => $naam, 'omschrijving' => null, 'aantal' => '1', 'is_optie' => false, 'pakket_nummer' => $pakket->nummer,
+        return ['naam' => $naam, 'omschrijving' => null, 'aantal' => '1', 'is_optie' => false, 'regels_tonen' => false, 'pakket_nummer' => $pakket->nummer,
             'regels' => $pakket->regels->map(fn ($r) => [
                 'product_id' => $r->product_id, 'product_nummer' => $r->product?->nummer, 'product_naam' => $r->product?->naam,
                 'omschrijving' => $r->omschrijving, 'aantal' => (string) $r->aantal, 'eenheid' => $r->eenheid?->naam,

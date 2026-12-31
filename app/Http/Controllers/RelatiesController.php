@@ -138,11 +138,16 @@ class RelatiesController extends Controller
     public function destroy(Relatie $relatie): RedirectResponse
     {
         $this->magWijzigen($relatie);
+        // Zolang de Gripp-sync draait, zou hij een verwijderde Gripp-relatie terugzetten. Opschonen doen we later in één keer.
+        abort_if($relatie->uitGripp(), 403, 'Een relatie uit Gripp kan nog niet weg. Zet hem op niet actief.');
         if ($n = $relatie->offertes()->count()) {
             return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'offerte' : 'offertes').'. Verwijder die eerst, of zet de relatie op niet actief.']);
         }
         if ($n = $relatie->opdrachten()->count()) {
             return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'opdracht' : 'opdrachten').'. Verwijder die eerst, of zet de relatie op niet actief.']);
+        }
+        if ($n = $relatie->verkoopfacturen()->count()) {
+            return back()->withErrors(['verwijderen' => "Deze relatie heeft {$n} ".($n === 1 ? 'factuur' : 'facturen').'. Zet de relatie op niet actief.']);
         }
         DB::transaction(function () use ($relatie) {
             $relatie->contactpersonen()->delete();
@@ -157,6 +162,7 @@ class RelatiesController extends Controller
     public function contactDestroy(Relatie $relatie, Contactpersoon $contact): RedirectResponse
     {
         $this->magWijzigen($relatie, $contact);
+        abort_if($contact->gripp_id !== null, 403, 'Een contactpersoon uit Gripp kan nog niet weg. Zet hem uit.');
         if ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count() + \App\Models\Opdracht::where('contactpersoon_id', $contact->id)->count()) {
             return back()->withErrors(['verwijderen' => "{$contact->volledigeNaam()} staat op {$n} ".($n === 1 ? 'offerte of opdracht' : 'offertes of opdrachten').'. Zet de contactpersoon uit in plaats van verwijderen.']);
         }
@@ -176,7 +182,6 @@ class RelatiesController extends Controller
 
     private function magWijzigen(Relatie $relatie, ?Contactpersoon $contact = null): void
     {
-        abort_if($relatie->uitGripp(), 403, 'Deze relatie komt uit Gripp en wordt elke nacht bijgewerkt. Wijzig hem in Gripp.');
         abort_if($contact && $contact->relatie_id !== $relatie->id, 404);
     }
 

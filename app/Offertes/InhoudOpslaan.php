@@ -25,6 +25,7 @@ final class InhoudOpslaan
         'groepen.*.omschrijving' => ['nullable', 'string', 'max:5000'],
         'groepen.*.aantal' => ['nullable', 'string', 'max:30'],
         'groepen.*.is_optie' => ['boolean'],
+        'groepen.*.regels_tonen' => ['boolean'],
         'groepen.*.pakket_nummer' => ['nullable', 'integer'],
         'groepen.*.regels' => ['present', 'array', 'max:300'],
         'groepen.*.regels.*.id' => ['nullable', 'integer'],
@@ -101,6 +102,7 @@ final class InhoudOpslaan
                 'omschrijving' => $this->tekst($groep['omschrijving'] ?? null),
                 'aantal' => (string) $aantal,
                 'is_optie' => (bool) ($groep['is_optie'] ?? false),
+                'regels_tonen' => (bool) ($groep['regels_tonen'] ?? false),
             ];
             if (! empty($groep['id'])) {
                 $model = $this->groepen[$groep['id']];
