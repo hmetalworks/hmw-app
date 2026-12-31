@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Verkoopfactuur. Nu alleen het archief uit Gripp (alleen inzien); later ook facturen uit de app (stap 7). */
 #[Fillable(['gripp_id', 'nummer', 'datum', 'vervaldatum', 'relatie_id', 'relatie_naam', 'contactpersoon_naam', 'onderwerp',
-    'klantreferentie', 'omschrijving', 'status', 'excl_cent', 'incl_cent', 'open_cent', 'opdracht_id', 'pdf_url'])]
+    'klantreferentie', 'omschrijving', 'status', 'excl_cent', 'incl_cent', 'open_cent', 'opdracht_id', 'pdf_url', 'bron', 'btw_verlegd', 'informer_id', 'gemaakt_door'])]
 class Verkoopfactuur extends Model
 {
     protected $table = 'verkoopfacturen';
 
     protected function casts(): array
     {
-        return ['datum' => 'date', 'vervaldatum' => 'date', 'excl_cent' => 'integer', 'incl_cent' => 'integer', 'open_cent' => 'integer'];
+        return ['datum' => 'date', 'vervaldatum' => 'date', 'excl_cent' => 'integer', 'incl_cent' => 'integer', 'open_cent' => 'integer', 'btw_verlegd' => 'boolean'];
     }
 
     public function regels(): HasMany

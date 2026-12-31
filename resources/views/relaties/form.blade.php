@@ -87,6 +87,7 @@
             {!! $vak('iban_tenaamstelling', 'Ten name van') !!}
             {!! $vak('bic', 'BIC') !!}
         </div>
+        <label class="vinkje"><input type="checkbox" name="btw_verlegd" value="1" @checked(old('btw_verlegd', $relatie->btw_verlegd))> Btw verlegd (standaard bij factureren)</label>
         <label class="vinkje"><input type="checkbox" name="factuuradres_apart" value="1" id="apart" @checked(old('factuuradres_apart', $relatie->factuuradres_apart))> Apart factuuradres</label>
         <div class="raster" id="factuuradres">
             {!! $vak('factuur_tav', 'T.a.v.') !!}

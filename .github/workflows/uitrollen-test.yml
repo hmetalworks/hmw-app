@@ -115,6 +115,8 @@ jobs:
         env:
           DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
           GRIPP_API_TOKEN: ${{ secrets.GRIPP_API_TOKEN }}
+          INFORMER_API_KEY: ${{ secrets.INFORMER_API_KEY }}
+          INFORMER_SECURITY_CODE: ${{ secrets.INFORMER_SECURITY_CODE }}
           MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
           MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
           MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
@@ -131,6 +133,12 @@ jobs:
           case "$GRIPP_API_TOKEN" in *"'"*|*[[:space:]]*)
             echo "De Gripp-sleutel bevat een apostrof of spatie; controleer het geheim."; exit 1;;
           esac
+          if [ -z "$INFORMER_API_KEY" ] || [ -z "$INFORMER_SECURITY_CODE" ]; then
+            echo "Let op: geheimen INFORMER_API_KEY / INFORMER_SECURITY_CODE ontbreken; factureren naar Informer werkt pas als die er zijn."
+          fi
+          for w in "$INFORMER_API_KEY" "$INFORMER_SECURITY_CODE"; do
+            case "$w" in *"'"*|*[[:space:]]*) echo "Een Informer-geheim bevat een apostrof of spatie; controleer het."; exit 1;; esac
+          done
           if [ -z "$DB_PASSWORD" ]; then
             echo "Geheim TEST_DB_PASSWORD ontbreekt in GitHub."; exit 1
           fi
@@ -172,6 +180,10 @@ jobs:
             echo 'QUEUE_CONNECTION=database'
             echo 'MAIL_MAILER=log'
             printf "GRIPP_API_TOKEN='%s'\n" "$GRIPP_API_TOKEN"
+            printf "INFORMER_API_KEY='%s'\n" "$INFORMER_API_KEY"
+            printf "INFORMER_SECURITY_CODE='%s'\n" "$INFORMER_SECURITY_CODE"
+            echo 'INFORMER_BTW_ID=1515169'
+            echo 'INFORMER_GROOTBOEK_ID=15819507'
             printf "MS_TENANT_ID='%s'\n" "$MS_TENANT_ID"
             printf "MS_CLIENT_ID='%s'\n" "$MS_CLIENT_ID"
             printf "MS_CLIENT_SECRET='%s'\n" "$MS_CLIENT_SECRET"

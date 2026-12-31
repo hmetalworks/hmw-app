@@ -1,0 +1,181 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\RelatieSoort;
+use App\Facturen\FactuurOpbouw;
+use App\Models\Opdracht;
+use App\Models\Relatie;
+use App\Models\User;
+use App\Models\Verkoopfactuur;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** Stap 7a: factureren vanuit een opdracht, conceptfactuur in Informer (nep-Informer, verzonnen gegevens). */
+class FacturerenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $kantoor;
+
+    private Relatie $relatie;
+
+    private Opdracht $opdracht;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2027-01-12 10:00');
+        config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000]);
+        $this->kantoor = User::factory()->kantoor()->create(['name' => 'Stefan Test']);
+        $this->relatie = Relatie::create(['klantnummer' => 1000001, 'soort' => RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Staal B.V.',
+            'straat' => 'Fabrieksweg', 'huisnummer' => '12a', 'postcode' => '1234 AB', 'plaats' => 'Ergenshoven', 'land' => 'NL',
+            'factuur_email' => 'factuur@voorbeeld.test', 'btw_nummer' => 'NL000000000B01']);
+        $this->opdracht = Opdracht::create(['nummer' => 20010, 'relatie_id' => $this->relatie->id, 'relatie_naam' => $this->relatie->naam,
+            'contactpersoon_naam' => 'Els Vries', 'onderwerp' => 'Bak en trap', 'klantreferentie' => 'PO-77', 'datum' => '2027-01-05']);
+
+        $arbeid = ['product_naam' => 'Arbeid', 'omschrijving' => 'Arbeid werkplaats', 'aantal' => '1.75', 'eenheid' => 'uur', 'verkoopprijs_cent' => 8500, 'korting_procent' => '10'];
+        $materiaal = ['product_naam' => 'Materiaal calculatie', 'omschrijving' => 'Aluminium 2 mm', 'aantal' => '7.55', 'eenheid' => 'kg', 'verkoopprijs_cent' => 990];
+        // A: regels verborgen (zoals meestal): één regel met het groepstotaal, zoals Gripp-factuur 26100 (€ 229,32).
+        $a = $this->opdracht->groepen()->create(['volgorde' => 1, 'naam' => 'Bak aluminium', 'omschrijving' => '3 zijden omgezet', 'aantal' => '1']);
+        $a->regels()->create(['volgorde' => 1] + $arbeid);
+        $a->regels()->create(['volgorde' => 2] + $materiaal);
+        $a->regels()->create(['volgorde' => 3, 'product_naam' => 'Waterjet snijden', 'aantal' => '3', 'eenheid' => 'min', 'verkoopprijs_cent' => 190]);
+        $a->regels()->create(['volgorde' => 4, 'product_naam' => 'Waterjet starttarief', 'aantal' => '1', 'eenheid' => 'stuks', 'verkoopprijs_cent' => 1500]);
+        $a->regels()->create(['volgorde' => 5, 'product_naam' => 'Correctie', 'aantal' => '1', 'eenheid' => 'stuks', 'verkoopprijs_cent' => 0]);
+        // B: regels tonen aan klant: kop + losse regels, per regel afgerond zoals Informer (1,75 × 85 − 10% = € 133,88).
+        $b = $this->opdracht->groepen()->create(['volgorde' => 2, 'naam' => 'Trap', 'aantal' => '1', 'regels_tonen' => true]);
+        $b->regels()->create(['volgorde' => 1] + $arbeid);
+        $b->regels()->create(['volgorde' => 2] + $materiaal);
+        // C: 17 stuks, € 16.010,38 is niet deelbaar door 17: één regel van het groepstotaal.
+        $this->opdracht->groepen()->create(['volgorde' => 3, 'naam' => 'Steunen', 'aantal' => '17'])
+            ->regels()->create(['volgorde' => 1, 'product_naam' => 'Arbeid', 'aantal' => '1', 'eenheid' => 'stuks', 'verkoopprijs_cent' => 1601038]);
+        // D: optie telt niet mee.
+        $this->opdracht->groepen()->create(['volgorde' => 4, 'naam' => 'Optie: coaten', 'aantal' => '1', 'is_optie' => true])
+            ->regels()->create(['volgorde' => 1, 'product_naam' => 'Inkoop', 'aantal' => '1', 'eenheid' => 'stuks', 'verkoopprijs_cent' => 50000]);
+    }
+
+    private function als(User $user): static
+    {
+        return $this->actingAs($user)->withSession(['ingelogd_op' => now()->getTimestamp()]);
+    }
+
+    private function nepInformer(): void
+    {
+        Http::fake([
+            'api.informer.eu/v1/relations*' => Http::response(['error' => 'No relations found']),
+            'api.informer.eu/v1/relation' => Http::response(['id' => 777]),
+            'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 999]),
+        ]);
+    }
+
+    public function test_factuur_rekent_zoals_informer(): void
+    {
+        $f = FactuurOpbouw::voor($this->opdracht);
+
+        $this->assertSame(['regel', 'groep', 'regel', 'regel', 'regel'], array_column($f->regels, 'soort'));
+        $this->assertSame("Bak aluminium\n3 zijden omgezet", $f->regels[0]['omschrijving']);
+        $this->assertSame([22932, null, 13388, 7475, 1601038], array_column($f->regels, 'totaal_cent'));
+        $this->assertSame('17 stuks – Steunen', $f->regels[4]['omschrijving']);
+        $this->assertSame(['1.00', null, '1.75', '7.55', '1.00'], array_column($f->regels, 'aantal'));
+        $this->assertSame(['excl' => 1644833, 'btw' => 345415, 'incl' => 1990248], $f->totalen());
+        $this->assertSame(0, FactuurOpbouw::voor($this->opdracht, true)->totalen()['btw'], 'btw verlegd');
+    }
+
+    public function test_voorbeeld_en_conceptfactuur_naar_informer(): void
+    {
+        $this->nepInformer();
+        $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee(route('opdrachten.factureren', 20010));
+        $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertOk()
+            ->assertSeeInOrder(['Bak aluminium', '€ 229,32', 'Trap', 'Arbeid', '€ 133,88', '17 stuks – Steunen', '€ 16.448,33', 'Btw 21%', '€ 19.902,48'])
+            ->assertDontSee('Optie: coaten');
+
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])
+            ->assertRedirect(route('opdrachten.show', 20010))->assertSessionHas('melding');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/relation')
+            && $r['company_name'] === 'Voorbeeld Staal B.V.' && $r['house_number'] === '12' && $r['house_number_suffix'] === 'a'
+            && $r['email_invoice'] === 'factuur@voorbeeld.test' && $r->header('Apikey') === ['test-sleutel'] && $r->header('Securitycode') === ['test-code']);
+        Http::assertSent(function (Request $r) {
+            if (! str_ends_with($r->url(), '/invoice/sales')) {
+                return false;
+            }
+            $regels = $r['lines'];
+
+            return $r['relation_id'] === 777 && $r['vat_option'] === 'excl' && $r['reference'] === 'PO-77' && $r['invoice_date'] === '2027-01-12'
+                && count($regels) === 5 && $regels[1] === ['info' => true, 'description' => 'Trap']
+                && $regels[0]['amount'] === '229.32' && $regels[0]['qty'] === '1.00' && $regels[0]['description'] === "Bak aluminium\n3 zijden omgezet"
+                && $regels[2]['amount'] === '85.00' && $regels[2]['discount'] === '10.00' && $regels[2]['vat_id'] === 21 && $regels[2]['ledger_id'] === 8000;
+        });
+
+        $this->assertSame(777, $this->relatie->fresh()->informer_id, 'koppeling bewaard');
+        $vf = Verkoopfactuur::firstWhere('informer_id', 999);
+        $this->assertSame([null, 'concept', 'app', 1644833, 1990248, 'Stefan Test'], [$vf->nummer, $vf->status, $vf->bron, $vf->excl_cent, $vf->incl_cent, $vf->gemaakt_door]);
+        $this->assertSame($this->opdracht->id, $vf->opdracht_id);
+        $this->assertSame(['Bak aluminium', 'Trap', 'Arbeid', 'Materiaal calculatie', '17 stuks – Steunen'], $vf->regels->pluck('naam')->all());
+
+        // Op de opdracht en in de lijst: concept, zonder nummer.
+        $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee('Concept in Informer')->assertSee('€ 16.448,33');
+        $this->als($this->kantoor)->get(route('verkoopfacturen.index'))->assertSee('concept')->assertSee('Bak en trap');
+
+        // Tweede factuur: relatie al gekoppeld, niet opnieuw zoeken of aanmaken; waarschuwing dat er al een factuur is.
+        $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('Op deze opdracht staat al');
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1']);
+        Http::assertSentCount(4);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/invoice/sales') && $r['vat_option'] === 'shifted' && $r['relation_id'] === 777);
+    }
+
+    public function test_bestaande_relatie_in_informer_wordt_op_naam_gevonden(): void
+    {
+        Http::fake([
+            'api.informer.eu/v1/relations*' => Http::response(['relation' => ['555' => ['id' => 555, 'company_name' => 'voorbeeld staal b.v.']]]),
+            'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 1000]),
+        ]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertRedirect(route('opdrachten.show', 20010));
+        $this->assertSame(555, $this->relatie->fresh()->informer_id);
+        Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/relation'));
+    }
+
+    public function test_fout_van_informer_netjes_en_niets_bewaard(): void
+    {
+        Http::fake(['api.informer.eu/*' => Http::response(['error' => 'Vat option shifted not allowed'])]);
+        $this->relatie->update(['informer_id' => 777]);
+
+        $this->als($this->kantoor)->from(route('opdrachten.factureren', 20010))
+            ->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12', 'btw_verlegd' => '1'])
+            ->assertRedirect(route('opdrachten.factureren', 20010))->assertSessionHasErrors(['informer' => 'Informer meldt: Vat option shifted not allowed']);
+        $this->assertSame(0, Verkoopfactuur::count());
+    }
+
+    public function test_zonder_sleutel_of_klant_geen_factuur(): void
+    {
+        Http::fake();
+        config(['informer.api_key' => null]);
+        $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('nog niet ingesteld');
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertSessionHasErrors('informer');
+
+        config(['informer.api_key' => 'test-sleutel']);
+        $this->opdracht->update(['relatie_id' => null]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])
+            ->assertSessionHasErrors(['informer' => 'Deze opdracht heeft geen klant uit Relaties. Kies eerst een klant bij Gegevens.']);
+        Http::assertNothingSent();
+        $this->assertSame(0, Verkoopfactuur::count());
+    }
+
+    public function test_werkplaats_kan_niet_factureren(): void
+    {
+        $werkplaats = User::factory()->werkplaats()->create();
+        $this->als($werkplaats)->get(route('opdrachten.factureren', 20010))->assertForbidden();
+        $this->als($werkplaats)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertForbidden();
+        $this->als($werkplaats)->get(route('opdrachten.show', 20010))->assertDontSee('Factureren');
+    }
+
+    public function test_btw_verlegd_vinkje_bij_relatie(): void
+    {
+        $this->relatie->update(['btw_verlegd' => true]);
+        $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('Btw verlegd')->assertSeeInOrder(['Totaal incl. btw', '€ 16.448,33']);
+        $this->als($this->kantoor)->get(route('relaties.show', $this->relatie))->assertSee('Verlegd');
+    }
+}
