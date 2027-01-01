@@ -63,7 +63,10 @@ class InformerClient
     private function relatieBijwerken(int $id, Relatie $relatie): void
     {
         try {
-            $this->vraag('put', "relation/{$id}", self::relatieGegevens($relatie));
+            // Bij bijwerken weigert Informer naamvelden die niet bij het soort relatie horen ("Relation type is not set to Private(1)").
+            $gegevens = self::relatieGegevens($relatie);
+            $weg = $gegevens['relation_type'] === '1' ? ['company_name'] : ['firstname', 'surname_prefix', 'surname'];
+            $this->vraag('put', "relation/{$id}", array_diff_key($gegevens, array_flip($weg)));
         } catch (InformerFout $e) {
             throw new InformerFout('Klantgegevens bijwerken in Informer lukte niet. '.$e->getMessage());
         }
