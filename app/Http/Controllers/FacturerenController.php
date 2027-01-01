@@ -47,6 +47,9 @@ class FacturerenController extends Controller
         if (! $informer->isIngesteld()) {
             return $terug('De koppeling met Informer is nog niet ingesteld.');
         }
+        if ($factuur->btwVerlegd && (blank(config('informer.btw_verlegd_id')) || blank(config('informer.grootboek_verlegd_id')))) {
+            return $terug('Btw verlegd is in de app nog niet ingesteld (tarief en grootboek in Informer).');
+        }
 
         try {
             $relatieId = $informer->relatieVoor($opdracht->relatie);
@@ -68,7 +71,7 @@ class FacturerenController extends Controller
                 [$naam, $oms] = array_pad(explode("\n", $r['omschrijving'], 2), 2, null);
                 $vf->regels()->create(['volgorde' => $i + 1, 'is_groep' => $r['soort'] === 'groep', 'naam' => $naam, 'omschrijving' => $oms,
                     'aantal' => (float) ($r['aantal'] ?? 0), 'eenheid' => $r['eenheid'], 'prijs_cent' => $r['prijs_cent'] ?? 0,
-                    'korting_procent' => $r['korting'], 'btw_procent' => $factuur->btwVerlegd ? 0 : 21, 'grootboek' => '8000']);
+                    'korting_procent' => $r['korting'], 'btw_procent' => $factuur->btwVerlegd ? 0 : 21, 'grootboek' => $factuur->grootboek()]);
             }
         });
 
