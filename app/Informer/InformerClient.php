@@ -115,10 +115,12 @@ class InformerClient
         }
         if (is_array($json) && isset($json['error'])) {
             // Informer geeft "geen resultaten" ook als fout.
-            if ($methode === 'get' && is_string($json['error']) && str_contains(mb_strtolower($json['error']), 'no ')) {
+            // Informer geeft "geen resultaten" ook als fout, als tekst of als lijst: ["No relations found"].
+            $tekst = implode(' ', array_map('strval', (array) $json['error']));
+            if ($methode === 'get' && preg_match('/^no .* found/i', trim($tekst))) {
                 return [];
             }
-            throw new InformerFout('Informer meldt: '.(is_string($json['error']) ? $json['error'] : json_encode($json['error'], JSON_UNESCAPED_UNICODE)));
+            throw new InformerFout('Informer meldt: '.$tekst);
         }
         if (! $antwoord->successful() || ! is_array($json)) {
             throw new InformerFout("Informer gaf een onverwacht antwoord (status {$antwoord->status()}).");
