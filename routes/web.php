@@ -81,7 +81,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/', [VerkoopfacturenController::class, 'index'])->name('index');
         Route::get('/{nummer}', [VerkoopfacturenController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/pdf', [VerkoopfacturenController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
-        Route::get('/concept/{factuur}', [\App\Http\Controllers\VerkoopfacturenController::class, 'concept'])->whereNumber('factuur')->name('concept');
+        Route::get('/concept/{factuur}', [VerkoopfacturenController::class, 'concept'])->whereNumber('factuur')->name('concept');
+        Route::get('/informer/{factuur}', [VerkoopfacturenController::class, 'informer'])->whereNumber('factuur')->name('informer');
         Route::post('/bijwerken', [VerkoopfacturenController::class, 'bijwerken'])->name('bijwerken');
     });
 

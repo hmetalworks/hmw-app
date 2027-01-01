@@ -9,9 +9,10 @@
         <h1>{{ $factuur->nummer ? 'Factuur '.$factuur->nummer : 'Conceptfactuur' }}</h1>
         <div class="zacht">{{ $factuur->onderwerp }}</div>
     </div>
-    @if ($factuur->pdf_url || ($factuur->bron === 'app' && ! $factuur->nummer))
-        @php $factuur->pdf_url ??= config('informer.scherm'); @endphp
-        <a class="knop klein licht" href="{{ $factuur->nummer ? route('verkoopfacturen.pdf', $factuur->nummer) : $factuur->pdf_url }}" target="_blank" rel="noopener">{{ $factuur->bron === 'app' ? 'Open in Informer' : 'PDF (uit Gripp)' }}</a>
+    @if ($factuur->bron === 'app' && $factuur->informer_id)
+        <a class="knop klein licht" href="{{ route('verkoopfacturen.informer', $factuur) }}" target="_blank" rel="noopener">Open in Informer</a>
+    @elseif ($factuur->pdf_url && $factuur->nummer)
+        <a class="knop klein licht" href="{{ route('verkoopfacturen.pdf', $factuur->nummer) }}" target="_blank" rel="noopener">PDF (uit Gripp)</a>
     @endif
 </div>
 
