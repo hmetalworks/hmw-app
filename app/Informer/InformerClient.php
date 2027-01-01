@@ -5,7 +5,6 @@ namespace App\Informer;
 use App\Models\Relatie;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Praat met de Informer API. Maakt alleen relaties en conceptfacturen aan; definitief maken en versturen doet
@@ -60,16 +59,13 @@ class InformerClient
         return $id;
     }
 
-    /**
-     * Zet de gegevens uit de app (adres, btw-nummer, factuur-e-mail) ook in Informer, zodat die gelijk blijven.
-     * Lukt dat niet, dan gaat het factureren gewoon door (Informer meldt zelf als er iets ontbreekt).
-     */
+    /** Zet de gegevens uit de app (adres, btw-nummer, factuur-e-mail) ook in Informer, zodat die gelijk blijven. */
     private function relatieBijwerken(int $id, Relatie $relatie): void
     {
         try {
             $this->vraag('put', "relation/{$id}", self::relatieGegevens($relatie));
         } catch (InformerFout $e) {
-            Log::warning('Informer-relatie bijwerken lukte niet: '.$e->getMessage());
+            throw new InformerFout('Klantgegevens bijwerken in Informer lukte niet. '.$e->getMessage());
         }
     }
 
@@ -122,8 +118,9 @@ class InformerClient
             'phone_number' => $r->telefoon ?: $r->mobiel,
             'fax_number' => null,
             'web' => $r->website,
-            'coc' => $r->kvk_nummer,
-            'vat' => $r->btw_nummer,
+            'coc' => preg_replace('/\D/', '', (string) $r->kvk_nummer),
+            // Btw-nummer zonder spaties en punten: NL123456789B01.
+            'vat' => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $r->btw_nummer)),
             'iban' => $r->iban,
             'bic' => $r->bic,
         ]);

@@ -36,7 +36,7 @@ class FacturerenTest extends TestCase
         $this->kantoor = User::factory()->kantoor()->create(['name' => 'Stefan Test']);
         $this->relatie = Relatie::create(['klantnummer' => 1000001, 'soort' => RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Staal B.V.',
             'straat' => 'Fabrieksweg', 'huisnummer' => '12a', 'postcode' => '1234 AB', 'plaats' => 'Ergenshoven', 'land' => 'NL',
-            'factuur_email' => 'factuur@voorbeeld.test', 'btw_nummer' => 'NL000000000B01']);
+            'factuur_email' => 'factuur@voorbeeld.test', 'btw_nummer' => 'nl 0000.00.000 B01', 'kvk_nummer' => '1234 5678']);
         $this->opdracht = Opdracht::create(['nummer' => 20010, 'relatie_id' => $this->relatie->id, 'relatie_naam' => $this->relatie->naam,
             'contactpersoon_naam' => 'Els Vries', 'onderwerp' => 'Bak en trap', 'klantreferentie' => 'PO-77', 'datum' => '2027-01-05']);
 
@@ -147,7 +147,7 @@ class FacturerenTest extends TestCase
     {
         Http::fake([
             'api.informer.eu/v1/relations*' => Http::response(['relation' => ['555' => ['id' => 555, 'company_name' => 'voorbeeld staal b.v.']]]),
-            'api.informer.eu/v1/relation/555' => Http::response(['error' => ['PUT niet toegestaan']]), // mislukt bijwerken: factureren gaat door
+            'api.informer.eu/v1/relation/555' => Http::response(['id' => 555]),
             'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 1000]),
         ]);
         $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertRedirect(route('opdrachten.show', 20010));
@@ -157,7 +157,10 @@ class FacturerenTest extends TestCase
 
     public function test_fout_van_informer_netjes_en_niets_bewaard(): void
     {
-        Http::fake(['api.informer.eu/*' => Http::response(['error' => 'Vat option shifted not allowed'])]);
+        Http::fake([
+            'api.informer.eu/v1/relation/777' => Http::response(['id' => 777]),
+            'api.informer.eu/*' => Http::response(['error' => 'Vat option shifted not allowed']),
+        ]);
         $this->relatie->update(['informer_id' => 777]);
 
         $this->als($this->kantoor)->from(route('opdrachten.factureren', 20010))
@@ -249,6 +252,18 @@ class FacturerenTest extends TestCase
         $this->assertSame('https://app.informer.eu/invoices/sales/abC123', InformerBijwerken::link(['id' => 5, 'hash' => 'abC123']));
         Log::shouldReceive('warning')->once()->with('Informer-factuur zonder webadres; velden: id, number');
         $this->assertNull(InformerBijwerken::link(['id' => 5, 'number' => '3']));
+    }
+
+    public function test_klant_bijwerken_mislukt_geeft_melding(): void
+    {
+        Http::fake([
+            'api.informer.eu/v1/relation/777' => Http::response(['error' => ['vat: invalid']]),
+            'api.informer.eu/*' => Http::response(['invoice_id' => 1]),
+        ]);
+        $this->relatie->update(['informer_id' => 777]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])
+            ->assertSessionHasErrors(['informer' => 'Klantgegevens bijwerken in Informer lukte niet. Informer meldt: vat: invalid']);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'invoice'));
     }
 
     public function test_btw_verlegd_zonder_btw_nummer(): void
