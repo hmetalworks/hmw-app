@@ -81,7 +81,7 @@ class FacturerenTest extends TestCase
         $f = FactuurOpbouw::voor($this->opdracht);
 
         $this->assertSame(['groep', 'regel', 'groep', 'regel', 'regel', 'regel'], array_column($f->regels, 'soort'));
-        $this->assertSame('Bak en trap · opdracht 20010', $f->regels[0]['omschrijving'], 'kopregel met ons opdrachtnummer');
+        $this->assertSame('Bak en trap · HMW20010', $f->regels[0]['omschrijving'], 'kopregel met ons opdrachtnummer');
         $this->assertSame("Bak aluminium\n3 zijden omgezet", $f->regels[1]['omschrijving']);
         $this->assertSame([null, 22932, null, 13388, 7475, 1601038], array_column($f->regels, 'totaal_cent'));
         $this->assertSame('17 stuks – Steunen', $f->regels[5]['omschrijving']);
@@ -95,7 +95,7 @@ class FacturerenTest extends TestCase
         $this->nepInformer();
         $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee(route('opdrachten.factureren', 20010));
         $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertOk()
-            ->assertSeeInOrder(['Bak en trap · opdracht 20010', 'Bak aluminium', '€ 229,32', 'Trap', 'Arbeid', '€ 133,88', '17 stuks – Steunen', '€ 16.448,33', 'Btw 21%', '€ 19.902,48'])
+            ->assertSeeInOrder(['Bak en trap · HMW20010', 'Bak aluminium', '€ 229,32', 'Trap', 'Arbeid', '€ 133,88', '17 stuks – Steunen', '€ 16.448,33', 'Btw 21%', '€ 19.902,48'])
             ->assertDontSee('Optie: coaten');
 
         $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])
@@ -112,7 +112,7 @@ class FacturerenTest extends TestCase
             $regels = $r['lines'];
 
             return $r['relation_id'] === 777 && $r['vat_option'] === 'excl' && $r['reference'] === 'PO-77' && $r['invoice_date'] === '2027-01-12'
-                && $r['comment'] === '' && $regels[0]['info'] === true && $regels[0]['description'] === 'Bak en trap · opdracht 20010'
+                && $r['comment'] === '' && $regels[0]['info'] === true && $regels[0]['description'] === 'Bak en trap · HMW20010'
                 && count($regels) === 6 && $regels[2]['info'] === true && $regels[2]['description'] === 'Trap' && $regels[2]['amount'] === '0.00'
                 && $r['payment_condition_id'] === 30 && $r['currency_id'] === 6 && $r['template_id'] === 5
                 && $regels[1]['amount'] === '229.32' && $regels[1]['qty'] === '1.00' && $regels[1]['description'] === "Bak aluminium\n3 zijden omgezet"
@@ -123,7 +123,7 @@ class FacturerenTest extends TestCase
         $vf = Verkoopfactuur::firstWhere('informer_id', 999);
         $this->assertSame([null, 'concept', 'app', 1644833, 1990248, 'Stefan Test'], [$vf->nummer, $vf->status, $vf->bron, $vf->excl_cent, $vf->incl_cent, $vf->gemaakt_door]);
         $this->assertSame($this->opdracht->id, $vf->opdracht_id);
-        $this->assertSame(['Bak en trap · opdracht 20010', 'Bak aluminium', 'Trap', 'Arbeid', 'Materiaal calculatie', '17 stuks – Steunen'], $vf->regels->pluck('naam')->all());
+        $this->assertSame(['Bak en trap · HMW20010', 'Bak aluminium', 'Trap', 'Arbeid', 'Materiaal calculatie', '17 stuks – Steunen'], $vf->regels->pluck('naam')->all());
 
         // Op de opdracht en in de lijst: concept, zonder nummer.
         $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee('Concept')->assertSee($vf->url())->assertSee('€ 16.448,33');
