@@ -17,6 +17,10 @@
 @unless ($ingesteld)
     <div class="fout-blok">De koppeling met Informer is nog niet ingesteld (API-sleutel). Het voorbeeld klopt wel.</div>
 @endunless
+@if ($factuur->btwVerlegd && $opdracht->relatie && blank($opdracht->relatie->btw_nummer))
+    <div class="let-op">Btw verlegd: de klant heeft nog geen btw-nummer. Dat moet op de factuur;
+        vul het eerst in bij <a href="{{ route('relaties.show', $opdracht->relatie) }}">{{ $opdracht->relatie->naam }}</a>.</div>
+@endif
 @if ($eerder->isNotEmpty())
     <div class="let-op">Op deze opdracht staat al
         @foreach ($eerder as $f){{ $loop->first ? '' : ', ' }}{{ $f->nummer ? 'factuur '.$f->nummer : 'een concept' }} ({{ $f->datum->format('d-m-Y') }}, {{ Bedrag::tekst($f->excl_cent) }})@endforeach.

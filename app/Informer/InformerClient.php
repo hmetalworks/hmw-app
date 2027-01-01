@@ -5,6 +5,7 @@ namespace App\Informer;
 use App\Models\Relatie;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Praat met de Informer API. Maakt alleen relaties en conceptfacturen aan; definitief maken en versturen doet
@@ -32,6 +33,8 @@ class InformerClient
     public function relatieVoor(Relatie $relatie): int
     {
         if ($relatie->informer_id) {
+            $this->relatieBijwerken((int) $relatie->informer_id, $relatie);
+
             return (int) $relatie->informer_id;
         }
 
@@ -41,6 +44,7 @@ class InformerClient
             $hunNaam = mb_strtolower(trim((string) ($r['company_name'] ?? trim(($r['firstname'] ?? '').' '.($r['surname'] ?? '')))));
             if ($hunNaam === $naam) {
                 $relatie->update(['informer_id' => (int) ($r['id'] ?? $id)]);
+                $this->relatieBijwerken((int) $relatie->informer_id, $relatie);
 
                 return (int) $relatie->informer_id;
             }
@@ -54,6 +58,19 @@ class InformerClient
         $relatie->update(['informer_id' => $id]);
 
         return $id;
+    }
+
+    /**
+     * Zet de gegevens uit de app (adres, btw-nummer, factuur-e-mail) ook in Informer, zodat die gelijk blijven.
+     * Lukt dat niet, dan gaat het factureren gewoon door (Informer meldt zelf als er iets ontbreekt).
+     */
+    private function relatieBijwerken(int $id, Relatie $relatie): void
+    {
+        try {
+            $this->vraag('put', "relation/{$id}", self::relatieGegevens($relatie));
+        } catch (InformerFout $e) {
+            Log::warning('Informer-relatie bijwerken lukte niet: '.$e->getMessage());
+        }
     }
 
     /** @return int het interne nummer van de conceptfactuur in Informer */
