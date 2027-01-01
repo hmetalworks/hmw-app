@@ -39,7 +39,9 @@ final class FactuurOpbouw
     {
         $onderwerp = trim((string) $this->opdracht->onderwerp);
 
-        return $onderwerp !== '' ? $onderwerp.' · opdracht '.$this->opdracht->nummer : 'Opdracht '.$this->opdracht->nummer;
+        $nummer = 'HMW'.$this->opdracht->nummer;
+
+        return $onderwerp !== '' ? $onderwerp.' · '.$nummer : $nummer;
     }
 
     /** Grootboek waar de omzet op komt: 8000 (21%) of 8200 (btw verlegd, 0%). */
