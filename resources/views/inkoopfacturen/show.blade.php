@@ -9,6 +9,9 @@
         <h1>{{ $factuur->relatie_naam ?? 'Inkoopfactuur' }} · {{ $factuur->nummer }}</h1>
         <div class="zacht">{{ $factuur->onderwerp }}</div>
     </div>
+    @if ($factuur->bron === 'informer')
+        <a class="knop klein licht" href="{{ $factuur->informer_url ?: config('informer.scherm_inkoop') }}" target="_blank" rel="noopener">Open in Informer</a>
+    @endif
 </div>
 
 <div class="kaart vfkop">
@@ -20,11 +23,14 @@
         <div><dt>Status</dt><dd><span class="label betaal-{{ str_replace(' ', '-', $bs) }}">{{ ucfirst($bs) }}</span>
             @if ($factuur->open_cent !== 0 && $bs !== 'betaald')<span class="zacht"> · open {{ Bedrag::tekst($factuur->open_cent) }}</span>@endif</dd></div>
         @if ($factuur->boekstuk)<div><dt>Boekstuk</dt><dd>{{ $factuur->boekstuk }}</dd></div>@endif
-        @if ($factuur->fase)<div><dt>Fase in Gripp</dt><dd>{{ $factuur->fase }}</dd></div>@endif
+        @if ($factuur->fase)<div><dt>{{ $factuur->bron === 'informer' ? 'Status in Informer' : 'Fase in Gripp' }}</dt><dd>{{ $factuur->fase }}</dd></div>@endif
     </dl>
     @if ($factuur->omschrijving)<p class="vfoms">{!! nl2br(e($factuur->omschrijving)) !!}</p>@endif
 </div>
 
+@if ($factuur->bron === 'informer')
+<div class="kaart bijlagen"><h2>Bijlage</h2><p class="zacht">De PDF staat in Informer: <a href="{{ $factuur->informer_url ?: config('informer.scherm_inkoop') }}" target="_blank" rel="noopener">Open in Informer</a>.</p></div>
+@else
 <div class="kaart bijlagen">
     <h2>Bijlagen</h2>
     @forelse ($factuur->bijlagen as $b)
@@ -40,6 +46,7 @@
         <p class="zacht">Geen bijlage.</p>
     @endforelse
 </div>
+@endif
 
 <div class="kaart tabel">
     <div class="tabel-scroll">

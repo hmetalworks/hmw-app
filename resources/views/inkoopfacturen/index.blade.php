@@ -5,7 +5,7 @@
 @section('inhoud')
 <div class="kop">
     <h1>Inkoopfacturen</h1>
-    <span class="zacht klein">Archief uit Gripp · nieuwe inkoopfacturen boek je in Informer</span>
+    <span class="zacht klein">Tot en met 2026 uit Gripp · vanaf 2027 uit Informer (elk uur bijgewerkt)</span>
 </div>
 
 @include('partials.tabbladen', ['tabbladen' => \App\Http\Controllers\InkoopfacturenController::FILTERS, 'actief' => $filter, 'label' => 'Betaalstatus',
@@ -38,7 +38,7 @@
                 <td class="getal">{{ Bedrag::tekst($f->excl_cent) }}</td>
                 <td class="getal">{{ Bedrag::tekst($f->incl_cent) }}</td>
                 <td class="getal">{{ $f->open_cent !== 0 && $bs !== 'betaald' ? Bedrag::tekst($f->open_cent) : '' }}</td>
-                <td class="zacht" title="Bijlagen">{{ $f->bijlagen_count ? '📎'.($f->bijlagen_count > 1 ? $f->bijlagen_count : '') : '' }}</td>
+                <td class="zacht klein" title="{{ $f->bron === 'informer' ? 'Uit Informer; PDF staat daar' : 'Bijlagen' }}">{{ $f->bron === 'informer' ? 'Informer' : ($f->bijlagen_count ? '📎'.($f->bijlagen_count > 1 ? $f->bijlagen_count : '') : '') }}</td>
             </tr>
         @empty
             <tr><td colspan="9" class="zacht">Geen inkoopfacturen gevonden.</td></tr>

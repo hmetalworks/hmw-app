@@ -25,4 +25,5 @@ return [
 
     // Om de factuur te openen in Informer (de API geeft geen directe link).
     'scherm' => 'https://app.informer.eu/invoices/sales',
+    'scherm_inkoop' => 'https://app.informer.eu/invoices/purchase',
 ];
