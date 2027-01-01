@@ -5,7 +5,9 @@
 @section('inhoud')
 <div class="kop">
     <h1>Verkoopfacturen</h1>
-    <span class="zacht klein">Archief uit Gripp · alleen inzien</span>
+    <form method="post" action="{{ route('verkoopfacturen.bijwerken') }}">@csrf
+        <button class="knop klein licht" type="submit">Bijwerken uit Informer</button>
+    </form>
 </div>
 
 <form method="get" action="{{ route('verkoopfacturen.index') }}" class="zoekbalk" role="search">
@@ -32,7 +34,7 @@
         <tbody>
         @forelse ($facturen as $f)
             @php $bs = $f->betaalstatus(); @endphp
-            @php $link = $f->nummer ? route('verkoopfacturen.show', $f->nummer) : ($f->opdracht ? route('opdrachten.show', $f->opdracht->nummer) : config('informer.scherm')); @endphp
+            @php $link = $f->nummer ? route('verkoopfacturen.show', $f->nummer) : ($f->pdf_url ?: ($f->opdracht ? route('opdrachten.show', $f->opdracht->nummer) : config('informer.scherm'))); @endphp
             <tr class="klikbaar" data-href="{{ $link }}">
                 <td class="nr"><a href="{{ $link }}">{{ $f->nummer ?? 'concept' }}</a></td>
                 <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>

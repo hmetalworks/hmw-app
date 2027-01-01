@@ -2,7 +2,11 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Stap 7b: facturen uit Informer bijwerken (werkt als de cron-taak van Laravel op de server staat).
+Schedule::command('hmw:informer-bijwerken')->hourly()->withoutOverlapping();

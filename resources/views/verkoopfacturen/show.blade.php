@@ -10,7 +10,7 @@
         <div class="zacht">{{ $factuur->onderwerp }}</div>
     </div>
     @if ($factuur->pdf_url)
-        <a class="knop klein licht" href="{{ route('verkoopfacturen.pdf', $factuur->nummer) }}" target="_blank" rel="noopener">PDF (uit Gripp)</a>
+        <a class="knop klein licht" href="{{ route('verkoopfacturen.pdf', $factuur->nummer) }}" target="_blank" rel="noopener">{{ $factuur->bron === 'app' ? 'Open in Informer' : 'PDF (uit Gripp)' }}</a>
     @endif
 </div>
 
