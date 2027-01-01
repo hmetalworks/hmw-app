@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\RelatieSoort;
 use App\Facturen\FactuurOpbouw;
+use App\Facturen\InformerBijwerken;
 use App\Models\Opdracht;
 use App\Models\Relatie;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Models\Verkoopfactuur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /** Stap 7a: factureren vanuit een opdracht, conceptfactuur in Informer (nep-Informer, verzonnen gegevens). */
@@ -231,6 +233,14 @@ class FacturerenTest extends TestCase
         $this->assertSame(2, $eerste->fresh()->regels()->count(), 'regels blijven als Informer ze niet meestuurt');
         $this->artisan('hmw:informer-bijwerken')->expectsOutput('Bijgewerkt: 0, concept verwijderd: 0.');
         Http::assertSentCount(3); // 2 bij de knop, 1 bij het betalen, daarna niets meer
+    }
+
+    public function test_link_naar_de_factuur_in_informer(): void
+    {
+        $this->assertSame('https://app.informer.eu/invoices/sales/gGCD5pv4', InformerBijwerken::link(['links' => ['web' => 'https://app.informer.eu/invoices/sales/gGCD5pv4']]));
+        $this->assertSame('https://app.informer.eu/invoices/sales/abC123', InformerBijwerken::link(['id' => 5, 'hash' => 'abC123']));
+        Log::shouldReceive('warning')->once()->with('Informer-factuur zonder webadres; velden: id, number');
+        $this->assertNull(InformerBijwerken::link(['id' => 5, 'number' => '3']));
     }
 
     public function test_werkplaats_kan_niet_factureren(): void

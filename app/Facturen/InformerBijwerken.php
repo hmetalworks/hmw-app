@@ -5,6 +5,7 @@ namespace App\Facturen;
 use App\Informer\InformerClient;
 use App\Models\Verkoopfactuur;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Stap 7b: haalt facturen die de app in Informer zette terug: nummer (na versturen), datum, bedragen, regels
@@ -67,7 +68,7 @@ class InformerBijwerken
                 'klantreferentie' => $f['reference'] ?? $factuur->klantreferentie,
                 'contactpersoon_naam' => $f['contact_name'] ?? $factuur->contactpersoon_naam,
                 'btw_verlegd' => ($f['vat_option'] ?? null) === 'shifted',
-                'pdf_url' => $f['url'] ?? $factuur->pdf_url,
+                'pdf_url' => self::link($f) ?? $factuur->pdf_url,
             ]);
 
             if (is_array($f['lines'] ?? null)) {
@@ -84,6 +85,29 @@ class InformerBijwerken
                 }
             }
         });
+    }
+
+    /** Webadres van deze factuur in Informer (app.informer.eu/invoices/sales/<code>), hoe Informer het ook noemt. */
+    public static function link(array $f): ?string
+    {
+        $gevonden = null;
+        array_walk_recursive($f, function ($w) use (&$gevonden) {
+            if ($gevonden === null && is_string($w) && preg_match('#^https://app\.informer\.eu/invoices/sales/[A-Za-z0-9]+#', $w)) {
+                $gevonden = $w;
+            }
+        });
+        if ($gevonden) {
+            return $gevonden;
+        }
+        foreach (['hash', 'code', 'key', 'slug', 'public_id', 'uid', 'uuid', 'token'] as $veld) {
+            if (isset($f[$veld]) && is_string($f[$veld]) && preg_match('/^[A-Za-z0-9]{4,40}$/', $f[$veld])) {
+                return rtrim(config('informer.scherm'), '/').'/'.$f[$veld];
+            }
+        }
+        // Alleen de veldnamen in het logboek (geen gegevens), zodat we zien hoe Informer het adres noemt.
+        Log::warning('Informer-factuur zonder webadres; velden: '.implode(', ', array_keys($f)));
+
+        return null;
     }
 
     private function datum(?string $d): ?string
