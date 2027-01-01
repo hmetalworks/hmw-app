@@ -2,19 +2,28 @@
 
 use App\Http\Controllers\Auth\InloggenController;
 use App\Http\Controllers\Auth\TweestapsController;
+use App\Http\Controllers\CapaciteitController;
 use App\Http\Controllers\ControleController;
+use App\Http\Controllers\FacturerenController;
 use App\Http\Controllers\GebruikersController;
 use App\Http\Controllers\InstellingenController;
-use App\Http\Controllers\MateriaalprijzenController;
-use App\Http\Controllers\OfferteMakenController;
-use App\Http\Controllers\OfferteVersturenController;
-use App\Http\Controllers\OfferteInhoudController;
-use App\Http\Controllers\OffertesController;
-use App\Http\Controllers\OpdrachtbevestigingController;
 use App\Http\Controllers\KlokkenController;
+use App\Http\Controllers\MateriaalprijzenController;
 use App\Http\Controllers\MijnUrenController;
+use App\Http\Controllers\MijnWeekController;
+use App\Http\Controllers\MontageController;
+use App\Http\Controllers\OfferteInhoudController;
+use App\Http\Controllers\OfferteMakenController;
+use App\Http\Controllers\OffertesController;
+use App\Http\Controllers\OfferteVersturenController;
+use App\Http\Controllers\OpdrachtbevestigingController;
 use App\Http\Controllers\OpdrachtenController;
+use App\Http\Controllers\OpdrachtGereedController;
+use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\RelatiesController;
+use App\Http\Controllers\UrenController;
+use App\Http\Controllers\VerdelingController;
+use App\Http\Controllers\VerkoopfacturenController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -50,7 +59,7 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     Route::delete('/klokfotos/{klokfoto}', [KlokkenController::class, 'fotoWeg'])->whereNumber('klokfoto')->name('klokken.foto.weg');
     Route::post('/klokken/waterjet', [KlokkenController::class, 'waterjetOpslaan'])->name('klokken.waterjet.opslaan');
     Route::get('/mijn-uren', [MijnUrenController::class, 'index'])->name('klokken.mijn');
-    Route::get('/mijn-week', [\App\Http\Controllers\MijnWeekController::class, 'index'])->name('mijnweek.index');
+    Route::get('/mijn-week', [MijnWeekController::class, 'index'])->name('mijnweek.index');
     Route::get('/mijn-uren/{klokregel}', [MijnUrenController::class, 'edit'])->whereNumber('klokregel')->name('klokken.wijzigen');
     Route::put('/mijn-uren/{klokregel}', [MijnUrenController::class, 'update'])->whereNumber('klokregel')->name('klokken.bijwerken');
     Route::get('/klokken/{klokregel}/gestopt', [KlokkenController::class, 'gestopt'])->whereNumber('klokregel')->name('klokken.gestopt');
@@ -69,9 +78,10 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     });
     // Verkoopfacturen: nu het archief uit Gripp (alleen inzien). Alleen Kantoor.
     Route::middleware('rol:kantoor')->prefix('verkoopfacturen')->name('verkoopfacturen.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\VerkoopfacturenController::class, 'index'])->name('index');
-        Route::get('/{nummer}', [\App\Http\Controllers\VerkoopfacturenController::class, 'show'])->whereNumber('nummer')->name('show');
-        Route::get('/{nummer}/pdf', [\App\Http\Controllers\VerkoopfacturenController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
+        Route::get('/', [VerkoopfacturenController::class, 'index'])->name('index');
+        Route::get('/{nummer}', [VerkoopfacturenController::class, 'show'])->whereNumber('nummer')->name('show');
+        Route::get('/{nummer}/pdf', [VerkoopfacturenController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
+        Route::post('/bijwerken', [VerkoopfacturenController::class, 'bijwerken'])->name('bijwerken');
     });
 
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {
@@ -96,22 +106,22 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     // Stap 3.3b: de werkplaats ziet opdrachten (zonder prijzen), maakt ze aan en print de bon.
     // Stap 5: uren controleren (Werkplaats en Kantoor; geen bedragen).
     Route::middleware('rol:kantoor,werkplaats')->group(function () {
-        Route::get('/planning', [\App\Http\Controllers\PlanningController::class, 'index'])->name('planning.index');
-        Route::get('/verdeling', [\App\Http\Controllers\VerdelingController::class, 'index'])->name('verdeling.index');
-        Route::post('/verdeling/toewijzen', [\App\Http\Controllers\VerdelingController::class, 'toewijzen'])->name('verdeling.toewijzen');
-        Route::post('/verdeling/dag', [\App\Http\Controllers\VerdelingController::class, 'dag'])->name('verdeling.dag');
-        Route::delete('/verdeling', [\App\Http\Controllers\VerdelingController::class, 'weghalen'])->name('verdeling.weghalen');
-        Route::post('/planning/capaciteit/dag', [\App\Http\Controllers\CapaciteitController::class, 'dag'])->name('capaciteit.dag');
-        Route::post('/planning/capaciteit/dicht', [\App\Http\Controllers\CapaciteitController::class, 'dicht'])->name('capaciteit.dicht');
-        Route::post('/planning/capaciteit', [\App\Http\Controllers\CapaciteitController::class, 'store'])->name('capaciteit.store');
-        Route::put('/planning/capaciteit/{mens}', [\App\Http\Controllers\CapaciteitController::class, 'update'])->name('capaciteit.update');
-        Route::delete('/planning/capaciteit/{mens}', [\App\Http\Controllers\CapaciteitController::class, 'destroy'])->name('capaciteit.destroy');
-        Route::post('/planning/leverdatum', [\App\Http\Controllers\PlanningController::class, 'leverdatum'])->name('planning.leverdatum');
-        Route::post('/planning/cel', [\App\Http\Controllers\PlanningController::class, 'cel'])->name('planning.cel');
-        Route::post('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'gereed'])->whereNumber('nummer')->name('opdrachten.gereed');
-        Route::delete('/opdrachten/{nummer}/gereed', [\App\Http\Controllers\OpdrachtGereedController::class, 'heropenen'])->whereNumber('nummer')->name('opdrachten.heropenen');
+        Route::get('/planning', [PlanningController::class, 'index'])->name('planning.index');
+        Route::get('/verdeling', [VerdelingController::class, 'index'])->name('verdeling.index');
+        Route::post('/verdeling/toewijzen', [VerdelingController::class, 'toewijzen'])->name('verdeling.toewijzen');
+        Route::post('/verdeling/dag', [VerdelingController::class, 'dag'])->name('verdeling.dag');
+        Route::delete('/verdeling', [VerdelingController::class, 'weghalen'])->name('verdeling.weghalen');
+        Route::post('/planning/capaciteit/dag', [CapaciteitController::class, 'dag'])->name('capaciteit.dag');
+        Route::post('/planning/capaciteit/dicht', [CapaciteitController::class, 'dicht'])->name('capaciteit.dicht');
+        Route::post('/planning/capaciteit', [CapaciteitController::class, 'store'])->name('capaciteit.store');
+        Route::put('/planning/capaciteit/{mens}', [CapaciteitController::class, 'update'])->name('capaciteit.update');
+        Route::delete('/planning/capaciteit/{mens}', [CapaciteitController::class, 'destroy'])->name('capaciteit.destroy');
+        Route::post('/planning/leverdatum', [PlanningController::class, 'leverdatum'])->name('planning.leverdatum');
+        Route::post('/planning/cel', [PlanningController::class, 'cel'])->name('planning.cel');
+        Route::post('/opdrachten/{nummer}/gereed', [OpdrachtGereedController::class, 'gereed'])->whereNumber('nummer')->name('opdrachten.gereed');
+        Route::delete('/opdrachten/{nummer}/gereed', [OpdrachtGereedController::class, 'heropenen'])->whereNumber('nummer')->name('opdrachten.heropenen');
     });
-    Route::middleware('rol:kantoor,werkplaats')->prefix('uren')->name('uren.')->controller(\App\Http\Controllers\UrenController::class)->group(function () {
+    Route::middleware('rol:kantoor,werkplaats')->prefix('uren')->name('uren.')->controller(UrenController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/regel/nieuw', 'create')->name('nieuw');
         Route::post('/regel', 'store')->name('toevoegen');
@@ -126,13 +136,13 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/', [OpdrachtenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OpdrachtenController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
-        Route::post('/{nummer}/montage', [\App\Http\Controllers\MontageController::class, 'update'])->whereNumber('nummer')->name('montage');
+        Route::post('/{nummer}/montage', [MontageController::class, 'update'])->whereNumber('nummer')->name('montage');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {
         Route::post('/uit-offerte/{nummer}', [OpdrachtenController::class, 'uitOfferte'])->whereNumber('nummer')->name('uit-offerte');
-        Route::get('/{nummer}/factureren', [\App\Http\Controllers\FacturerenController::class, 'show'])->whereNumber('nummer')->name('factureren');
-        Route::post('/{nummer}/factureren', [\App\Http\Controllers\FacturerenController::class, 'store'])->whereNumber('nummer')->name('factureren.store');
+        Route::get('/{nummer}/factureren', [FacturerenController::class, 'show'])->whereNumber('nummer')->name('factureren');
+        Route::post('/{nummer}/factureren', [FacturerenController::class, 'store'])->whereNumber('nummer')->name('factureren.store');
         Route::get('/concept/{token}', [OpdrachtenController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
         Route::put('/concept/{token}', [OpdrachtenController::class, 'conceptOpslaan'])->whereAlphaNumeric('token')->name('concept.opslaan');
         Route::get('/concept/{token}/annuleren', [OpdrachtenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');

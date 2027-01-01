@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Facturen\InformerBijwerken;
+use App\Informer\InformerClient;
+use App\Informer\InformerFout;
 use App\Models\Verkoopfactuur;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,13 +46,28 @@ class VerkoopfacturenController extends Controller
         return view('verkoopfacturen.show', ['factuur' => Verkoopfactuur::where('nummer', $nummer)->with('regels', 'opdracht')->firstOrFail()]);
     }
 
-    /** PDF zoals Gripp hem maakte (zolang Gripp in gebruik is). */
+    /** PDF zoals Gripp hem maakte, of (factuur uit de app) de factuur in Informer. */
     public function pdf(int $nummer): RedirectResponse
     {
         $factuur = Verkoopfactuur::where('nummer', $nummer)->firstOrFail();
         abort_if(! $factuur->pdf_url, 404);
 
         return redirect()->away($factuur->pdf_url);
+    }
+
+    /** Knop "Bijwerken uit Informer": nummer, bedragen en betaalstatus van app-facturen ophalen. */
+    public function bijwerken(Request $request, InformerClient $informer): RedirectResponse
+    {
+        $opdrachtId = $request->integer('opdracht') ?: null;
+        try {
+            $t = (new InformerBijwerken($informer))->draai($opdrachtId);
+        } catch (InformerFout $e) {
+            return back()->with('melding', 'Bijwerken uit Informer lukte niet. '.$e->getMessage());
+        }
+        $melding = $t['bijgewerkt'] === 0 && $t['verwijderd'] === 0 ? 'Niets bij te werken uit Informer.'
+            : 'Bijgewerkt uit Informer: '.$t['bijgewerkt'].($t['verwijderd'] ? ', '.$t['verwijderd'].' verwijderd concept weggehaald' : '').'.';
+
+        return back()->with('melding', $melding);
     }
 
     /** @return list<int> */

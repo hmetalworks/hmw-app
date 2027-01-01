@@ -185,12 +185,57 @@ class FacturerenTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->header('Apikey') === ['test-sleutel'] && ! $r->hasHeader('Securitycode'));
     }
 
+    public function test_7b_bijwerken_uit_informer(): void
+    {
+        $this->nepInformer();
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12']);
+        $tweede = Verkoopfactuur::sole();
+        $tweede->update(['informer_id' => 1001]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13']);
+        $eerste = Verkoopfactuur::firstWhere('informer_id', 999);
+
+        // In Informer: de eerste is verstuurd (nummer 27001, € 100 betaald, regel aangepast), de tweede (concept) is verwijderd.
+        $betaald = false;
+        Http::fake([
+            'api.informer.eu/v1/invoice/sales/999' => function () use (&$betaald) {
+                return $betaald ? Http::response(['sales' => ['id' => 999, 'number' => '27001', 'concept' => '0',
+                    'totals' => ['excl_vat' => '500.00', 'incl_vat' => '605.00', 'paid' => '605.00', 'open' => '0.00']]]) : Http::response(['sales' => ['999' => ['id' => 999, 'number' => '27001', 'concept' => false,
+                        'invoice_date' => '2027-01-14', 'expiry_date' => '2027-02-13', 'vat_option' => 'excl', 'reference' => 'PO-77',
+                        'url' => 'https://app.informer.eu/invoices/sales/abc', 'totals' => ['excl_vat' => '500.00', 'incl_vat' => '605.00', 'paid' => '100.00', 'open' => '505.00'],
+                        'lines' => [['info' => true, 'description' => 'Trap', 'qty' => '0.00', 'amount' => '0.00'],
+                            ['info' => false, 'description' => "Bak\nAluminium", 'qty' => '2.00', 'amount' => '250.00', 'discount' => '0.00', 'vat' => ['percentage' => '21.00']]]]]]);
+            },
+            'api.informer.eu/v1/invoice/sales/1001' => Http::response(['error' => ['No sales invoice found']]),
+        ]);
+
+        $this->als($this->kantoor)->from(route('verkoopfacturen.index'))->post(route('verkoopfacturen.bijwerken'))
+            ->assertRedirect(route('verkoopfacturen.index'))->assertSessionHas('melding', 'Bijgewerkt uit Informer: 1, 1 verwijderd concept weggehaald.');
+
+        $vf = $eerste->fresh();
+        $this->assertSame([27001, 'verzonden', 50000, 60500, 50500, '2027-02-13', 'open'],
+            [$vf->nummer, $vf->status, $vf->excl_cent, $vf->incl_cent, $vf->open_cent, $vf->vervaldatum->toDateString(), $vf->betaalstatus()]);
+        $this->assertSame([[true, 'Trap', 0], [false, 'Bak', 50000]], $vf->regels->map(fn ($r) => [$r->is_groep, $r->naam, $r->totaalCent()])->all());
+        $this->assertNull($tweede->fresh(), 'verwijderd concept weg');
+
+        $this->als($this->kantoor)->get(route('verkoopfacturen.show', 27001))->assertSee('Open in Informer')->assertSee('€ 605,00');
+        $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee('27001')->assertSee('open');
+
+        // Betaald: daarna wordt hij niet meer opgevraagd.
+        $betaald = true;
+        $this->artisan('hmw:informer-bijwerken')->assertSuccessful();
+        $this->assertSame('betaald', $eerste->fresh()->betaalstatus());
+        $this->assertSame(2, $eerste->fresh()->regels()->count(), 'regels blijven als Informer ze niet meestuurt');
+        $this->artisan('hmw:informer-bijwerken')->expectsOutput('Bijgewerkt: 0, concept verwijderd: 0.');
+        Http::assertSentCount(3); // 2 bij de knop, 1 bij het betalen, daarna niets meer
+    }
+
     public function test_werkplaats_kan_niet_factureren(): void
     {
         $werkplaats = User::factory()->werkplaats()->create();
         $this->als($werkplaats)->get(route('opdrachten.factureren', 20010))->assertForbidden();
         $this->als($werkplaats)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertForbidden();
         $this->als($werkplaats)->get(route('opdrachten.show', 20010))->assertDontSee('Factureren');
+        $this->als($werkplaats)->post(route('verkoopfacturen.bijwerken'))->assertForbidden();
     }
 
     public function test_btw_verlegd_vinkje_bij_relatie(): void

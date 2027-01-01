@@ -180,7 +180,10 @@ Informer start de boekhouding meteen in 2027 (beginbalans later). Volgorde, in k
   Alles op 8000 "Omzet hoge btw" (Stefan: regels zijn bijna altijd verborgen; uitsplitsing arbeid/materiaal komt uit de app).
   Btw verlegd per relatie, per factuur aan te passen (moet in Informer aanstaan). Relatie wordt in Informer op naam gezocht
   of aangemaakt; de koppeling wordt bewaard. Geheimen: INFORMER_API_KEY en INFORMER_SECURITY_CODE.
-- 7b Nummer, PDF en betaalstatus terughalen uit Informer.
+- **7b Terughalen uit Informer** (01-01-2027): knop "Bijwerken uit Informer" (Verkoopfacturen en bij de opdracht) en
+  `php artisan hmw:informer-bijwerken` (elk uur als de Laravel-cron op de server staat). Haalt van app-facturen het nummer
+  (na versturen), datum, bedragen, regels en betaald/open op; een in Informer verwijderd concept verdwijnt uit de app.
+  De factuur zelf openen = "Open in Informer" (de PDF staat daar).
 - (vervallen) b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
 - c. Archief inkoopfacturen en betaalstatus uit Informer.
 - Later: vóór het opzeggen van Gripp alles exporteren naar SharePoint (Gripp-archief): XAF, PDF's, exportlijsten

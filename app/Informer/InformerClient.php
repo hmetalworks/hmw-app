@@ -68,6 +68,20 @@ class InformerClient
         return $id;
     }
 
+    /** De factuur zoals Informer hem nu kent, of null als hij daar niet (meer) bestaat. */
+    public function factuur(int $id): ?array
+    {
+        $json = $this->vraag('get', "invoice/sales/{$id}");
+        $f = $json['sales'] ?? $json['invoice'] ?? $json;
+        if (is_array($f) && isset($f[$id]) && is_array($f[$id])) {
+            $f = $f[$id];
+        } elseif (is_array($f) && count($f) === 1 && is_array(reset($f)) && ! isset($f['totals'])) {
+            $f = reset($f);
+        }
+
+        return is_array($f) && $f !== [] ? $f : null;
+    }
+
     public static function relatieGegevens(Relatie $r): array
     {
         $particulier = $r->soort?->value === 'particulier';

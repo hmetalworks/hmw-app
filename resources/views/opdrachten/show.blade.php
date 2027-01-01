@@ -144,11 +144,17 @@
                 <h2 style="margin-top:0">Facturen</h2>
                 @foreach ($facturen as $f)
                     <div class="regel">
-                        <span>@if ($f->nummer)<a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a>@else<a href="{{ config('informer.scherm') }}" target="_blank" rel="noopener">Concept in Informer</a>@endif
-                            <span class="zacht klein">· {{ $f->datum->format('d-m-Y') }}</span></span>
+                        <span>@if ($f->nummer)<a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a>@else<a href="{{ $f->pdf_url ?: config('informer.scherm') }}" target="_blank" rel="noopener">Concept in Informer</a>@endif
+                            <span class="zacht klein">· {{ $f->datum->format('d-m-Y') }}@if ($f->status !== 'concept') · {{ $f->betaalstatus() }}@endif</span></span>
                         <span>{{ Bedrag::tekst($f->excl_cent) }}</span>
                     </div>
                 @endforeach
+                @if ($facturen->contains(fn ($f) => $f->bron === 'app'))
+                    <form method="post" action="{{ route('verkoopfacturen.bijwerken') }}" style="margin-top:.5rem">@csrf
+                        <input type="hidden" name="opdracht" value="{{ $opdracht->id }}">
+                        <button class="knop klein licht" type="submit">Bijwerken uit Informer</button>
+                    </form>
+                @endif
             </section>
         @endif
 
