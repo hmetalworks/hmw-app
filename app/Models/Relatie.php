@@ -59,6 +59,11 @@ class Relatie extends Model
         return $this->hasMany(Verkoopfactuur::class);
     }
 
+    public function inkoopfacturen(): HasMany
+    {
+        return $this->hasMany(Inkoopfactuur::class);
+    }
+
     /** Uit Gripp gekomen. Sinds eind 2026 is de app leidend: wijzigen in de app, de sync overschrijft niets meer. */
     public function uitGripp(): bool
     {

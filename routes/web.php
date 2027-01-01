@@ -6,6 +6,7 @@ use App\Http\Controllers\CapaciteitController;
 use App\Http\Controllers\ControleController;
 use App\Http\Controllers\FacturerenController;
 use App\Http\Controllers\GebruikersController;
+use App\Http\Controllers\InkoopfacturenController;
 use App\Http\Controllers\InstellingenController;
 use App\Http\Controllers\KlokkenController;
 use App\Http\Controllers\MateriaalprijzenController;
@@ -86,6 +87,12 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/concept/{factuur}', [VerkoopfacturenController::class, 'concept'])->whereNumber('factuur')->name('concept');
         Route::get('/informer/{factuur}', [VerkoopfacturenController::class, 'informer'])->whereNumber('factuur')->name('informer');
         Route::post('/bijwerken', [VerkoopfacturenController::class, 'bijwerken'])->name('bijwerken');
+    });
+    // Inkoopfacturen: het archief uit Gripp (alleen inzien), met bijlagen. Alleen Kantoor.
+    Route::middleware('rol:kantoor')->prefix('inkoopfacturen')->name('inkoopfacturen.')->group(function () {
+        Route::get('/', [InkoopfacturenController::class, 'index'])->name('index');
+        Route::get('/{factuur}', [InkoopfacturenController::class, 'show'])->whereNumber('factuur')->name('show');
+        Route::get('/bijlage/{bijlage}', [InkoopfacturenController::class, 'bijlage'])->whereNumber('bijlage')->name('bijlage');
     });
 
     Route::middleware('rol:kantoor')->prefix('offertes')->name('offertes.')->group(function () {

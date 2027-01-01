@@ -6,7 +6,11 @@ use App\Enums\Aanhef;
 use App\Enums\FactuurVia;
 use App\Enums\RelatieSoort;
 use App\Models\Contactpersoon;
+use App\Models\Logregel;
+use App\Models\Offerte;
+use App\Models\Opdracht;
 use App\Models\Relatie;
+use App\Offertes\Nummering;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +53,8 @@ class RelatiesController extends Controller
             'aantalOpdrachten' => $relatie->opdrachten()->count(),
             'facturen' => $relatie->verkoopfacturen()->orderByDesc('datum')->orderByDesc('nummer')->limit(self::PER_BLOK)->get(),
             'aantalFacturen' => $relatie->verkoopfacturen()->count(),
+            'inkoop' => $relatie->inkoopfacturen()->orderByDesc('datum')->orderByDesc('id')->limit(self::PER_BLOK)->get(),
+            'aantalInkoop' => $relatie->inkoopfacturen()->count(),
             ...$this->kerngetallen($relatie),
         ]);
     }
@@ -152,7 +158,7 @@ class RelatiesController extends Controller
         DB::transaction(function () use ($relatie) {
             $relatie->contactpersonen()->delete();
             $relatie->delete();
-            \App\Models\Logregel::schrijf('relatie verwijderd', "Relatie {$relatie->klantnummer} ({$relatie->naam}) verwijderd.");
+            Logregel::schrijf('relatie verwijderd', "Relatie {$relatie->klantnummer} ({$relatie->naam}) verwijderd.");
         });
 
         return redirect()->route('relaties.index')->with('melding', "Relatie {$relatie->naam} verwijderd.");
@@ -163,12 +169,12 @@ class RelatiesController extends Controller
     {
         $this->magWijzigen($relatie, $contact);
         abort_if($contact->gripp_id !== null, 403, 'Een contactpersoon uit Gripp kan nog niet weg. Zet hem uit.');
-        if ($n = \App\Models\Offerte::where('contactpersoon_id', $contact->id)->count() + \App\Models\Opdracht::where('contactpersoon_id', $contact->id)->count()) {
+        if ($n = Offerte::where('contactpersoon_id', $contact->id)->count() + Opdracht::where('contactpersoon_id', $contact->id)->count()) {
             return back()->withErrors(['verwijderen' => "{$contact->volledigeNaam()} staat op {$n} ".($n === 1 ? 'offerte of opdracht' : 'offertes of opdrachten').'. Zet de contactpersoon uit in plaats van verwijderen.']);
         }
         DB::transaction(function () use ($relatie, $contact) {
             $contact->delete();
-            \App\Models\Logregel::schrijf('contactpersoon verwijderd', "Contactpersoon {$contact->volledigeNaam()} van {$relatie->naam} ({$relatie->klantnummer}) verwijderd.");
+            Logregel::schrijf('contactpersoon verwijderd', "Contactpersoon {$contact->volledigeNaam()} van {$relatie->naam} ({$relatie->klantnummer}) verwijderd.");
         });
 
         return redirect()->route('relaties.show', $relatie)->with('melding', "Contactpersoon {$contact->volledigeNaam()} verwijderd.");
@@ -177,7 +183,7 @@ class RelatiesController extends Controller
     /** Doornummeren na het hoogste klantnummer (Gripp en app samen); een verwijderd nummer komt niet terug. */
     public static function volgendKlantnummer(bool $vastleggen = false): int
     {
-        return \App\Offertes\Nummering::volgendKlantnummer($vastleggen);
+        return Nummering::volgendKlantnummer($vastleggen);
     }
 
     private function magWijzigen(Relatie $relatie, ?Contactpersoon $contact = null): void

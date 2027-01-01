@@ -13,6 +13,7 @@ use App\Models\Contactpersoon;
 use App\Models\Eenheid;
 use App\Models\GrippUur;
 use App\Models\Grootboekrekening;
+use App\Models\Inkoopfactuur;
 use App\Models\Offerte;
 use App\Models\Offertegroep;
 use App\Models\Offerteregel;
@@ -35,7 +36,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GrippSync
 {
-    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten', 'uren', 'verkoopfacturen'];
+    public const ONDERDELEN = ['grootboek', 'producten', 'pakketten', 'relaties', 'contactpersonen', 'offertes', 'opdrachten', 'uren', 'verkoopfacturen', 'inkoopfacturen'];
 
     /** Offertes met al hun regels zijn groot: minder per verzoek. */
     private const OFFERTES_PER_PAGINA = 50;
@@ -83,6 +84,7 @@ class GrippSync
                 'opdrachten' => $this->opdrachten($vanaf),
                 'uren' => $this->uren($vanaf),
                 'verkoopfacturen' => $this->verkoopfacturen($vanaf),
+                'inkoopfacturen' => $this->inkoopfacturen($vanaf),
             };
 
             $this->bewaarStatus($onderdeel, $start);
@@ -532,6 +534,66 @@ class GrippSync
                 'btw_procent' => isset($regel['vat']) ? (float) $this->btw($regel['vat'])->percentage : 21,
                 'grootboek' => preg_match('/\((\d+)\)\s*$/', (string) ($regel['ledger']['searchname'] ?? ''), $m) ? $m[1] : null,
             ]);
+        }
+    }
+
+    private function inkoopfacturen(?CarbonInterface $vanaf): void
+    {
+        foreach ($this->gewijzigdSinds('purchaseinvoice', $vanaf, self::OFFERTES_PER_PAGINA) as $r) {
+            DB::transaction(fn () => $this->inkoopfactuur($r));
+        }
+    }
+
+    /** Inkoopfactuur met regels en (de namen van) de bijlagen; de bestanden zelf haalt hmw:gripp-bijlagen op. */
+    private function inkoopfactuur(array $r): void
+    {
+        $relatie = isset($r['company']['id']) ? Relatie::where('gripp_id', $r['company']['id'])->first() : null;
+        $datum = fn (?array $d) => isset($d['date']) ? substr((string) $d['date'], 0, 10) : null;
+        $regels = $r['purchaseinvoicelines'] ?? [];
+        usort($regels, fn ($a, $b) => [($a['_ordering'] ?? 0), $a['id'] ?? 0] <=> [($b['_ordering'] ?? 0), $b['id'] ?? 0]);
+        // Excl. btw: som van de regels (Gripp geeft bij inkoop geen betrouwbaar excl-totaal).
+        $excl = array_sum(array_map(fn ($g) => (int) round(((float) ($g['amount'] ?? 0)) * $this->centen($g['sellingprice'] ?? 0)
+            * (1 - ((float) ($g['discount'] ?? 0)) / 100)), $regels));
+
+        $factuur = $this->bewaar(Inkoopfactuur::class, 'inkoopfacturen', $r['id'], [
+            'nummer' => $this->tekst($r['number'] ?? null),
+            'boekstuk' => $r['bookingnumber'] ?? null,
+            'datum' => $datum($r['date'] ?? null) ?? $datum($r['createdon'] ?? null),
+            'vervaldatum' => $datum($r['expirydate'] ?? null),
+            'relatie_id' => $relatie?->id,
+            'relatie_naam' => $relatie?->naam ?? $this->tekst($r['company']['searchname'] ?? null),
+            'onderwerp' => $this->tekst($r['subject'] ?? null),
+            'omschrijving' => $this->platteTekst($r['description'] ?? null),
+            'fase' => $this->tekst($r['phase']['searchname'] ?? null),
+            'excl_cent' => $excl,
+            'incl_cent' => $this->centen($r['totalinclvat'] ?? 0),
+            'open_cent' => $this->centen($r['totalopeninclvat'] ?? 0),
+        ]);
+
+        $opdrachten = Opdracht::whereIn('gripp_id', collect($regels)->pluck('project.id')->filter()->all())->pluck('id', 'gripp_id');
+        $factuur->regels()->delete();
+        foreach (array_values($regels) as $i => $regel) {
+            $grootboek = (string) ($regel['ledger']['searchname'] ?? '');
+            $factuur->regels()->create([
+                'volgorde' => $i + 1,
+                'naam' => $this->tekst($regel['additionalsubject'] ?? null),
+                'omschrijving' => $this->platteTekst($regel['description'] ?? null),
+                'aantal' => (float) ($regel['amount'] ?? 0),
+                'prijs_cent' => $this->centen($regel['sellingprice'] ?? 0),
+                'korting_procent' => (float) ($regel['discount'] ?? 0),
+                'btw_procent' => preg_match('/(\d+(?:[.,]\d+)?)\s*%/', (string) ($regel['vat']['searchname'] ?? ''), $m) ? (float) str_replace(',', '.', $m[1]) : 0,
+                'grootboek' => preg_match('/\((\d+)\)\s*$/', $grootboek, $m) ? $m[1] : null,
+                'grootboek_naam' => $this->tekst(preg_replace('/\s*\(\d+\)\s*$/', '', $grootboek)),
+                'opdracht_id' => isset($regel['project']['id']) ? ($opdrachten[$regel['project']['id']] ?? null) : null,
+            ]);
+        }
+
+        // Bijlagen: nieuwe erbij; een al opgehaald bestand blijft staan.
+        foreach ($r['files'] ?? [] as $bestand) {
+            if (! isset($bestand['id'])) {
+                continue;
+            }
+            $factuur->bijlagen()->firstOrCreate(['gripp_id' => (int) $bestand['id']], ['naam' => $this->tekst($bestand['searchname'] ?? null) ?? 'bijlage-'.$bestand['id']]);
         }
     }
 

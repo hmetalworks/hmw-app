@@ -9,6 +9,8 @@ use App\Enums\RelatieSoort;
 use App\Models\Contactpersoon;
 use App\Models\GrippUur;
 use App\Models\Grootboekrekening;
+use App\Models\Inkoopfactuur;
+use App\Models\Inkoopfactuurbijlage;
 use App\Models\Klokregel;
 use App\Models\Offerte;
 use App\Models\Offertegroep;
@@ -27,6 +29,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -555,5 +558,77 @@ class GrippSyncTest extends TestCase
         $this->antwoord = fn () => Http::response([['id' => 1, 'result' => null, 'error' => 'Token ongeldig']]);
 
         $this->artisan('hmw:gripp-sync')->expectsOutputToContain('Token ongeldig')->assertFailed();
+    }
+
+    /** Verzonnen inkoopfactuur van leverancier 1, met twee regels (één op opdracht 4266) en een bijlage. */
+    private function inkoopfactuur(int $id, string $nummer, string $datum, string $incl, string $open, array $bestanden = [['id' => '501', 'searchname' => 'Factuur 7788.pdf']]): array
+    {
+        $d = fn ($x) => ['date' => $x.' 00:00:00.000000'];
+        $regel = fn ($id, $naam, $aantal, $prijs, $grootboek, $extra = []) => $extra + ['id' => $id, '_ordering' => null, 'additionalsubject' => $naam,
+            'amount' => $aantal, 'sellingprice' => $prijs, 'discount' => 0, 'description' => '', 'vat' => ['id' => 127, 'searchname' => 'BTW 21%'],
+            'ledger' => ['id' => 1, 'searchname' => $grootboek], 'project' => null];
+
+        return ['id' => $id, 'number' => $nummer, 'date' => $d($datum), 'expirydate' => $d(substr($datum, 0, 8).'28'), 'reportdate' => $d($datum),
+            'subject' => 'Plaatstaal levering', 'description' => 'Betalingskenmerk '.$nummer, 'bookingnumber' => 900000 + $id,
+            'phase' => ['id' => 4, 'searchname' => 'Verwerkt'], 'company' => ['id' => 1, 'searchname' => 'Voorbeeld Staal B.V.'],
+            'totalinclvat' => $incl, 'totalopeninclvat' => $open, 'createdon' => $d($datum), 'updatedon' => null, 'files' => $bestanden,
+            'purchaseinvoicelines' => [
+                $regel(2, 'Plaat S235 3 mm', 2, '120.50', 'Inkoop - Materiaal (70000)', ['project' => ['id' => 4266]]),
+                $regel(1, 'Transport', 1, '35.00', 'Kosten - Vracht (45100)'),
+            ]];
+    }
+
+    public function test_inkoopfacturen_archief_met_bijlagen(): void
+    {
+        Storage::fake('local');
+        $this->gripp['purchaseinvoice'] = [
+            $this->inkoopfactuur(31, '7788', '2026-12-10', '334.02', '334.02'),
+            $this->inkoopfactuur(32, 'A-55', '2025-03-05', '100.00', '0.00', []),
+        ];
+        $this->artisan('hmw:gripp-sync')->assertSuccessful();
+
+        $f = Inkoopfactuur::firstWhere('nummer', '7788');
+        $this->assertSame([27600, 33402, 33402, 5802], [$f->excl_cent, $f->incl_cent, $f->open_cent, $f->btwCent()]);
+        $this->assertSame('Voorbeeld Staal B.V.', $f->relatie->naam);
+        $this->assertSame(['Transport', 'Plaat S235 3 mm'], $f->regels->pluck('naam')->all());
+        $this->assertSame(['45100', '70000'], $f->regels->pluck('grootboek')->all());
+        $this->assertSame('Inkoop - Materiaal', $f->regels[1]->grootboek_naam);
+        $this->assertSame(18478, $f->regels[1]->opdracht->nummer);
+        $this->assertSame('open', $f->betaalstatus());
+        $this->assertSame('betaald', Inkoopfactuur::firstWhere('nummer', 'A-55')->betaalstatus());
+        $this->assertSame(1, Inkoopfactuurbijlage::count());
+
+        // Twee keer ophalen: geen dubbele regels of bijlagen.
+        $this->artisan('hmw:gripp-sync', ['--onderdeel' => ['inkoopfacturen'], '--alles' => true])->assertSuccessful();
+        $this->assertSame([2, 1], [$f->regels()->count(), Inkoopfactuurbijlage::count()]);
+
+        // Bijlage ophalen (file.getContent, base64) en bewaren op de server.
+        $this->antwoord = fn (Request $r) => Http::response([['id' => 1, 'result' => ['content' => base64_encode('%PDF-test 7788')], 'error' => null]]);
+        $this->artisan('hmw:gripp-bijlagen')->expectsOutputToContain('Opgehaald: 1')->assertSuccessful();
+        $b = Inkoopfactuurbijlage::first();
+        $this->assertSame('%PDF-test 7788', Storage::disk('local')->get($b->pad));
+        $this->assertStringStartsWith('inkoopfacturen/2026/', $b->pad);
+        Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'file.getContent' && $r->data()[0]['params'] === [501]);
+        $this->artisan('hmw:gripp-bijlagen')->expectsOutputToContain('Opgehaald: 0')->assertSuccessful(); // al binnen
+
+        $kantoor = User::factory()->kantoor()->create();
+        $als = fn ($u) => $this->actingAs($u)->withSession(['ingelogd_op' => now()->getTimestamp()]);
+        $als($kantoor)->get(route('inkoopfacturen.index'))->assertOk()->assertSee('7788')->assertDontSee('A-55')
+            ->assertSeeInOrder(['Open', '1', 'Te laat', 'Betaald', '1', 'Alle', '2']);
+        $als($kantoor)->get(route('inkoopfacturen.index', ['filter' => 'alle', 'jaar' => 2025]))->assertSee('A-55')->assertDontSee('7788');
+        $als($kantoor)->get(route('inkoopfacturen.show', $f))->assertOk()
+            ->assertSee('Plaat S235 3 mm')->assertSee('€ 241,00')->assertSee('€ 334,02')->assertSee('Factuur 7788.pdf')->assertSee('18478');
+        $als($kantoor)->get(route('inkoopfacturen.bijlage', $b))->assertOk();
+        $this->assertSame('%PDF-test 7788', $als($kantoor)->get(route('inkoopfacturen.bijlage', $b))->streamedContent());
+        $als($kantoor)->get(route('relaties.show', $f->relatie))->assertSee('Inkoopfacturen')->assertSee('7788');
+
+        $als(User::factory()->werkplaats()->create())->get(route('inkoopfacturen.index'))->assertForbidden();
+    }
+
+    public function test_bijlagen_niet_tijdens_werktijd(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-22 10:00', 'Europe/Amsterdam'));
+        $this->artisan('hmw:gripp-bijlagen')->expectsOutputToContain('werktijd')->assertFailed();
+        Http::assertNothingSent();
     }
 }
