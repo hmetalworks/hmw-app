@@ -57,6 +57,25 @@ class VerkoopfacturenController extends Controller
         return view('verkoopfacturen.show', ['factuur' => $factuur->load('regels', 'opdracht')]);
     }
 
+    /** "Open in Informer": rechtstreeks naar deze factuur in Informer; het adres wordt zo nodig eerst opgevraagd. */
+    public function informer(Verkoopfactuur $factuur, InformerClient $informer): RedirectResponse
+    {
+        abort_if($factuur->bron !== 'app' || ! $factuur->informer_id, 404);
+        if (! $factuur->pdf_url) {
+            try {
+                $gegevens = $informer->factuur((int) $factuur->informer_id);
+                $link = $gegevens ? InformerBijwerken::link($gegevens) : null;
+                if ($link) {
+                    $factuur->update(['pdf_url' => $link]);
+                }
+            } catch (InformerFout) {
+                // Dan de algemene facturenpagina van Informer.
+            }
+        }
+
+        return redirect()->away($factuur->pdf_url ?: config('informer.scherm'));
+    }
+
     /** PDF zoals Gripp hem maakte, of (factuur uit de app) de factuur in Informer. */
     public function pdf(int $nummer): RedirectResponse
     {

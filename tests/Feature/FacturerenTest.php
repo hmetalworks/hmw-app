@@ -277,6 +277,23 @@ class FacturerenTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_open_in_informer_vraagt_adres_op(): void
+    {
+        $this->nepInformer();
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12']);
+        $vf = Verkoopfactuur::sole();
+        $this->assertNull($vf->pdf_url);
+        $this->als($this->kantoor)->get($vf->url())->assertSee(route('verkoopfacturen.informer', $vf));
+
+        Http::fake(['api.informer.eu/v1/invoice/sales/999' => Http::response(['sales' => ['id' => 999, 'concept' => true,
+            'url' => 'https://app.informer.eu/invoices/sales/Xy12ab']])]);
+        $this->als($this->kantoor)->get(route('verkoopfacturen.informer', $vf))->assertRedirect('https://app.informer.eu/invoices/sales/Xy12ab');
+        $this->assertSame('https://app.informer.eu/invoices/sales/Xy12ab', $vf->fresh()->pdf_url);
+        // Tweede keer: niet opnieuw vragen.
+        $this->als($this->kantoor)->get(route('verkoopfacturen.informer', $vf))->assertRedirect('https://app.informer.eu/invoices/sales/Xy12ab');
+        Http::assertSentCount(1);
+    }
+
     public function test_werkplaats_kan_niet_factureren(): void
     {
         $werkplaats = User::factory()->werkplaats()->create();
