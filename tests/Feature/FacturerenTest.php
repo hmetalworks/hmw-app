@@ -164,6 +164,15 @@ class FacturerenTest extends TestCase
         $this->assertSame(0, Verkoopfactuur::count());
     }
 
+    public function test_alleen_sleutel_zonder_beveiligingscode(): void
+    {
+        $this->nepInformer();
+        config(['informer.security_code' => null]);
+        $this->relatie->update(['informer_id' => 777]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertRedirect(route('opdrachten.show', 20010));
+        Http::assertSent(fn (Request $r) => $r->header('Apikey') === ['test-sleutel'] && ! $r->hasHeader('Securitycode'));
+    }
+
     public function test_werkplaats_kan_niet_factureren(): void
     {
         $werkplaats = User::factory()->werkplaats()->create();

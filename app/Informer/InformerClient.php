@@ -25,7 +25,7 @@ class InformerClient
 
     public function isIngesteld(): bool
     {
-        return filled($this->apiKey) && filled($this->securityCode) && filled(config('informer.btw_id')) && filled(config('informer.grootboek_id'));
+        return filled($this->apiKey) && filled(config('informer.btw_id')) && filled(config('informer.grootboek_id'));
     }
 
     /** Informer-relatie van deze relatie: eerder gekoppeld, op naam gevonden of nieuw aangemaakt. Bewaart de koppeling. */
@@ -97,13 +97,13 @@ class InformerClient
 
     private function vraag(string $methode, string $pad, array $gegevens = []): array
     {
-        if (blank($this->apiKey) || blank($this->securityCode)) {
-            throw new InformerFout('De koppeling met Informer is nog niet ingesteld (API-sleutel en beveiligingscode ontbreken).');
+        if (blank($this->apiKey)) {
+            throw new InformerFout('De koppeling met Informer is nog niet ingesteld (API-sleutel ontbreekt).');
         }
 
         try {
             $verzoek = Http::baseUrl($this->url)->acceptJson()->timeout(30)
-                ->withHeaders(['Apikey' => $this->apiKey, 'Securitycode' => $this->securityCode]);
+                ->withHeaders(array_filter(['Apikey' => $this->apiKey, 'Securitycode' => $this->securityCode]));
             $antwoord = $methode === 'get' ? $verzoek->get($pad, $gegevens) : $verzoek->asJson()->{$methode}($pad, $gegevens);
         } catch (ConnectionException) {
             throw new InformerFout('Informer is niet bereikbaar. Probeer het over een paar minuten opnieuw.');
@@ -111,7 +111,7 @@ class InformerClient
 
         $json = $antwoord->json();
         if ($antwoord->status() === 401 || $antwoord->status() === 403) {
-            throw new InformerFout('Informer weigert de API-sleutel. Controleer de sleutel en beveiligingscode.');
+            throw new InformerFout('Informer weigert de API-sleutel (status '.$antwoord->status().'). Controleer de sleutel'.(blank($this->securityCode) ? '; mogelijk is ook een beveiligingscode nodig.' : ' en beveiligingscode.'));
         }
         if (is_array($json) && isset($json['error'])) {
             // Informer geeft "geen resultaten" ook als fout.

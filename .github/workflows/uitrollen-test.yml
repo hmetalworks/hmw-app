@@ -133,8 +133,8 @@ jobs:
           case "$GRIPP_API_TOKEN" in *"'"*|*[[:space:]]*)
             echo "De Gripp-sleutel bevat een apostrof of spatie; controleer het geheim."; exit 1;;
           esac
-          if [ -z "$INFORMER_API_KEY" ] || [ -z "$INFORMER_SECURITY_CODE" ]; then
-            echo "Let op: geheimen INFORMER_API_KEY / INFORMER_SECURITY_CODE ontbreken; factureren naar Informer werkt pas als die er zijn."
+          if [ -z "$INFORMER_API_KEY" ]; then
+            echo "Let op: geheim INFORMER_API_KEY ontbreekt; factureren naar Informer werkt pas als die er is."
           fi
           for w in "$INFORMER_API_KEY" "$INFORMER_SECURITY_CODE"; do
             case "$w" in *"'"*|*[[:space:]]*) echo "Een Informer-geheim bevat een apostrof of spatie; controleer het."; exit 1;; esac
