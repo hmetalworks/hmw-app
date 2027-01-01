@@ -96,19 +96,24 @@ final class FactuurOpbouw
     public function voorInformer(int $relatieId, string $datum): array
     {
         $o = $this->opdracht;
+        $dagen = (int) ($o->relatie?->betaaltermijn_dagen ?? 30);
+        $regel = fn (array $r) => ['description' => $r['omschrijving'], 'qty' => $r['aantal'] ?? '0',
+            'amount' => number_format(($r['prijs_cent'] ?? 0) / 100, 2, '.', ''), 'discount' => number_format($r['korting'], 2, '.', ''),
+            'vat_id' => (int) config('informer.btw_id'), 'ledger_id' => (int) config('informer.grootboek_id'), 'product_id' => 0, 'costs_id' => 0];
 
-        return array_filter([
+        // Informer wil elk veld meekrijgen, ook als het leeg is.
+        return [
             'relation_id' => $relatieId,
             'invoice_date' => $datum,
             'vat_option' => $this->btwVerlegd ? 'shifted' : 'excl',
-            'reference' => $o->klantreferentie,
-            'contact_name' => $o->contactpersoon_naam,
+            'payment_condition_id' => (int) (config('informer.betaalcondities')[$dagen] ?? config('informer.betaalconditie_standaard')),
+            'currency_id' => (int) config('informer.valuta_id'),
+            'template_id' => (int) config('informer.sjabloon_id'),
+            'reference' => (string) $o->klantreferentie,
+            'contact_name' => (string) $o->contactpersoon_naam,
             'comment' => trim($o->onderwerp."\nOpdracht ".$o->nummer),
-            'lines' => array_map(fn ($r) => $r['soort'] === 'groep'
-                ? ['info' => true, 'description' => $r['omschrijving']]
-                : ['description' => $r['omschrijving'], 'qty' => $r['aantal'], 'amount' => number_format($r['prijs_cent'] / 100, 2, '.', ''),
-                    'discount' => number_format($r['korting'], 2, '.', ''), 'vat_id' => (int) config('informer.btw_id'),
-                    'ledger_id' => (int) config('informer.grootboek_id'), 'product_id' => 0, 'costs_id' => 0], $this->regels),
-        ], fn ($w) => $w !== null && $w !== '');
+            // Groepkop als tekstregel (zonder bedrag).
+            'lines' => array_map(fn ($r) => $r['soort'] === 'groep' ? ['info' => true] + $regel($r) : $regel($r), $this->regels),
+        ];
     }
 }
