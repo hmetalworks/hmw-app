@@ -65,7 +65,7 @@ class FacturerenTest extends TestCase
     private function nepInformer(): void
     {
         Http::fake([
-            'api.informer.eu/v1/relations*' => Http::response(['error' => 'No relations found']),
+            'api.informer.eu/v1/relations*' => Http::response(['error' => ['No relations found']]), // zo antwoordt Informer echt
             'api.informer.eu/v1/relation' => Http::response(['id' => 777]),
             'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 999]),
         ]);
@@ -147,6 +147,15 @@ class FacturerenTest extends TestCase
             ->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12', 'btw_verlegd' => '1'])
             ->assertRedirect(route('opdrachten.factureren', 20010))->assertSessionHasErrors(['informer' => 'Informer meldt: Vat option shifted not allowed']);
         $this->assertSame(0, Verkoopfactuur::count());
+
+        $this->assertSame(0, Verkoopfactuur::count());
+    }
+
+    public function test_fout_als_lijst_leesbaar(): void
+    {
+        Http::fake(['api.informer.eu/*' => Http::response(['error' => ['The `SecurityCode` is not set in the header.']])]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])
+            ->assertSessionHasErrors(['informer' => 'Informer meldt: The `SecurityCode` is not set in the header.']);
     }
 
     public function test_zonder_sleutel_of_klant_geen_factuur(): void
