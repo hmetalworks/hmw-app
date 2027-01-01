@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Inkoopfactuur uit het Gripp-archief (alleen inzien). Nieuwe inkoopfacturen staan in Informer. */
-#[Fillable(['gripp_id', 'nummer', 'boekstuk', 'datum', 'vervaldatum', 'relatie_id', 'relatie_naam', 'onderwerp', 'omschrijving',
+/** Inkoopfactuur (alleen inzien): het Gripp-archief tot en met 2026, en vanaf 2027 wat in Informer is ingeboekt. */
+#[Fillable(['bron', 'informer_id', 'informer_url', 'gripp_id', 'nummer', 'boekstuk', 'datum', 'vervaldatum', 'relatie_id', 'relatie_naam', 'onderwerp', 'omschrijving',
     'fase', 'excl_cent', 'incl_cent', 'open_cent'])]
 class Inkoopfactuur extends Model
 {

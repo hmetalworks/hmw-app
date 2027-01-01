@@ -98,6 +98,90 @@ class InformerClient
         return is_array($f) && $f !== [] ? $f : null;
     }
 
+    /**
+     * Inkoopfacturen uit Informer, pagina voor pagina (samenvatting per factuur, zonder regels).
+     *
+     * @return \Generator<int, array<string, mixed>> sleutel = Informer-id
+     */
+    public function inkoopfacturen(?string $gewijzigdSinds = null): \Generator
+    {
+        for ($pagina = 0; $pagina < 200; $pagina++) {
+            $json = $this->vraag('get', 'invoices/purchase', array_filter(['page' => $pagina, 'records' => 100, 'changed_since' => $gewijzigdSinds], fn ($w) => $w !== null));
+            $lijst = self::lijst($json, 'purchase');
+            foreach ($lijst as $id => $f) {
+                yield $id => $f;
+            }
+            $volgende = $json['pagination']['next'] ?? null;
+            if (count($lijst) < 100 && $volgende === null) {
+                break;
+            }
+            if (array_key_exists('pagination', $json) && $volgende === null) {
+                break;
+            }
+        }
+    }
+
+    /** Eén inkoopfactuur met regels, of null als hij niet (meer) bestaat. */
+    public function inkoopfactuur(int $id): ?array
+    {
+        $json = $this->vraag('get', "invoice/purchase/{$id}");
+        $f = $json['purchase'] ?? $json['invoice'] ?? $json;
+        if (is_array($f) && isset($f[$id]) && is_array($f[$id])) {
+            $f = $f[$id];
+        }
+
+        return is_array($f) && $f !== [] ? $f : null;
+    }
+
+    /** Naam van een relatie in Informer (leverancier), of null. */
+    public function relatieNaam(int $id): ?string
+    {
+        $json = $this->vraag('get', "relation/{$id}");
+        $r = $json['relation'] ?? $json;
+        if (is_array($r) && isset($r[$id]) && is_array($r[$id])) {
+            $r = $r[$id];
+        }
+        $naam = trim((string) ($r['company_name'] ?? ''));
+        if ($naam === '') {
+            $naam = trim(implode(' ', array_filter([$r['firstname'] ?? null, $r['surname_prefix'] ?? null, $r['surname'] ?? null])));
+        }
+
+        return $naam !== '' ? $naam : null;
+    }
+
+    /** Grootboekrekeningen: Informer-id => [nummer, naam]. */
+    public function grootboeken(): array
+    {
+        $uit = [];
+        foreach (self::lijst($this->vraag('get', 'ledgers'), 'ledgers') as $id => $g) {
+            $uit[(int) ($g['id'] ?? $g['ledger_id'] ?? $id)] = [(string) ($g['number'] ?? $g['ledger_number'] ?? $g['code'] ?? ''), (string) ($g['description'] ?? $g['name'] ?? '')];
+        }
+
+        return $uit;
+    }
+
+    /**
+     * Lijst uit een Informer-antwoord: {"purchase": {"12": {...}}} of {"purchase": [{id: 12, ...}]} of los.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function lijst(array $json, string $sleutel): array
+    {
+        $lijst = $json[$sleutel] ?? $json['invoices'] ?? $json['data'] ?? $json['items'] ?? $json;
+        $uit = [];
+        foreach (is_array($lijst) ? $lijst : [] as $k => $rij) {
+            if (! is_array($rij) || $k === 'pagination') {
+                continue;
+            }
+            $id = (int) ($rij['invoice_id'] ?? $rij['id'] ?? (is_numeric($k) && ! array_is_list($lijst) ? $k : 0));
+            if ($id > 0) {
+                $uit[$id] = $rij;
+            }
+        }
+
+        return $uit;
+    }
+
     public static function relatieGegevens(Relatie $r): array
     {
         $particulier = $r->soort?->value === 'particulier';
