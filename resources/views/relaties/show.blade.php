@@ -166,6 +166,35 @@
         <p class="zacht klein">De laatste {{ $facturen->count() }} van {{ $aantalFacturen }}. <a href="{{ route('verkoopfacturen.index', ['zoek' => $relatie->naam]) }}">Alle facturen zoeken →</a></p>
     @endif
 </section>
+
+@if ($aantalInkoop > 0)
+<section class="blok">
+    <h2>Inkoopfacturen <span class="zacht" style="font-weight:400">({{ $aantalInkoop }})</span></h2>
+    <div class="kaart tabel">
+        <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Datum</th><th>Factuurnummer</th><th>Onderwerp</th><th>Status</th><th class="getal">Excl. btw</th><th class="getal">Open</th></tr></thead>
+            <tbody>
+            @foreach ($inkoop as $f)
+                @php $bs = $f->betaalstatus(); $link = route('inkoopfacturen.show', $f); @endphp
+                <tr class="klikbaar" data-href="{{ $link }}">
+                    <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>
+                    <td><a href="{{ $link }}">{{ $f->nummer ?? '—' }}</a></td>
+                    <td>{{ $f->onderwerp }}</td>
+                    <td><span class="label betaal-{{ str_replace(' ', '-', $bs) }}">{{ ucfirst($bs) }}</span></td>
+                    <td class="getal">{{ \App\Support\Bedrag::tekst($f->excl_cent) }}</td>
+                    <td class="getal">{{ $f->open_cent !== 0 && $bs !== 'betaald' ? \App\Support\Bedrag::tekst($f->open_cent) : '' }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+        </div>
+    </div>
+    @if ($aantalInkoop > $inkoop->count())
+        <p class="zacht klein">De laatste {{ $inkoop->count() }} van {{ $aantalInkoop }}. <a href="{{ route('inkoopfacturen.index', ['zoek' => $relatie->naam, 'filter' => 'alle']) }}">Alle inkoopfacturen zoeken →</a></p>
+    @endif
+</section>
+@endif
 @endsection
 
 @push('stijl')
