@@ -80,7 +80,7 @@ class InformerBijwerken
                         'volgorde' => $i + 1, 'is_groep' => $info, 'naam' => trim($regels[0]), 'omschrijving' => trim($regels[1] ?? '') ?: null,
                         'aantal' => $info ? 0 : (float) ($r['qty'] ?? 0), 'eenheid' => null,
                         'prijs_cent' => $info ? 0 : $cent($r['amount'] ?? 0), 'korting_procent' => (float) ($r['discount'] ?? 0),
-                        'btw_procent' => $info ? 0 : (float) ($r['vat']['percentage'] ?? ($factuur->btw_verlegd ? 0 : 21)), 'grootboek' => '8000',
+                        'btw_procent' => $info ? 0 : (float) ($r['vat']['percentage'] ?? ($factuur->btw_verlegd ? 0 : 21)), 'grootboek' => $factuur->btw_verlegd ? '8200' : '8000',
                     ]);
                 }
             }

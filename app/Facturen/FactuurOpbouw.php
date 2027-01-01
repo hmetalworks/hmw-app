@@ -4,6 +4,7 @@ namespace App\Facturen;
 
 use App\Models\Offertegroep;
 use App\Models\Opdracht;
+use App\Support\Bedrag;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
@@ -29,6 +30,12 @@ final class FactuurOpbouw
         }
     }
 
+    /** Grootboek waar de omzet op komt: 8000 (21%) of 8200 (btw verlegd, 0%). */
+    public function grootboek(): string
+    {
+        return $this->btwVerlegd ? '8200' : '8000';
+    }
+
     public static function voor(Opdracht $opdracht, ?bool $btwVerlegd = null): self
     {
         return new self($opdracht, $btwVerlegd ?? (bool) $opdracht->relatie?->btw_verlegd);
@@ -48,7 +55,7 @@ final class FactuurOpbouw
             $prijs = BigDecimal::of($totaal)->dividedBy(BigDecimal::of($aantal), 0, RoundingMode::HalfUp)->toInt();
             if (self::regelTotaal($aantal, $prijs, 0) !== $totaal) {
                 // 17 × € 941,79 ≠ € 16.010,38: dan 1 × het groepstotaal, met het aantal in de omschrijving (bedrag zoals op de offerte).
-                $kop = \App\Support\Bedrag::getal($aantal).' stuks – '.$kop;
+                $kop = Bedrag::getal($aantal).' stuks – '.$kop;
                 [$aantal, $prijs] = ['1.00', $totaal];
             }
             $this->regels[] = ['soort' => 'regel', 'omschrijving' => $kop, 'aantal' => $aantal, 'eenheid' => null,
@@ -99,7 +106,8 @@ final class FactuurOpbouw
         $dagen = (int) ($o->relatie?->betaaltermijn_dagen ?? 30);
         $regel = fn (array $r) => ['description' => $r['omschrijving'], 'qty' => $r['aantal'] ?? '0',
             'amount' => number_format(($r['prijs_cent'] ?? 0) / 100, 2, '.', ''), 'discount' => number_format($r['korting'], 2, '.', ''),
-            'vat_id' => (int) config('informer.btw_id'), 'ledger_id' => (int) config('informer.grootboek_id'), 'product_id' => 0, 'costs_id' => 0];
+            'vat_id' => (int) config($this->btwVerlegd ? 'informer.btw_verlegd_id' : 'informer.btw_id'),
+            'ledger_id' => (int) config($this->btwVerlegd ? 'informer.grootboek_verlegd_id' : 'informer.grootboek_id'), 'product_id' => 0, 'costs_id' => 0];
 
         // Informer wil elk veld meekrijgen, ook als het leeg is.
         return [

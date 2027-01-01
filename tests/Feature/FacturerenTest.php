@@ -30,7 +30,7 @@ class FacturerenTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2027-01-12 10:00');
-        config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000,
+        config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000, 'informer.btw_verlegd_id' => 99, 'informer.grootboek_verlegd_id' => 8200,
             'informer.sjabloon_id' => 5, 'informer.valuta_id' => 6, 'informer.betaalconditie_standaard' => 30, 'informer.betaalcondities' => [14 => 14, 30 => 30]]);
         $this->kantoor = User::factory()->kantoor()->create(['name' => 'Stefan Test']);
         $this->relatie = Relatie::create(['klantnummer' => 1000001, 'soort' => RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Staal B.V.',
@@ -131,9 +131,13 @@ class FacturerenTest extends TestCase
 
         // Tweede factuur: relatie al gekoppeld, niet opnieuw zoeken of aanmaken; waarschuwing dat er al een factuur is.
         $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('Op deze opdracht staat al');
-        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1']);
+        $vf->update(['informer_id' => 998]); // nep-Informer geeft steeds 999
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1'])
+            ->assertRedirect(route('opdrachten.show', 20010));
         Http::assertSentCount(4);
-        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/invoice/sales') && $r['vat_option'] === 'shifted' && $r['relation_id'] === 777);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/invoice/sales') && $r['vat_option'] === 'shifted' && $r['relation_id'] === 777
+            && $r['lines'][0]['vat_id'] === 99 && $r['lines'][0]['ledger_id'] === 8200);
+        $this->assertSame(['8200'], Verkoopfactuur::where('btw_verlegd', true)->sole()->regels->pluck('grootboek')->unique()->values()->all());
     }
 
     public function test_bestaande_relatie_in_informer_wordt_op_naam_gevonden(): void
