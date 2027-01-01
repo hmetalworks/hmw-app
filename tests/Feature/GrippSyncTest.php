@@ -4,16 +4,24 @@ namespace Tests\Feature;
 
 use App\Enums\FactuurVia;
 use App\Enums\GrootboekSoort;
+use App\Enums\OfferteStatus;
 use App\Enums\RelatieSoort;
 use App\Models\Contactpersoon;
-use App\Enums\OfferteStatus;
+use App\Models\GrippUur;
 use App\Models\Grootboekrekening;
+use App\Models\Klokregel;
 use App\Models\Offerte;
+use App\Models\Offertegroep;
 use App\Models\Offerteregel;
+use App\Models\Opdracht;
 use App\Models\Pakket;
 use App\Models\Pakketregel;
 use App\Models\Product;
 use App\Models\Relatie;
+use App\Models\User;
+use App\Models\Verkoopfactuur;
+use App\Offertes\Berekening;
+use App\Planning\Weekplanning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -363,14 +371,14 @@ class GrippSyncTest extends TestCase
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
         $this->assertSame(1, Offerte::count());
-        $this->assertSame(3, Offerteregel::whereIn('offertegroep_id', \App\Models\Offertegroep::whereNotNull('offerte_id')->pluck('id'))->count());
+        $this->assertSame(3, Offerteregel::whereIn('offertegroep_id', Offertegroep::whereNotNull('offerte_id')->pluck('id'))->count());
         $this->assertSame('40', rtrim(rtrim(Offerte::first()->groepen[1]->regels[0]->aantal, '0'), '.'));
     }
 
     public function test_verkoopfacturen_archief_alle_jaren_alleen_inzien(): void
     {
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
-        $f = \App\Models\Verkoopfactuur::firstWhere('nummer', 26100);
+        $f = Verkoopfactuur::firstWhere('nummer', 26100);
         $this->assertSame([22932, 27748, 27748, 4816], [$f->excl_cent, $f->incl_cent, $f->open_cent, $f->btwCent()]);
         $this->assertSame('Voorbeeld Staal B.V.', $f->relatie->naam);
         $this->assertSame('Els de Vries', $f->contactpersoon_naam);
@@ -379,39 +387,40 @@ class GrippSyncTest extends TestCase
         $this->assertSame([true, false, false], $f->regels->pluck('is_groep')->all());
         $this->assertSame(['80000', 13388, 7475], [$f->regels[1]->grootboek, $f->regels[1]->totaalCent(), $f->regels[2]->totaalCent()]);
         $this->assertSame('open', $f->betaalstatus()); // vervaldatum 28-12-2026, nu 21-12-2026
-        $this->assertSame('betaald', \App\Models\Verkoopfactuur::firstWhere('nummer', 25200)->betaalstatus());
+        $this->assertSame('betaald', Verkoopfactuur::firstWhere('nummer', 25200)->betaalstatus());
 
-        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $kantoor = User::factory()->kantoor()->create();
         $als = fn ($u) => $this->actingAs($u)->withSession(['ingelogd_op' => now()->getTimestamp()]);
-        $als($kantoor)->get(route('verkoopfacturen.index'))->assertOk()->assertSeeInOrder(['26100', '25200'])->assertSee('2 facturen');
-        $als($kantoor)->get(route('verkoopfacturen.index', ['jaar' => 2025]))->assertSee('25200')->assertDontSee('Testfactuur 26100');
+        $als($kantoor)->get(route('verkoopfacturen.index', ['filter' => 'alle']))->assertOk()->assertSeeInOrder(['26100', '25200'])->assertSee('2 facturen');
+        $als($kantoor)->get(route('verkoopfacturen.index', ['jaar' => 2025, 'filter' => 'alle']))->assertSee('25200')->assertDontSee('Testfactuur 26100');
+        $als($kantoor)->get(route('verkoopfacturen.index'))->assertSeeInOrder(['Open', 'Te laat', 'Concept', 'Betaald', '1', 'Alle', '2']);
         $als($kantoor)->get(route('verkoopfacturen.index', ['filter' => 'betaald']))->assertSee('25200')->assertDontSee('Testfactuur 26100');
         $als($kantoor)->get(route('verkoopfacturen.show', 26100))->assertOk()
             ->assertSee('Bak aluminium')->assertSee('€ 133,88')->assertSee('€ 277,48')->assertSee('REF-26100');
         $als($kantoor)->get(route('verkoopfacturen.pdf', 26100))->assertRedirect('https://gripp.test/pdf/26100');
 
         // Werkplaats ziet nergens bedragen: geen toegang.
-        $als(\App\Models\User::factory()->werkplaats()->create())->get(route('verkoopfacturen.index'))->assertForbidden();
+        $als(User::factory()->werkplaats()->create())->get(route('verkoopfacturen.index'))->assertForbidden();
     }
 
     public function test_geschreven_uren_uit_gripp_tellen_mee_bij_geklokt(): void
     {
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
-        $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
+        $opdracht = Opdracht::firstWhere('nummer', 18478);
         $this->assertSame(5.75, $opdracht->grippUrenTotaal());
         $this->assertSame(45, $opdracht->grippWaterjetMinuten(), 'waterjet-minuten tellen niet als uren');
-        $this->assertSame(3, \App\Models\GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
+        $this->assertSame(3, GrippUur::count(), 'uren op een onbekende opdracht worden overgeslagen');
         $this->assertNotNull($opdracht->fresh()->gripp_uren_op);
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
             && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'hour.offerprojectbase', 'operator' => 'in', 'value' => [4266]]);
 
         // Telt mee bij Geklokt (opdracht en planning), samen met wat in de app geklokt is.
-        $piet = \App\Models\User::factory()->medewerker()->create();
-        \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 09:30']);
-        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $piet = User::factory()->medewerker()->create();
+        Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 09:30']);
+        $kantoor = User::factory()->kantoor()->create();
         $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
             ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('7,75')->assertSee('waarvan 5,75 u eerder in Gripp geschreven')->assertSee('waterjet 45 min in Gripp');
-        $this->assertEqualsWithDelta(7.75, \App\Planning\Weekplanning::klussen()->first()['geklokt'], 0.001);
+        $this->assertEqualsWithDelta(7.75, Weekplanning::klussen()->first()['geklokt'], 0.001);
 
         // Volgende keer alleen gewijzigde uren; een aangepast uur wordt bijgewerkt, niet dubbel geteld.
         $this->gripp['hour'][1] = $this->uur(502, 4266, '2026-12-15', 4, '2026-12-22 15:00:00');
@@ -419,7 +428,7 @@ class GrippSyncTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-22 21:00', 'Europe/Amsterdam'));
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
         $this->assertSame(8.5, $opdracht->grippUrenTotaal());
-        $this->assertSame(4, \App\Models\GrippUur::count());
+        $this->assertSame(4, GrippUur::count());
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'hour.get'
             && ($r->data()[0]['params'][0][0]['field'] ?? null) === 'hour.updatedon');
     }
@@ -428,7 +437,7 @@ class GrippSyncTest extends TestCase
     {
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
-        $opdracht = \App\Models\Opdracht::firstWhere('nummer', 18478);
+        $opdracht = Opdracht::firstWhere('nummer', 18478);
         $this->assertSame('Deurkrukken verlengen', $opdracht->onderwerp);
         $this->assertSame('Voorbeeld Staal B.V.', $opdracht->relatie->naam);
         $this->assertSame('Els de Vries', $opdracht->contactpersoon_naam);
@@ -437,10 +446,10 @@ class GrippSyncTest extends TestCase
         $this->assertFalse($opdracht->isBewerkbaar());
         $this->assertNull($opdracht->gearchiveerd_op);
         $this->assertSame(['Hek 1 stuk'], $opdracht->groepen->pluck('naam')->all());
-        $this->assertSame('12.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
+        $this->assertSame('12.00', Berekening::uren($opdracht->telbareRegels()));
 
         // Netjes alleen inzien, zoals een offerte uit Gripp (geen bewerkvelden).
-        $kantoor = \App\Models\User::factory()->kantoor()->create();
+        $kantoor = User::factory()->kantoor()->create();
         $this->actingAs($kantoor)->withSession(['ingelogd_op' => now()->getTimestamp()])
             ->get(route('opdrachten.show', 18478))->assertOk()->assertSee('Hek 1 stuk')->assertSee('Waterjet snijden')
             ->assertDontSee('Omschrijving voor de klant')->assertDontSee('name="regels', false);
@@ -450,8 +459,8 @@ class GrippSyncTest extends TestCase
             && ($r->data()[0]['params'][0][0] ?? null) === ['field' => 'project.archived', 'operator' => 'equals', 'value' => false]);
 
         // Klokken en gereed melden in de app blijven staan als Gripp de opdracht wijzigt of archiveert.
-        $piet = \App\Models\User::factory()->medewerker()->create();
-        \App\Models\Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 12:00']);
+        $piet = User::factory()->medewerker()->create();
+        Klokregel::create(['user_id' => $piet->id, 'opdracht_id' => $opdracht->id, 'start' => '2026-12-21 07:30', 'stop' => '2026-12-21 12:00']);
         $opdracht->medewerkers()->attach($piet->id);
         $this->gripp['project'][0]['projectlines'][1]['amount'] = 14;
         $this->gripp['project'][0]['archived'] = true;
@@ -471,12 +480,12 @@ class GrippSyncTest extends TestCase
         $opdracht->refresh();
         $this->assertSame('2027-02-05', $opdracht->leverdatum->toDateString());
         $this->assertSame('Deurkrukken verlengen (gewijzigd)', $opdracht->onderwerp);
-        $this->assertSame(1, \App\Models\Opdracht::count());
-        $this->assertSame('14.00', \App\Offertes\Berekening::uren($opdracht->telbareRegels()));
+        $this->assertSame(1, Opdracht::count());
+        $this->assertSame('14.00', Berekening::uren($opdracht->telbareRegels()));
         $this->assertSame('2026-12-22', $opdracht->gearchiveerd_op->toDateString());
         $this->assertSame(1, $opdracht->klokregels()->count());
         $this->assertSame(1, $opdracht->medewerkers()->count());
-        $this->assertSame(1, \App\Models\Offertegroep::whereNotNull('opdracht_id')->count(), 'geen dubbele groepen');
+        $this->assertSame(1, Offertegroep::whereNotNull('opdracht_id')->count(), 'geen dubbele groepen');
     }
 
     public function test_laat_zien_waar_hij_mee_bezig_is(): void

@@ -123,6 +123,11 @@
         /* Zoek- en filterbalk */
         .zoekbalk { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
         .zoekbalk input[type=search] { flex: 1 1 20rem; width: auto; }
+    .tabbladen { display: flex; gap: 0; margin-bottom: 1rem; border-bottom: 1px solid var(--rand); }
+    .tabbladen a { display: flex; flex-direction: column; padding: .5rem 1.1rem .6rem; color: var(--zacht); border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: #eef0f3; margin-right: 2px; min-width: 6rem; }
+    .tabbladen a strong { font-size: 1.35rem; font-weight: 600; color: var(--tekst); }
+    .tabbladen a:hover { text-decoration: none; color: var(--tekst); }
+    .tabbladen a.aan { background: #fff; border-color: var(--rand); border-top: 2px solid var(--tekst); margin-bottom: -1px; color: var(--tekst); }
         .filters { display: flex; gap: 6px; flex-wrap: wrap; }
         .filters a { padding: .5rem .8rem; border: 1px solid var(--rand); background: #fff; border-radius: 6px; color: var(--zacht); }
         .filters a:hover { text-decoration: none; border-color: #aab2bd; color: var(--tekst); }

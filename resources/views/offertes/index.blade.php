@@ -7,15 +7,12 @@
     <a class="knop klein" href="{{ route('offertes.create') }}">+ Nieuwe offerte</a>
 </div>
 
+@include('partials.tabbladen', ['actief' => $tab, 'label' => 'Status',
+    'link' => fn ($t) => route('offertes.index', array_filter(['status' => $t === 'verzonden' ? null : $t, 'zoek' => $zoek]))])
+
 <form method="get" action="{{ route('offertes.index') }}" class="zoekbalk" role="search">
     <input type="search" name="zoek" value="{{ $zoek }}" placeholder="Zoek op nummer, relatie, onderwerp of referentie" aria-label="Zoeken">
-    @if ($status) <input type="hidden" name="status" value="{{ $status->value }}"> @endif
-    <nav class="filters" aria-label="Filter op status">
-        <a href="{{ route('offertes.index', array_filter(['zoek' => $zoek])) }}" @class(['aan' => ! $status])>Alle</a>
-        @foreach ($statussen as $s)
-            <a href="{{ route('offertes.index', array_filter(['zoek' => $zoek, 'status' => $s->value])) }}" @class(['aan' => $status === $s])>{{ $s->label() }}</a>
-        @endforeach
-    </nav>
+    @if ($tab !== 'verzonden') <input type="hidden" name="status" value="{{ $tab }}"> @endif
 </form>
 
 <div class="kaart tabel">

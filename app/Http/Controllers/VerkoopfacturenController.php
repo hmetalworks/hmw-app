@@ -13,31 +13,28 @@ use Illuminate\View\View;
 /** Verkoopfacturen (alleen Kantoor). Nu het archief uit Gripp: alleen inzien. */
 class VerkoopfacturenController extends Controller
 {
-    public const FILTERS = ['concept' => 'Concept', 'open' => 'Open', 'te laat' => 'Te laat', 'betaald' => 'Betaald'];
+    /** Tabbladen (zoals Gripp); standaard Open (verstuurd, nog niet betaald, ook te laat). */
+    public const FILTERS = ['open' => 'Open', 'te laat' => 'Te laat', 'concept' => 'Concept', 'betaald' => 'Betaald', 'alle' => 'Alle'];
 
     public function index(Request $request): View
     {
         $zoek = trim((string) $request->input('zoek'));
         $jaar = $request->integer('jaar') ?: null;
-        $filter = array_key_exists((string) $request->input('filter'), self::FILTERS) ? $request->input('filter') : null;
+        $filter = array_key_exists((string) $request->input('filter'), self::FILTERS) ? $request->input('filter') : 'open';
 
-        $query = Verkoopfactuur::query()
+        $basis = fn () => Verkoopfactuur::query()
             ->when($jaar, fn ($q) => $q->whereYear('datum', $jaar))
             ->when($zoek !== '', fn ($q) => $q->where(fn ($q) => $q->where('nummer', 'like', "%{$zoek}%")
                 ->orWhere('relatie_naam', 'like', "%{$zoek}%")->orWhere('onderwerp', 'like', "%{$zoek}%")
-                ->orWhere('klantreferentie', 'like', "%{$zoek}%")))
-            ->when($filter === 'concept', fn ($q) => $q->where('status', 'concept'))
-            ->when($filter === 'betaald', fn ($q) => $q->where('status', 'verzonden')->where(fn ($q) => $q->where('open_cent', 0)
-                ->orWhere(fn ($q) => $q->where('incl_cent', '<', 0)->where('open_cent', '>=', 0))))
-            ->when(in_array($filter, ['open', 'te laat'], true), fn ($q) => $q->where('status', 'verzonden')->where('open_cent', '!=', 0)
-                ->where(fn ($q) => $q->where('incl_cent', '>=', 0)->orWhere('open_cent', '<', 0)))
-            ->when($filter === 'te laat', fn ($q) => $q->whereDate('vervaldatum', '<', today()));
+                ->orWhere('klantreferentie', 'like', "%{$zoek}%")));
+        $aantallen = collect(self::FILTERS)->map(fn ($n, $f) => self::filter($basis(), $f)->count())->all();
+        $query = self::filter($basis(), $filter);
 
         $totalen = (clone $query)->selectRaw('count(*) as aantal, coalesce(sum(excl_cent),0) as excl, coalesce(sum(open_cent),0) as open')->first();
 
         return view('verkoopfacturen.index', [
             'facturen' => $query->orderByDesc('datum')->orderByDesc('nummer')->paginate(50)->withQueryString(),
-            'zoek' => $zoek, 'jaar' => $jaar, 'filter' => $filter, 'totalen' => $totalen,
+            'zoek' => $zoek, 'jaar' => $jaar, 'filter' => $filter, 'totalen' => $totalen, 'aantallen' => $aantallen,
             'jaren' => $this->jaren(),
         ]);
     }
@@ -98,6 +95,16 @@ class VerkoopfacturenController extends Controller
             : 'Bijgewerkt uit Informer: '.$t['bijgewerkt'].($t['verwijderd'] ? ', '.$t['verwijderd'].' verwijderd concept weggehaald' : '').'.';
 
         return back()->with('melding', $melding);
+    }
+
+    private static function filter($q, string $filter)
+    {
+        return $q->when($filter === 'concept', fn ($q) => $q->where('status', 'concept'))
+            ->when($filter === 'betaald', fn ($q) => $q->where('status', 'verzonden')->where(fn ($q) => $q->where('open_cent', 0)
+                ->orWhere(fn ($q) => $q->where('incl_cent', '<', 0)->where('open_cent', '>=', 0))))
+            ->when(in_array($filter, ['open', 'te laat'], true), fn ($q) => $q->where('status', 'verzonden')->where('open_cent', '!=', 0)
+                ->where(fn ($q) => $q->where('incl_cent', '>=', 0)->orWhere('open_cent', '<', 0)))
+            ->when($filter === 'te laat', fn ($q) => $q->whereDate('vervaldatum', '<', today()));
     }
 
     /** @return list<int> */
