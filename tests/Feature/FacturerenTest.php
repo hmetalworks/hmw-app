@@ -128,7 +128,7 @@ class FacturerenTest extends TestCase
 
         // Op de opdracht en in de lijst: concept, zonder nummer.
         $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee('Concept')->assertSee($vf->url())->assertSee('€ 16.448,33');
-        $this->als($this->kantoor)->get(route('verkoopfacturen.index'))->assertSee('concept')->assertSee('Bak en trap')->assertSee($vf->url());
+        $this->als($this->kantoor)->get(route('verkoopfacturen.index', ['filter' => 'alle']))->assertSee('concept')->assertSee('Bak en trap')->assertSee($vf->url());
         $this->als($this->kantoor)->get(route('verkoopfacturen.index', ['filter' => 'concept']))->assertSee('Bak en trap');
         $this->als($this->kantoor)->get(route('verkoopfacturen.index', ['filter' => 'open']))->assertDontSee('Bak en trap');
         $this->als($this->kantoor)->get($vf->url())->assertOk()->assertSee('Conceptfactuur')->assertSee('Open in Informer')

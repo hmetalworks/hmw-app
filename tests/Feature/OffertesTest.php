@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\OfferteStatus;
+use App\Models\Instelling;
 use App\Models\Offerte;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,14 +64,17 @@ class OffertesTest extends TestCase
         Offerte::create(['nummer' => 17001, 'relatie_naam' => 'Ander Bedrijf', 'onderwerp' => 'Trap', 'datum' => '2025-03-01', 'status' => OfferteStatus::Akkoord]);
         $kantoor = User::factory()->kantoor()->create();
 
-        $this->als($kantoor)->get(route('offertes.index'))
+        $this->als($kantoor)->get(route('offertes.index', ['status' => 'alle']))
             ->assertOk()->assertSeeInOrder(['18454', '€ 35.365,46', '17001', 'Akkoord']);
         // Hele rij klikbaar; status filter met één klik (knoppen, geen keuzelijst).
         $this->als($kantoor)->get(route('offertes.index'))
             ->assertSee('data-href="'.route('offertes.show', 18454).'"', false)
             ->assertSee('href="'.route('offertes.index', ['status' => 'akkoord']).'"', false);
 
-        $this->als($kantoor)->get(route('offertes.index', ['zoek' => 'trap']))
+        // Tabbladen met aantallen; standaard Verzonden.
+        $this->als($kantoor)->get(route('offertes.index'))->assertSeeInOrder(['Concept', 'Verzonden', 'Akkoord', '1', 'Afgewezen', 'Alle', '2'])
+            ->assertDontSee('17001');
+        $this->als($kantoor)->get(route('offertes.index', ['zoek' => 'trap', 'status' => 'alle']))
             ->assertOk()->assertSee('17001')->assertDontSee('Trolley');
         $this->als($kantoor)->get(route('offertes.index', ['zoek' => '18454']))
             ->assertOk()->assertSee('Trolley')->assertDontSee('17001');
@@ -116,13 +120,13 @@ class OffertesTest extends TestCase
 
     public function test_kleur_volgt_kostprijs_en_tarief(): void
     {
-        $this->assertSame('rood', \App\Models\Instelling::kleur(7999));
-        $this->assertSame('oranje', \App\Models\Instelling::kleur(8000));
-        $this->assertSame('oranje', \App\Models\Instelling::kleur(11999));
-        $this->assertSame('groen', \App\Models\Instelling::kleur(12000));
-        $this->assertSame('donkergroen', \App\Models\Instelling::kleur(15000));
-        $this->assertSame('donkergroen', \App\Models\Instelling::kleur(25000));
-        $this->assertSame('grijs', \App\Models\Instelling::kleur(null));
+        $this->assertSame('rood', Instelling::kleur(7999));
+        $this->assertSame('oranje', Instelling::kleur(8000));
+        $this->assertSame('oranje', Instelling::kleur(11999));
+        $this->assertSame('groen', Instelling::kleur(12000));
+        $this->assertSame('donkergroen', Instelling::kleur(15000));
+        $this->assertSame('donkergroen', Instelling::kleur(25000));
+        $this->assertSame('grijs', Instelling::kleur(null));
     }
 
     public function test_instellingen_aanpassen(): void
@@ -134,15 +138,15 @@ class OffertesTest extends TestCase
 
         $goed = ['kostprijs' => '55,50', 'oranje' => '€ 85', 'groen' => '125', 'donkergroen' => '160', 'max' => '220'];
         $this->als($kantoor)->put(route('instellingen.update'), $goed)->assertRedirect(route('instellingen.index'));
-        $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
-        $this->assertSame(['oranje' => 8500, 'groen' => 12500, 'donkergroen' => 16000, 'max' => 22000], \App\Models\Instelling::meter());
+        $this->assertSame(5550, Instelling::kostprijsPerUur());
+        $this->assertSame(['oranje' => 8500, 'groen' => 12500, 'donkergroen' => 16000, 'max' => 22000], Instelling::meter());
 
         $this->als($kantoor)->put(route('instellingen.update'), ['kostprijs' => 'veel'] + $goed)
             ->assertSessionHasErrors('kostprijs');
         $this->als($kantoor)->put(route('instellingen.update'), ['groen' => '80'] + $goed)
             ->assertSessionHasErrors('groen');
-        $this->assertSame(5550, \App\Models\Instelling::kostprijsPerUur());
-        $this->assertSame(12500, \App\Models\Instelling::doelPerUur());
+        $this->assertSame(5550, Instelling::kostprijsPerUur());
+        $this->assertSame(12500, Instelling::doelPerUur());
     }
 
     public function test_alleen_kantoor_ziet_instellingen(): void

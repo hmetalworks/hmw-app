@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OfferteStatus;
-use App\Models\Instelling;
 use App\Models\Eenheid;
+use App\Models\Instelling;
 use App\Models\Offerte;
 use App\Models\Pakket;
 use App\Models\Product;
 use App\Offertes\Berekening;
 use App\Offertes\Concept;
+use App\Offertes\OffertePdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -21,7 +23,12 @@ class OffertesController extends Controller
     public function index(Request $request): View
     {
         $zoek = (string) $request->query('zoek', '');
-        $status = OfferteStatus::tryFrom((string) $request->query('status', ''));
+        // Tabbladen: de statussen + Alle; standaard Verzonden (daar wacht je op).
+        $tabbladen = collect(OfferteStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()])->put('alle', 'Alle')->all();
+        $tab = array_key_exists((string) $request->query('status'), $tabbladen) ? (string) $request->query('status') : OfferteStatus::Verzonden->value;
+        $status = OfferteStatus::tryFrom($tab);
+        $aantallen = collect($tabbladen)->map(fn ($n, $t) => Offerte::query()->zoek($zoek)
+            ->when(OfferteStatus::tryFrom($t), fn ($q, $s) => $q->where('status', $s))->count())->all();
 
         $offertes = Offerte::query()
             ->zoek($zoek)
@@ -34,8 +41,7 @@ class OffertesController extends Controller
         return view('offertes.index', [
             'offertes' => $offertes,
             'zoek' => $zoek,
-            'status' => $status,
-            'statussen' => OfferteStatus::cases(),
+            'tab' => $tab, 'tabbladen' => $tabbladen, 'aantallen' => $aantallen,
         ]);
     }
 
@@ -45,13 +51,13 @@ class OffertesController extends Controller
     }
 
     /** Stap 2c: de offerte als PDF (in een nieuw tabblad), zoals het Gripp-sjabloon. */
-    public function pdf(int $nummer): \Illuminate\Http\Response
+    public function pdf(int $nummer): Response
     {
         $offerte = Offerte::where('nummer', $nummer)->with('groepen.regels', 'relatie')->firstOrFail();
 
-        return response(\App\Offertes\OffertePdf::maak($offerte), 200, [
+        return response(OffertePdf::maak($offerte), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.\App\Offertes\OffertePdf::bestandsnaam($offerte).'"',
+            'Content-Disposition' => 'inline; filename="'.OffertePdf::bestandsnaam($offerte).'"',
         ]);
     }
 

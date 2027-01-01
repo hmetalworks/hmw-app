@@ -10,19 +10,16 @@
     </form>
 </div>
 
+@include('partials.tabbladen', ['tabbladen' => \App\Http\Controllers\VerkoopfacturenController::FILTERS, 'actief' => $filter, 'label' => 'Betaalstatus',
+    'link' => fn ($f) => route('verkoopfacturen.index', array_filter(['filter' => $f === 'open' ? null : $f, 'zoek' => $zoek, 'jaar' => $jaar]))])
+
 <form method="get" action="{{ route('verkoopfacturen.index') }}" class="zoekbalk" role="search">
     <input type="search" name="zoek" value="{{ $zoek }}" placeholder="Zoek op nummer, klant, onderwerp of referentie" aria-label="Zoeken">
     <select name="jaar" aria-label="Jaar" onchange="this.form.submit()">
         <option value="">Alle jaren</option>
         @foreach ($jaren as $j)<option value="{{ $j }}" @selected($jaar === $j)>{{ $j }}</option>@endforeach
     </select>
-    @if ($filter) <input type="hidden" name="filter" value="{{ $filter }}"> @endif
-    <nav class="filters" aria-label="Filter op betaalstatus">
-        <a href="{{ route('verkoopfacturen.index', array_filter(['zoek' => $zoek, 'jaar' => $jaar])) }}" @class(['aan' => ! $filter])>Alle</a>
-        @foreach (\App\Http\Controllers\VerkoopfacturenController::FILTERS as $f => $naam)
-            <a href="{{ route('verkoopfacturen.index', array_filter(['zoek' => $zoek, 'jaar' => $jaar, 'filter' => $f])) }}" @class(['aan' => $filter === $f])>{{ $naam }}</a>
-        @endforeach
-    </nav>
+    @if ($filter !== 'open') <input type="hidden" name="filter" value="{{ $filter }}"> @endif
 </form>
 
 <p class="zacht klein vftotaal">{{ $totalen->aantal }} facturen · {{ Bedrag::tekst((int) $totalen->excl) }} excl. btw @if ((int) $totalen->open !== 0) · nog open {{ Bedrag::tekst((int) $totalen->open) }} incl. btw @endif</p>
