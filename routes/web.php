@@ -16,6 +16,7 @@ use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OffertesController;
 use App\Http\Controllers\OfferteVersturenController;
+use App\Http\Controllers\OpdrachtArchiefController;
 use App\Http\Controllers\OpdrachtbevestigingController;
 use App\Http\Controllers\OpdrachtenController;
 use App\Http\Controllers\OpdrachtGereedController;
@@ -139,6 +140,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::get('/{nummer}', [OpdrachtenController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/bon', [OpdrachtenController::class, 'bon'])->whereNumber('nummer')->name('bon');
         Route::post('/{nummer}/montage', [MontageController::class, 'update'])->whereNumber('nummer')->name('montage');
+        Route::post('/{nummer}/archief', [OpdrachtArchiefController::class, 'archiveren'])->whereNumber('nummer')->name('archiveren');
+        Route::delete('/{nummer}/archief', [OpdrachtArchiefController::class, 'terugzetten'])->whereNumber('nummer')->name('terugzetten');
         Route::get('/relaties/{relatie}/contactpersonen', [OfferteMakenController::class, 'contactpersonen'])->name('contactpersonen');
     });
     Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {

@@ -15,11 +15,13 @@ use App\Offertes\Berekening;
 use App\Offertes\Concept;
 use App\Offertes\InhoudOpslaan;
 use App\Offertes\Nummering;
+use App\Opdrachten\OpdrachtbonPdf;
 use App\Support\Bedrag;
 use App\Support\RelatieKeuze;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -33,10 +35,12 @@ class OpdrachtenController extends Controller
     public function index(Request $request): View
     {
         $zoek = (string) $request->query('zoek', '');
+        $tab = array_key_exists((string) $request->query('tab'), Opdracht::TABBLADEN) ? $request->query('tab') : 'lopend';
+        $aantallen = collect(Opdracht::TABBLADEN)->map(fn ($naam, $t) => Opdracht::query()->zoek($zoek)->tabblad($t)->count())->all();
 
         return view('opdrachten.index', [
-            'opdrachten' => Opdracht::query()->zoek($zoek)->with('groepen.regels')->orderByDesc('nummer')->paginate(50)->withQueryString(),
-            'zoek' => $zoek,
+            'opdrachten' => Opdracht::query()->zoek($zoek)->tabblad($tab)->with('groepen.regels')->orderByDesc('nummer')->paginate(50)->withQueryString(),
+            'zoek' => $zoek, 'tab' => $tab, 'aantallen' => $aantallen,
             'prijzen' => $this->isKantoor($request),
         ]);
     }
@@ -95,13 +99,13 @@ class OpdrachtenController extends Controller
     }
 
     /** Stap 3.3: opdrachtbon als PDF, zonder prijzen, om te printen. */
-    public function bon(int $nummer): \Illuminate\Http\Response
+    public function bon(int $nummer): Response
     {
         $opdracht = Opdracht::where('nummer', $nummer)->firstOrFail();
 
-        return response(\App\Opdrachten\OpdrachtbonPdf::maak($opdracht), 200, [
+        return response(OpdrachtbonPdf::maak($opdracht), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.\App\Opdrachten\OpdrachtbonPdf::bestandsnaam($opdracht).'"',
+            'Content-Disposition' => 'inline; filename="'.OpdrachtbonPdf::bestandsnaam($opdracht).'"',
         ]);
     }
 

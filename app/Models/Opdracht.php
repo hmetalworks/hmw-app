@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\File;
 
 /**
  * Stap 3: opdracht. Calculeren zoals een offerte (zelfde groepen, regels en rekenwerk). Geen statussen:
@@ -32,7 +33,7 @@ class Opdracht extends Model
                 Nummering::onthoud($opdracht->nummer);
             }
         });
-        static::deleted(fn (Opdracht $opdracht) => \Illuminate\Support\Facades\File::deleteDirectory($opdracht->pdfMap()));
+        static::deleted(fn (Opdracht $opdracht) => File::deleteDirectory($opdracht->pdfMap()));
     }
 
     protected function casts(): array
@@ -56,7 +57,7 @@ class Opdracht extends Model
     }
 
     /** Stap 6a: geplande uren per werkweek. */
-    public function planningen(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function planningen(): HasMany
     {
         return $this->hasMany(Planning::class)->orderBy('jaar')->orderBy('week');
     }
@@ -166,6 +167,19 @@ class Opdracht extends Model
     public function mapLink(): ?string
     {
         return $this->map && preg_match('#^https?://#i', $this->map) ? $this->map : null;
+    }
+
+    /** Tabbladen op Opdrachten (zoals Gripp): lopend, afgerond (gereed gemeld, nog niet gefactureerd), archief. */
+    public const TABBLADEN = ['lopend' => 'Lopend', 'afgerond' => 'Afgerond', 'archief' => 'Archief', 'alle' => 'Alle'];
+
+    public function scopeTabblad(Builder $query, string $tab): void
+    {
+        match ($tab) {
+            'lopend' => $query->whereNull('gearchiveerd_op')->whereNull('gereed_op'),
+            'afgerond' => $query->whereNull('gearchiveerd_op')->whereNotNull('gereed_op'),
+            'archief' => $query->whereNotNull('gearchiveerd_op'),
+            default => null,
+        };
     }
 
     public function scopeZoek(Builder $query, ?string $zoek): void

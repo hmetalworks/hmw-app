@@ -2,14 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DebetCredit;
 use App\Enums\FacturerenOp;
+use App\Enums\GrootboekSoort;
 use App\Enums\OfferteStatus;
 use App\Enums\RelatieSoort;
+use App\Models\BtwTarief;
+use App\Models\Eenheid;
+use App\Models\Grootboekrekening;
 use App\Models\Offerte;
+use App\Models\Offertegroep;
 use App\Models\Opdracht;
+use App\Models\Pakket;
+use App\Models\Product;
 use App\Models\Relatie;
 use App\Models\User;
 use App\Offertes\Concept;
+use App\Offertes\Nummering;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\MaaktConcepten;
@@ -30,10 +39,10 @@ class OpdrachtenTest extends TestCase
         parent::setUp();
         $this->kantoor = User::factory()->kantoor()->create();
         $this->klant = Relatie::create(['soort' => RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Staal B.V.', 'klantnummer' => 1000001, 'is_klant' => true]);
-        $omzet = \App\Models\Grootboekrekening::create(['nummer' => '80000', 'naam' => 'Omzet', 'soort' => \App\Enums\GrootboekSoort::Resultaat, 'debet_credit' => \App\Enums\DebetCredit::Credit]);
-        $arbeid = \App\Models\Product::create(['nummer' => 20015, 'naam' => 'Arbeid', 'eenheid_id' => \App\Models\Eenheid::metNaam('uur')->id, 'verkoopprijs_cent' => 8500,
-            'inkoopprijs_cent' => 0, 'btw_tarief_id' => \App\Models\BtwTarief::metCode('hoog')->id, 'grootboekrekening_id' => $omzet->id]);
-        \App\Models\Pakket::create(['nummer' => 19, 'naam' => 'A-Opdracht / offerte calculeren'])->regels()->create([
+        $omzet = Grootboekrekening::create(['nummer' => '80000', 'naam' => 'Omzet', 'soort' => GrootboekSoort::Resultaat, 'debet_credit' => DebetCredit::Credit]);
+        $arbeid = Product::create(['nummer' => 20015, 'naam' => 'Arbeid', 'eenheid_id' => Eenheid::metNaam('uur')->id, 'verkoopprijs_cent' => 8500,
+            'inkoopprijs_cent' => 0, 'btw_tarief_id' => BtwTarief::metCode('hoog')->id, 'grootboekrekening_id' => $omzet->id]);
+        Pakket::create(['nummer' => 19, 'naam' => 'A-Opdracht / offerte calculeren'])->regels()->create([
             'volgorde' => 1, 'product_id' => $arbeid->id, 'eenheid_id' => $arbeid->eenheid_id, 'omschrijving' => 'Arbeid werkplaats', 'aantal' => '0', 'verkoopprijs_cent' => 8500]);
     }
 
@@ -93,7 +102,7 @@ class OpdrachtenTest extends TestCase
         $piet = User::factory()->medewerker()->create();
         $this->als($piet)->get(route('opdrachten.index'))->assertForbidden();
         $this->als($piet)->post(route('opdrachten.store'), [])->assertForbidden();
-        $this->als($this->kantoor)->get(route('opdrachten.index'))->assertOk()->assertSee('Nog geen opdrachten');
+        $this->als($this->kantoor)->get(route('opdrachten.index'))->assertOk()->assertSee('Geen opdrachten in lopend.');
     }
 
     /** Specificatietest 4: de werkplaats-weergave toont nergens een prijs. */
@@ -155,7 +164,7 @@ class OpdrachtenTest extends TestCase
         $this->als($this->kantoor)->get(route('opdrachten.show', 20000))->assertOk()->assertSee('Balustrade')->assertSee('Nacalculatie');
 
         // Offertes en opdrachten delen de reeks: de volgende offerte wordt 20001.
-        $this->assertSame(20001, \App\Offertes\Nummering::volgende(false));
+        $this->assertSame(20001, Nummering::volgende(false));
     }
 
     public function test_offerte_18454_naar_opdracht_zonder_optie_b_tot_op_de_cent(): void
@@ -195,7 +204,7 @@ class OpdrachtenTest extends TestCase
         $this->assertSame(20000, $opdracht->nummer);
         $this->assertSame(OfferteStatus::Akkoord, $offerte->fresh()->status);
         $this->assertSame(17000, $opdracht->totalen()['excl']);
-        $this->assertSame(20001, \App\Offertes\Nummering::volgende(false));
+        $this->assertSame(20001, Nummering::volgende(false));
     }
 
     public function test_calculatie_en_gegevens_wijzigen_en_verwijderen(): void
@@ -216,7 +225,7 @@ class OpdrachtenTest extends TestCase
 
         $this->als($this->kantoor)->delete(route('opdrachten.destroy', 20000))->assertRedirect(route('opdrachten.index'));
         $this->assertSame(0, Opdracht::count());
-        $this->assertSame(0, \App\Models\Offertegroep::count(), 'groepen en regels gaan mee');
+        $this->assertSame(0, Offertegroep::count(), 'groepen en regels gaan mee');
         $this->assertSame(20001, $this->opslaan($this->nieuw())->nummer, 'nummer wordt niet opnieuw gebruikt');
     }
 

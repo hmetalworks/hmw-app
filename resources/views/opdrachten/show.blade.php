@@ -26,6 +26,7 @@
             {{ $opdracht->relatie_naam ?? 'Geen relatie' }}
             @if ($opdracht->contactpersoon_naam) · {{ $opdracht->contactpersoon_naam }}@if ($opdracht->contactpersoon?->telefoon ?: $opdracht->contactpersoon?->mobiel) ({{ $opdracht->contactpersoon->telefoon ?: $opdracht->contactpersoon->mobiel }})@endif @endif
             @if ($opdracht->klantreferentie) · referentie {{ $opdracht->klantreferentie }} @endif
+            @if ($opdracht->gearchiveerd_op) · <span class="label">Archief</span> @endif
         </p>
     </div>
     <div class="knoppen">
@@ -45,6 +46,13 @@
             <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.bon', $opdracht->nummer) }}" target="_blank" rel="noopener" title="A4 voor de werkplaats, zonder prijzen">Opdrachtbon printen</a>
             @if (auth()->user()->rol === \App\Enums\Rol::Kantoor)
                 <a class="knop klein alleen-lezen" href="{{ route('opdrachten.factureren', $opdracht->nummer) }}">Factureren</a>
+            @endif
+            @if ($opdracht->gearchiveerd_op)
+                <form method="post" action="{{ route('opdrachten.terugzetten', $opdracht->nummer) }}" class="alleen-lezen" style="display:inline">@csrf @method('DELETE')
+                    <button class="knop klein licht" type="submit" title="Gearchiveerd op {{ $opdracht->gearchiveerd_op->format('d-m-Y') }}">Uit archief halen</button></form>
+            @else
+                <form method="post" action="{{ route('opdrachten.archiveren', $opdracht->nummer) }}" class="alleen-lezen" style="display:inline">@csrf
+                    <button class="knop klein licht" type="submit">Archiveren</button></form>
             @endif
         @endunless
     </div>

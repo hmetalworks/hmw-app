@@ -34,7 +34,7 @@ class FacturerenController extends Controller
     public function store(Request $request, int $nummer, InformerClient $informer): RedirectResponse
     {
         $opdracht = Opdracht::where('nummer', $nummer)->with('relatie', 'groepen.regels')->firstOrFail();
-        $velden = $request->validate(['datum' => ['required', 'date'], 'btw_verlegd' => ['nullable', 'boolean']]);
+        $velden = $request->validate(['datum' => ['required', 'date'], 'btw_verlegd' => ['nullable', 'boolean'], 'archiveren' => ['nullable', 'boolean']]);
         $terug = fn (string $fout) => redirect()->route('opdrachten.factureren', $nummer)->withErrors(['informer' => $fout])->withInput();
 
         if (! $opdracht->relatie) {
@@ -75,6 +75,9 @@ class FacturerenController extends Controller
                 $vf->regels()->create(['volgorde' => $i + 1, 'is_groep' => $r['soort'] === 'groep', 'naam' => $naam, 'omschrijving' => $oms,
                     'aantal' => (float) ($r['aantal'] ?? 0), 'eenheid' => $r['eenheid'], 'prijs_cent' => $r['prijs_cent'] ?? 0,
                     'korting_procent' => $r['korting'], 'btw_procent' => $factuur->btwVerlegd ? 0 : 21, 'grootboek' => $factuur->grootboek()]);
+            }
+            if ($velden['archiveren'] ?? true) {
+                $opdracht->update(['gearchiveerd_op' => $opdracht->gearchiveerd_op ?? now()]);
             }
         });
 

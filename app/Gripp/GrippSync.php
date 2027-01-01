@@ -6,21 +6,27 @@ use App\Enums\Aanhef;
 use App\Enums\DebetCredit;
 use App\Enums\FactuurVia;
 use App\Enums\GrootboekSoort;
+use App\Enums\OfferteStatus;
 use App\Enums\RelatieSoort;
 use App\Models\BtwTarief;
-use App\Enums\OfferteStatus;
 use App\Models\Contactpersoon;
+use App\Models\Eenheid;
+use App\Models\GrippUur;
+use App\Models\Grootboekrekening;
 use App\Models\Offerte;
 use App\Models\Offertegroep;
-use App\Models\Eenheid;
-use App\Models\Grootboekrekening;
+use App\Models\Offerteregel;
+use App\Models\Opdracht;
 use App\Models\Pakket;
 use App\Models\Pakketregel;
 use App\Models\Product;
 use App\Models\Relatie;
+use App\Models\Verkoopfactuur;
 use App\Support\Bedrag;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -345,7 +351,6 @@ class GrippSync
         }
     }
 
-
     /**
      * Offertes van alle jaren, met groepen en regels (als kopie). Regels worden per offerte vervangen.
      * In Gripp staan de regels als totaal voor de groep; het groepsaantal is daar alleen informatie.
@@ -404,7 +409,7 @@ class GrippSync
         $datum = fn (?array $d) => isset($d['date']) ? substr((string) $d['date'], 0, 10) : null;
         $gearchiveerd = ! empty($r['archived']) ? ($datum($r['archivedon'] ?? null) ?? now()->toDateString()) : null;
 
-        $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
+        $opdracht = Opdracht::where('gripp_id', $r['id'])->first();
         $velden = [
             'nummer' => (int) $r['number'],
             'relatie_id' => $relatie?->id,
@@ -418,14 +423,15 @@ class GrippSync
             'leverdatum' => $datum($r['deliverydate'] ?? null) ?? $datum($r['deadline'] ?? null),
             'omschrijving' => $this->platteTekst($r['description'] ?? null),
             // Datum blijft staan als het al gearchiveerd was (anders telt elke run als wijziging).
-            'gearchiveerd_op' => $gearchiveerd === null ? null : ($opdracht?->gearchiveerd_op?->toDateString() === $gearchiveerd ? $opdracht->gearchiveerd_op : $gearchiveerd),
+            // In de app gearchiveerd blijft gearchiveerd (ook als Gripp hem nog open heeft).
+            'gearchiveerd_op' => $gearchiveerd === null ? $opdracht?->gearchiveerd_op : ($opdracht?->gearchiveerd_op?->toDateString() === $gearchiveerd ? $opdracht->gearchiveerd_op : $gearchiveerd),
         ];
         // In de app gewijzigde leverdatum wint van Gripp (Stefan, 27-12-2026).
         if ($opdracht?->leverdatum_in_app) {
             unset($velden['leverdatum']);
         }
-        $this->bewaar(\App\Models\Opdracht::class, 'opdrachten', $r['id'], $velden);
-        $opdracht = \App\Models\Opdracht::where('gripp_id', $r['id'])->first();
+        $this->bewaar(Opdracht::class, 'opdrachten', $r['id'], $velden);
+        $opdracht = Opdracht::where('gripp_id', $r['id'])->first();
 
         $this->groepenOpbouwen('opdracht_id', $opdracht->id, $r['projectlines'] ?? [], 'Opdracht '.$opdracht->nummer);
     }
@@ -437,15 +443,15 @@ class GrippSync
      */
     private function uren(?CarbonInterface $vanaf): void
     {
-        $opdrachten = \App\Models\Opdracht::whereNotNull('gripp_id')->pluck('id', 'gripp_id');
+        $opdrachten = Opdracht::whereNotNull('gripp_id')->pluck('id', 'gripp_id');
 
-        $nieuw = \App\Models\Opdracht::whereNotNull('gripp_id')->whereNull('gripp_uren_op')->pluck('gripp_id');
+        $nieuw = Opdracht::whereNotNull('gripp_id')->whereNull('gripp_uren_op')->pluck('gripp_id');
         foreach ($nieuw->chunk(25) as $groep) {
             $ids = $groep->values()->all();
             foreach ($this->gripp->alles('hour', [$this->filter('hour.offerprojectbase', 'in', $ids)]) as $r) {
                 $this->uur($r, $opdrachten);
             }
-            \App\Models\Opdracht::whereIn('gripp_id', $ids)->update(['gripp_uren_op' => now()]);
+            Opdracht::whereIn('gripp_id', $ids)->update(['gripp_uren_op' => now()]);
         }
 
         if ($vanaf !== null) {
@@ -455,8 +461,8 @@ class GrippSync
         }
     }
 
-    /** @param  \Illuminate\Support\Collection<int, int>  $opdrachten  gripp_id => id */
-    private function uur(array $r, \Illuminate\Support\Collection $opdrachten): void
+    /** @param  Collection<int, int>  $opdrachten  gripp_id => id */
+    private function uur(array $r, Collection $opdrachten): void
     {
         $opdrachtId = $opdrachten[$r['offerprojectbase']['id'] ?? 0] ?? null;
         if ($opdrachtId === null) {
@@ -464,8 +470,8 @@ class GrippSync
         }
         // Waterjet-tijd schrijft Gripp ook als uur, maar op een regel in minuten (Waterjet snijden).
         $eenheid = isset($r['offerprojectline']['id'])
-            ? \App\Models\Offerteregel::where('gripp_id', $r['offerprojectline']['id'])->value('eenheid') : null;
-        $this->bewaar(\App\Models\GrippUur::class, 'uren', $r['id'], [
+            ? Offerteregel::where('gripp_id', $r['offerprojectline']['id'])->value('eenheid') : null;
+        $this->bewaar(GrippUur::class, 'uren', $r['id'], [
             'opdracht_id' => $opdrachtId,
             'datum' => isset($r['date']['date']) ? substr((string) $r['date']['date'], 0, 10) : null,
             'uren' => round((float) ($r['amount'] ?? 0), 3),
@@ -492,7 +498,7 @@ class GrippSync
         $projectId = collect($regels)->pluck('project.id')->filter()->first();
         $status = mb_strtolower((string) ($r['status']['searchname'] ?? $r['status']['id'] ?? ''));
 
-        $factuur = $this->bewaar(\App\Models\Verkoopfactuur::class, 'verkoopfacturen', $r['id'], [
+        $factuur = $this->bewaar(Verkoopfactuur::class, 'verkoopfacturen', $r['id'], [
             'nummer' => (int) $r['number'],
             'datum' => $datum($r['date'] ?? null) ?? $datum($r['createdon'] ?? null),
             'vervaldatum' => $datum($r['expirydate'] ?? null),
@@ -506,7 +512,7 @@ class GrippSync
             'excl_cent' => $this->centen($r['totalincldiscountexclvat'] ?? 0),
             'incl_cent' => $this->centen($r['totalinclvat'] ?? $r['totalincldiscountinclvat'] ?? 0),
             'open_cent' => $this->centen($r['totalopeninclvat'] ?? 0),
-            'opdracht_id' => $projectId ? \App\Models\Opdracht::where('gripp_id', $projectId)->value('id') : null,
+            'opdracht_id' => $projectId ? Opdracht::where('gripp_id', $projectId)->value('id') : null,
             'pdf_url' => $this->tekst($r['directpdfurl'] ?? null),
         ]);
 
@@ -537,7 +543,7 @@ class GrippSync
     private function groepenOpbouwen(string $kolom, int $id, array $regels, string $naamVoorMelding): void
     {
         $groepIds = Offertegroep::where($kolom, $id)->pluck('id');
-        \App\Models\Offerteregel::whereIn('offertegroep_id', $groepIds)->delete();
+        Offerteregel::whereIn('offertegroep_id', $groepIds)->delete();
         Offertegroep::whereIn('id', $groepIds)->delete();
 
         usort($regels, fn ($a, $b) => ($a['_ordering'] ?? 0) <=> ($b['_ordering'] ?? 0));
@@ -624,7 +630,7 @@ class GrippSync
         }
         $tekst = trim((string) $waarde);
 
-        return is_numeric($tekst) ? (string) \Brick\Math\BigDecimal::of($tekst) : '0';
+        return is_numeric($tekst) ? (string) BigDecimal::of($tekst) : '0';
     }
 
     /** Prijs naar centen; meer dan 2 decimalen wordt gemeld en afgerond. */
