@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /** Verkoopfacturen (alleen Kantoor). Nu het archief uit Gripp: alleen inzien. */
 class VerkoopfacturenController extends Controller
 {
-    public const FILTERS = ['open' => 'Open', 'te laat' => 'Te laat', 'betaald' => 'Betaald'];
+    public const FILTERS = ['concept' => 'Concept', 'open' => 'Open', 'te laat' => 'Te laat', 'betaald' => 'Betaald'];
 
     public function index(Request $request): View
     {
@@ -26,6 +26,7 @@ class VerkoopfacturenController extends Controller
             ->when($zoek !== '', fn ($q) => $q->where(fn ($q) => $q->where('nummer', 'like', "%{$zoek}%")
                 ->orWhere('relatie_naam', 'like', "%{$zoek}%")->orWhere('onderwerp', 'like', "%{$zoek}%")
                 ->orWhere('klantreferentie', 'like', "%{$zoek}%")))
+            ->when($filter === 'concept', fn ($q) => $q->where('status', 'concept'))
             ->when($filter === 'betaald', fn ($q) => $q->where('status', 'verzonden')->where(fn ($q) => $q->where('open_cent', 0)
                 ->orWhere(fn ($q) => $q->where('incl_cent', '<', 0)->where('open_cent', '>=', 0))))
             ->when(in_array($filter, ['open', 'te laat'], true), fn ($q) => $q->where('status', 'verzonden')->where('open_cent', '!=', 0)
@@ -44,6 +45,16 @@ class VerkoopfacturenController extends Controller
     public function show(int $nummer): View
     {
         return view('verkoopfacturen.show', ['factuur' => Verkoopfactuur::where('nummer', $nummer)->with('regels', 'opdracht')->firstOrFail()]);
+    }
+
+    /** Concept in Informer (nog geen nummer). */
+    public function concept(Verkoopfactuur $factuur): View|RedirectResponse
+    {
+        if ($factuur->nummer) {
+            return redirect($factuur->url());
+        }
+
+        return view('verkoopfacturen.show', ['factuur' => $factuur->load('regels', 'opdracht')]);
     }
 
     /** PDF zoals Gripp hem maakte, of (factuur uit de app) de factuur in Informer. */

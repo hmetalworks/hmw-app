@@ -34,6 +34,12 @@ class Verkoopfactuur extends Model
         return $this->belongsTo(Opdracht::class);
     }
 
+    /** Pagina van deze factuur in de app: op nummer, of (concept in Informer, nog zonder nummer) op id. */
+    public function url(): string
+    {
+        return $this->nummer ? route('verkoopfacturen.show', $this->nummer) : route('verkoopfacturen.concept', $this);
+    }
+
     public function btwCent(): int
     {
         return $this->incl_cent - $this->excl_cent;

@@ -34,7 +34,7 @@
         <tbody>
         @forelse ($facturen as $f)
             @php $bs = $f->betaalstatus(); @endphp
-            @php $link = $f->nummer ? route('verkoopfacturen.show', $f->nummer) : ($f->pdf_url ?: ($f->opdracht ? route('opdrachten.show', $f->opdracht->nummer) : config('informer.scherm'))); @endphp
+            @php $link = $f->url(); @endphp
             <tr class="klikbaar" data-href="{{ $link }}">
                 <td class="nr"><a href="{{ $link }}">{{ $f->nummer ?? 'concept' }}</a></td>
                 <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>
