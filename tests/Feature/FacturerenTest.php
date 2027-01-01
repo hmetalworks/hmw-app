@@ -137,7 +137,8 @@ class FacturerenTest extends TestCase
         $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1'])
             ->assertRedirect(route('opdrachten.show', 20010));
         Http::assertSentCount(5); // 3 bij de eerste; daarna relatie bijwerken + factuur
-        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/relation/777') && $r['vat'] === 'NL000000000B01');
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/relation/777') && $r['vat'] === 'NL000000000B01'
+            && $r['company_name'] === 'Voorbeeld Staal B.V.' && ! array_key_exists('firstname', $r->data()) && ! array_key_exists('surname', $r->data()));
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/invoice/sales') && $r['vat_option'] === 'shifted' && $r['relation_id'] === 777
             && $r['lines'][0]['vat_id'] === 99 && $r['lines'][0]['ledger_id'] === 8200);
         $this->assertSame(['8200'], Verkoopfactuur::where('btw_verlegd', true)->sole()->regels->pluck('grootboek')->unique()->values()->all());
