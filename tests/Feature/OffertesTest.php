@@ -248,4 +248,22 @@ class OffertesTest extends TestCase
         }
         $this->assertSame(1, Offerte::count());
     }
+
+    public function test_offerte_afgewezen_en_terug(): void
+    {
+        $offerte = $this->offerte();
+        $offerte->update(['status' => OfferteStatus::Verzonden]);
+        $kantoor = User::factory()->kantoor()->create();
+
+        $this->als($kantoor)->get(route('offertes.show', 18454))->assertSee('Afgewezen</button>', false);
+        $this->als($kantoor)->post(route('offertes.afgewezen', 18454))->assertSessionHas('melding', 'Offerte 18454 staat op afgewezen.');
+        $this->assertSame(OfferteStatus::Afgewezen, $offerte->fresh()->status);
+        $this->als($kantoor)->get(route('offertes.index', ['status' => 'afgewezen']))->assertSee('18454');
+        $this->als($kantoor)->get(route('offertes.show', 18454))->assertSee('Niet meer afgewezen');
+
+        $this->als($kantoor)->delete(route('offertes.afgewezen.terug', 18454));
+        $this->assertSame(OfferteStatus::Verzonden, $offerte->fresh()->status);
+
+        $this->als(User::factory()->werkplaats()->create())->post(route('offertes.afgewezen', 18454))->assertForbidden();
+    }
 }
