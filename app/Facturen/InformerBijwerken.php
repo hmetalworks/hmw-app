@@ -33,6 +33,11 @@ class InformerBijwerken
                     DB::transaction(function () use ($factuur) {
                         $factuur->regels()->delete();
                         $factuur->delete();
+                        // Geen factuur meer op de opdracht: terug uit het archief (dan staat hij weer bij Afgerond/Lopend).
+                        $opdracht = $factuur->opdracht;
+                        if ($opdracht?->gearchiveerd_op && ! Verkoopfactuur::where('opdracht_id', $opdracht->id)->exists()) {
+                            $opdracht->update(['gearchiveerd_op' => null]);
+                        }
                     });
                     $tellers['verwijderd']++;
                 }
