@@ -120,6 +120,7 @@ class FacturerenTest extends TestCase
         });
 
         $this->assertSame(777, $this->relatie->fresh()->informer_id, 'koppeling bewaard');
+        $this->assertNotNull($this->opdracht->fresh()->gearchiveerd_op, 'standaard gearchiveerd na factureren');
         $vf = Verkoopfactuur::firstWhere('informer_id', 999);
         $this->assertSame([null, 'concept', 'app', 1644833, 1990248, 'Stefan Test'], [$vf->nummer, $vf->status, $vf->bron, $vf->excl_cent, $vf->incl_cent, $vf->gemaakt_door]);
         $this->assertSame($this->opdracht->id, $vf->opdracht_id);
@@ -136,8 +137,10 @@ class FacturerenTest extends TestCase
         // Tweede factuur: relatie al gekoppeld, niet opnieuw zoeken of aanmaken; waarschuwing dat er al een factuur is.
         $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('Op deze opdracht staat al');
         $vf->update(['informer_id' => 998]); // nep-Informer geeft steeds 999
-        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1'])
+        $this->opdracht->update(['gearchiveerd_op' => null]);
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1', 'archiveren' => '0'])
             ->assertRedirect(route('opdrachten.show', 20010));
+        $this->assertNull($this->opdracht->fresh()->gearchiveerd_op, 'deelfactuur: opdracht blijft lopen');
         Http::assertSentCount(5); // 3 bij de eerste; daarna relatie bijwerken + factuur
         Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/relation/777') && $r['vat'] === 'NL000000000B01'
             && $r['company_name'] === 'Voorbeeld Staal B.V.' && ! array_key_exists('firstname', $r->data()) && ! array_key_exists('surname', $r->data()));

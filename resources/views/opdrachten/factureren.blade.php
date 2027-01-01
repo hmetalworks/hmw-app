@@ -64,6 +64,8 @@
         <label>Factuurdatum<input type="date" name="datum" value="{{ old('datum', today()->toDateString()) }}" required></label>
         <label class="vinkje" style="margin-top:.5rem"><input type="checkbox" name="btw_verlegd" value="1" @checked(old('btw_verlegd', $factuur->btwVerlegd))
             onchange="location.href='{{ route('opdrachten.factureren', $opdracht->nummer) }}?verlegd='+(this.checked?1:0)"> Btw verlegd</label>
+        <label class="vinkje" style="margin-top:.5rem"><input type="hidden" name="archiveren" value="0"><input type="checkbox" name="archiveren" value="1" @checked(old('archiveren', $eerder->isEmpty()))> Opdracht archiveren</label>
+        <p class="zacht klein">Uitvinken bij een deelfactuur: dan blijft de opdracht lopen.</p>
         <p class="zacht klein">Alles op grootboek 8000 (omzet hoge btw); bij btw verlegd op 8200 (omzet 0% btw). Opties tellen niet mee. Groepen zonder "Regels tonen aan klant" staan als één regel.</p>
         <button class="knop" type="submit" @disabled(! $ingesteld || $factuur->regels === [])>Conceptfactuur naar Informer</button>
         <p class="zacht klein">Daarna open je hem in Informer, controleer je hem en verstuur je hem. Dan krijgt hij zijn nummer.</p>

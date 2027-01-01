@@ -20,10 +20,18 @@
             {{ $opdracht->relatie_naam ?? 'Geen relatie' }}
             @if ($opdracht->contactpersoon_naam) · {{ $opdracht->contactpersoon_naam }}@if ($telefoon) ({{ $telefoon }})@endif @endif
             @if ($opdracht->klantreferentie) · referentie {{ $opdracht->klantreferentie }} @endif
+            @if ($opdracht->gearchiveerd_op) · <span class="label">Archief</span> @endif
         </p>
     </div>
     <div class="knoppen">
         <a class="knop klein" href="{{ route('opdrachten.bon', $opdracht->nummer) }}" target="_blank" rel="noopener">Opdrachtbon printen</a>
+        @if ($opdracht->gearchiveerd_op)
+            <form method="post" action="{{ route('opdrachten.terugzetten', $opdracht->nummer) }}">@csrf @method('DELETE')
+                <button class="knop klein licht" type="submit">Uit archief halen</button></form>
+        @else
+            <form method="post" action="{{ route('opdrachten.archiveren', $opdracht->nummer) }}">@csrf
+                <button class="knop klein licht" type="submit">Archiveren</button></form>
+        @endif
     </div>
 </div>
 
