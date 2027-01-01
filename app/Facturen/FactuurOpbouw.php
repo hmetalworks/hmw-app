@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Facturen;
+
+use App\Models\Offertegroep;
+use App\Models\Opdracht;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+
+/**
+ * Factuur uit een opdracht, gerekend zoals Informer rekent: elke regel afgerond op centen (aantal × prijs − korting),
+ * het aantal op 2 decimalen. Zo is het bedrag in de app gelijk aan de factuur in Informer.
+ *
+ * Opties tellen niet mee. Groep met "Regels tonen aan klant" uit (meestal): één regel met het groepstotaal.
+ * Aan: de groep als kop (tekst) en de losse regels zonder lege.
+ */
+final class FactuurOpbouw
+{
+    /** @var list<array{soort: string, omschrijving: string, aantal: ?string, eenheid: ?string, prijs_cent: ?int, korting: float, totaal_cent: ?int}> */
+    public array $regels = [];
+
+    public function __construct(public readonly Opdracht $opdracht, public readonly bool $btwVerlegd)
+    {
+        $opdracht->loadMissing('groepen.regels');
+        foreach ($opdracht->groepen as $i => $groep) {
+            if (! $groep->is_optie) {
+                $this->groep($groep, $i);
+            }
+        }
+    }
+
+    public static function voor(Opdracht $opdracht, ?bool $btwVerlegd = null): self
+    {
+        return new self($opdracht, $btwVerlegd ?? (bool) $opdracht->relatie?->btw_verlegd);
+    }
+
+    private function groep(Offertegroep $groep, int $i): void
+    {
+        $kop = trim(($groep->naam ?: 'Groep '.$groep->letter($i))."\n".($groep->omschrijving ?? ''));
+        $regels = $groep->regels->reject->isLeeg()->filter(fn ($r) => $r->totaalCent() !== 0);
+        if ($regels->isEmpty()) {
+            return;
+        }
+
+        if (! $groep->regels_tonen) {
+            $totaal = $groep->regels->sum->totaalCent();
+            $aantal = self::aantal((string) $groep->aantal) ?: '1';
+            $prijs = BigDecimal::of($totaal)->dividedBy(BigDecimal::of($aantal), 0, RoundingMode::HalfUp)->toInt();
+            if (self::regelTotaal($aantal, $prijs, 0) !== $totaal) {
+                // 17 × € 941,79 ≠ € 16.010,38: dan 1 × het groepstotaal, met het aantal in de omschrijving (bedrag zoals op de offerte).
+                $kop = \App\Support\Bedrag::getal($aantal).' stuks – '.$kop;
+                [$aantal, $prijs] = ['1.00', $totaal];
+            }
+            $this->regels[] = ['soort' => 'regel', 'omschrijving' => $kop, 'aantal' => $aantal, 'eenheid' => null,
+                'prijs_cent' => $prijs, 'korting' => 0.0, 'totaal_cent' => $totaal];
+
+            return;
+        }
+
+        $this->regels[] = ['soort' => 'groep', 'omschrijving' => $kop, 'aantal' => null, 'eenheid' => null, 'prijs_cent' => null, 'korting' => 0.0, 'totaal_cent' => null];
+        foreach ($regels as $r) {
+            $aantal = self::aantal((string) $r->aantal);
+            $korting = (float) $r->korting_procent;
+            $this->regels[] = ['soort' => 'regel', 'omschrijving' => trim(($r->product_naam ?? '')."\n".($r->omschrijving ?? '')),
+                'aantal' => $aantal, 'eenheid' => $r->eenheid, 'prijs_cent' => (int) $r->verkoopprijs_cent, 'korting' => $korting,
+                'totaal_cent' => self::regelTotaal($aantal, (int) $r->verkoopprijs_cent, $korting)];
+        }
+    }
+
+    /** Informer rekent met 2 decimalen in het aantal. */
+    public static function aantal(string $aantal): string
+    {
+        $tekst = (string) BigDecimal::of($aantal)->toScale(2, RoundingMode::HalfUp);
+
+        return $tekst === '0.00' ? '' : $tekst;
+    }
+
+    /** aantal × prijs × (1 − korting%), één keer afgerond op de cent (zoals Informer). */
+    public static function regelTotaal(string $aantal, int $prijsCent, float $korting): int
+    {
+        return BigDecimal::of($aantal)->multipliedBy($prijsCent)
+            ->multipliedBy(BigDecimal::of(100)->minus(BigDecimal::of((string) $korting)))
+            ->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
+    }
+
+    /** @return array{excl: int, btw: int, incl: int} */
+    public function totalen(): array
+    {
+        $excl = array_sum(array_map(fn ($r) => $r['totaal_cent'] ?? 0, $this->regels));
+        $btw = $this->btwVerlegd ? 0 : BigDecimal::of($excl)->multipliedBy(21)->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
+
+        return ['excl' => $excl, 'btw' => $btw, 'incl' => $excl + $btw];
+    }
+
+    /** Wat Informer nodig heeft voor de conceptfactuur. */
+    public function voorInformer(int $relatieId, string $datum): array
+    {
+        $o = $this->opdracht;
+
+        return array_filter([
+            'relation_id' => $relatieId,
+            'invoice_date' => $datum,
+            'vat_option' => $this->btwVerlegd ? 'shifted' : 'excl',
+            'reference' => $o->klantreferentie,
+            'contact_name' => $o->contactpersoon_naam,
+            'comment' => trim($o->onderwerp."\nOpdracht ".$o->nummer),
+            'lines' => array_map(fn ($r) => $r['soort'] === 'groep'
+                ? ['info' => true, 'description' => $r['omschrijving']]
+                : ['description' => $r['omschrijving'], 'qty' => $r['aantal'], 'amount' => number_format($r['prijs_cent'] / 100, 2, '.', ''),
+                    'discount' => number_format($r['korting'], 2, '.', ''), 'vat_id' => (int) config('informer.btw_id'),
+                    'ledger_id' => (int) config('informer.grootboek_id'), 'product_id' => 0, 'costs_id' => 0], $this->regels),
+        ], fn ($w) => $w !== null && $w !== '');
+    }
+}

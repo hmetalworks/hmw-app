@@ -215,7 +215,7 @@ class RelatiesController extends Controller
         $v['land'] = strtoupper($v['land']);
         $v['iban'] = isset($v['iban']) ? strtoupper(str_replace(' ', '', $v['iban'])) : null;
         $v['postcode'] = isset($v['postcode']) ? strtoupper($v['postcode']) : null;
-        foreach (['is_klant', 'is_leverancier', 'is_prospect', 'factuuradres_apart'] as $vinkje) {
+        foreach (['is_klant', 'is_leverancier', 'is_prospect', 'factuuradres_apart', 'btw_verlegd'] as $vinkje) {
             $v[$vinkje] = $request->boolean($vinkje);
         }
         if (! $v['factuuradres_apart']) {

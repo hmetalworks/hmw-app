@@ -131,6 +131,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
     });
     Route::middleware('rol:kantoor')->prefix('opdrachten')->name('opdrachten.')->group(function () {
         Route::post('/uit-offerte/{nummer}', [OpdrachtenController::class, 'uitOfferte'])->whereNumber('nummer')->name('uit-offerte');
+        Route::get('/{nummer}/factureren', [\App\Http\Controllers\FacturerenController::class, 'show'])->whereNumber('nummer')->name('factureren');
+        Route::post('/{nummer}/factureren', [\App\Http\Controllers\FacturerenController::class, 'store'])->whereNumber('nummer')->name('factureren.store');
         Route::get('/concept/{token}', [OpdrachtenController::class, 'concept'])->whereAlphaNumeric('token')->name('concept');
         Route::put('/concept/{token}', [OpdrachtenController::class, 'conceptOpslaan'])->whereAlphaNumeric('token')->name('concept.opslaan');
         Route::get('/concept/{token}/annuleren', [OpdrachtenController::class, 'conceptAnnuleren'])->whereAlphaNumeric('token')->name('concept.annuleren');

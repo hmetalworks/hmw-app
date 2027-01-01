@@ -174,7 +174,14 @@ Informer start de boekhouding meteen in 2027 (beginbalans later). Volgorde, in k
   voegt alleen nieuwe relaties en contactpersonen toe en overschrijft geen bestaande meer. Weghalen van een relatie of
   contactpersoon uit Gripp kan nog niet: die gaat op niet actief. Het opschonen gebeurt later in één keer, met een lijst
   met voorstellen waar Stefan uit kiest.
-- b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
+- **7a Factureren vanuit een opdracht** (31-12-2026): knop Factureren → voorbeeld → conceptfactuur in Informer
+  (Informer geeft het nummer bij versturen). Rekent zoals Informer (per regel afgerond, aantal op 2 decimalen). Groep zonder
+  "Regels tonen aan klant": één regel met het groepstotaal (niet deelbaar door het aantal: 1 × totaal, aantal in de tekst).
+  Alles op 8000 "Omzet hoge btw" (Stefan: regels zijn bijna altijd verborgen; uitsplitsing arbeid/materiaal komt uit de app).
+  Btw verlegd per relatie, per factuur aan te passen (moet in Informer aanstaan). Relatie wordt in Informer op naam gezocht
+  of aangemaakt; de koppeling wordt bewaard. Geheimen: INFORMER_API_KEY en INFORMER_SECURITY_CODE.
+- 7b Nummer, PDF en betaalstatus terughalen uit Informer.
+- (vervallen) b. Brug: verkoopfacturen van 2027 uit Gripp naar Informer (eerst met Tim controleren, daarna automatisch).
 - c. Archief inkoopfacturen en betaalstatus uit Informer.
 - Later: vóór het opzeggen van Gripp alles exporteren naar SharePoint (Gripp-archief): XAF, PDF's, exportlijsten
   (bewaarplicht 7 jaar). De volledige Gripp-boekhouding hoeft niet in de app.

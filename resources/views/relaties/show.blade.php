@@ -40,6 +40,7 @@
         <h2 class="blok">Factuur</h2>
         <dl class="gegevens">
             {!! $veld('Factuur via', e($relatie->factuur_via?->label())) !!}
+            {!! $veld('Btw', $relatie->btw_verlegd ? 'Verlegd' : null) !!}
             {!! $veld('Factuur e-mail', $link('mailto:', $relatie->factuur_email)) !!}
             @if ($relatie->factuuradres_apart)
                 {!! $veld('Factuuradres', e(implode(', ', array_filter([$fa['tav'] ? 't.a.v. '.$fa['tav'] : null, trim($fa['straat'].' '.$fa['huisnummer']), trim($fa['postcode'].' '.$fa['plaats'])])))) !!}
@@ -145,8 +146,9 @@
             <tbody>
             @forelse ($facturen as $f)
                 @php $bs = $f->betaalstatus(); @endphp
-                <tr class="klikbaar" data-href="{{ route('verkoopfacturen.show', $f->nummer) }}">
-                    <td class="nr"><a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a></td>
+                @php $link = $f->nummer ? route('verkoopfacturen.show', $f->nummer) : config('informer.scherm'); @endphp
+                <tr class="klikbaar" data-href="{{ $link }}">
+                    <td class="nr"><a href="{{ $link }}">{{ $f->nummer ?? 'concept' }}</a></td>
                     <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>
                     <td>{{ $f->onderwerp }}</td>
                     <td><span class="label betaal-{{ str_replace(' ', '-', $bs) }}">{{ ucfirst($bs) }}</span></td>

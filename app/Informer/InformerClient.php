@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Informer;
+
+use App\Models\Relatie;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Praat met de Informer API. Maakt alleen relaties en conceptfacturen aan; definitief maken en versturen doet
+ * Stefan in Informer (daar krijgt de factuur zijn nummer).
+ */
+class InformerClient
+{
+    public function __construct(
+        private readonly string $url,
+        private readonly ?string $apiKey,
+        private readonly ?string $securityCode,
+    ) {}
+
+    public static function uitConfig(): self
+    {
+        return new self(config('informer.url'), config('informer.api_key'), config('informer.security_code'));
+    }
+
+    public function isIngesteld(): bool
+    {
+        return filled($this->apiKey) && filled(config('informer.btw_id')) && filled(config('informer.grootboek_id'));
+    }
+
+    /** Informer-relatie van deze relatie: eerder gekoppeld, op naam gevonden of nieuw aangemaakt. Bewaart de koppeling. */
+    public function relatieVoor(Relatie $relatie): int
+    {
+        if ($relatie->informer_id) {
+            return (int) $relatie->informer_id;
+        }
+
+        $naam = mb_strtolower(trim($relatie->naam));
+        $gevonden = $this->vraag('get', 'relations', ['search' => $relatie->naam, 'records' => 100, 'page' => 0])['relation'] ?? [];
+        foreach ((array) $gevonden as $id => $r) {
+            $hunNaam = mb_strtolower(trim((string) ($r['company_name'] ?? trim(($r['firstname'] ?? '').' '.($r['surname'] ?? '')))));
+            if ($hunNaam === $naam) {
+                $relatie->update(['informer_id' => (int) ($r['id'] ?? $id)]);
+
+                return (int) $relatie->informer_id;
+            }
+        }
+
+        $antwoord = $this->vraag('post', 'relation', self::relatieGegevens($relatie));
+        $id = (int) ($antwoord['id'] ?? 0);
+        if ($id === 0) {
+            throw new InformerFout('Informer gaf geen nummer terug voor de nieuwe relatie.');
+        }
+        $relatie->update(['informer_id' => $id]);
+
+        return $id;
+    }
+
+    /** @return int het interne nummer van de conceptfactuur in Informer */
+    public function conceptfactuur(array $gegevens): int
+    {
+        $antwoord = $this->vraag('post', 'invoice/sales', $gegevens);
+        $id = (int) ($antwoord['invoice_id'] ?? $antwoord['id'] ?? 0);
+        if ($id === 0) {
+            throw new InformerFout('Informer gaf geen nummer terug voor de conceptfactuur.');
+        }
+
+        return $id;
+    }
+
+    public static function relatieGegevens(Relatie $r): array
+    {
+        $particulier = $r->soort?->value === 'particulier';
+        preg_match('/^(\d+)\s*(.*)$/u', trim((string) $r->huisnummer), $hn);
+
+        return array_filter([
+            'relation_type' => $particulier ? '1' : '0',
+            'company_name' => $particulier ? null : $r->naam,
+            'firstname' => $particulier ? ($r->voornaam ?: $r->naam) : null,
+            'surname_prefix' => $particulier ? $r->tussenvoegsel : null,
+            'surname' => $particulier ? ($r->achternaam ?: $r->naam) : null,
+            'street' => $r->straat ?: '-',
+            'house_number' => $hn[1] ?? ($r->huisnummer ?: '-'),
+            'house_number_suffix' => ($hn[2] ?? '') ?: null,
+            'zip' => $r->postcode ?: '-',
+            'city' => $r->plaats ?: '-',
+            'country' => $r->land ?: 'NL',
+            'email' => $r->email,
+            'email_invoice' => $r->factuur_email,
+            'phone_number' => $r->telefoon,
+            'coc' => $r->kvk_nummer,
+            'vat' => $r->btw_nummer,
+            'iban' => $r->iban,
+            'web' => $r->website,
+        ], fn ($w) => $w !== null && $w !== '');
+    }
+
+    private function vraag(string $methode, string $pad, array $gegevens = []): array
+    {
+        if (blank($this->apiKey)) {
+            throw new InformerFout('De koppeling met Informer is nog niet ingesteld (API-sleutel ontbreekt).');
+        }
+
+        try {
+            $verzoek = Http::baseUrl($this->url)->acceptJson()->timeout(30)
+                ->withHeaders(array_filter(['Apikey' => $this->apiKey, 'Securitycode' => $this->securityCode]));
+            $antwoord = $methode === 'get' ? $verzoek->get($pad, $gegevens) : $verzoek->asJson()->{$methode}($pad, $gegevens);
+        } catch (ConnectionException) {
+            throw new InformerFout('Informer is niet bereikbaar. Probeer het over een paar minuten opnieuw.');
+        }
+
+        $json = $antwoord->json();
+        if ($antwoord->status() === 401 || $antwoord->status() === 403) {
+            throw new InformerFout('Informer weigert de API-sleutel (status '.$antwoord->status().'). Controleer de sleutel'.(blank($this->securityCode) ? '; mogelijk is ook een beveiligingscode nodig.' : ' en beveiligingscode.'));
+        }
+        if (is_array($json) && isset($json['error'])) {
+            // Informer geeft "geen resultaten" ook als fout.
+            if ($methode === 'get' && is_string($json['error']) && str_contains(mb_strtolower($json['error']), 'no ')) {
+                return [];
+            }
+            throw new InformerFout('Informer meldt: '.(is_string($json['error']) ? $json['error'] : json_encode($json['error'], JSON_UNESCAPED_UNICODE)));
+        }
+        if (! $antwoord->successful() || ! is_array($json)) {
+            throw new InformerFout("Informer gaf een onverwacht antwoord (status {$antwoord->status()}).");
+        }
+
+        return $json;
+    }
+}

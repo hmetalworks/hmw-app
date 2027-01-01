@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'factuuradres_apart', 'factuur_tav', 'factuur_straat', 'factuur_huisnummer', 'factuur_postcode',
     'factuur_plaats', 'factuur_land', 'factuur_via', 'factuur_email',
     'kvk_nummer', 'btw_nummer', 'iban', 'iban_tenaamstelling', 'bic', 'telefoon', 'mobiel', 'email', 'website',
-    'betaaltermijn_dagen', 'betaaltermijn_inkoop_dagen', 'notitie', 'actief', 'gripp_id'])]
+    'betaaltermijn_dagen', 'betaaltermijn_inkoop_dagen', 'notitie', 'actief', 'gripp_id', 'informer_id', 'btw_verlegd'])]
 class Relatie extends Model
 {
     protected $table = 'relaties';
@@ -29,6 +29,7 @@ class Relatie extends Model
             'aanhef' => Aanhef::class,
             'factuur_via' => FactuurVia::class,
             'is_klant' => 'boolean',
+            'btw_verlegd' => 'boolean',
             'is_leverancier' => 'boolean',
             'is_prospect' => 'boolean',
             'factuuradres_apart' => 'boolean',

@@ -43,6 +43,9 @@
                 <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.versturen', $opdracht->nummer) }}">Bevestiging mailen</a>
             @endif
             <a class="knop klein licht alleen-lezen" href="{{ route('opdrachten.bon', $opdracht->nummer) }}" target="_blank" rel="noopener" title="A4 voor de werkplaats, zonder prijzen">Opdrachtbon printen</a>
+            @if (auth()->user()->rol === \App\Enums\Rol::Kantoor)
+                <a class="knop klein alleen-lezen" href="{{ route('opdrachten.factureren', $opdracht->nummer) }}">Factureren</a>
+            @endif
         @endunless
     </div>
 </div>
@@ -129,6 +132,21 @@
                         <span class="zacht klein">· {{ $v->verzonden_door }}</span>
                         @if ($v->test) <span class="label">test</span> @endif
                         <div class="zacht klein">aan {{ $v->aan }}@if ($v->cc), cc {{ $v->cc }}@endif</div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
+        @php $facturen = (! $concept && $opdracht->exists && auth()->user()->rol === \App\Enums\Rol::Kantoor)
+            ? \App\Models\Verkoopfactuur::where('opdracht_id', $opdracht->id)->orderBy('datum')->get() : collect(); @endphp
+        @if ($facturen->isNotEmpty())
+            <section class="kaart klein-kaart">
+                <h2 style="margin-top:0">Facturen</h2>
+                @foreach ($facturen as $f)
+                    <div class="regel">
+                        <span>@if ($f->nummer)<a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a>@else<a href="{{ config('informer.scherm') }}" target="_blank" rel="noopener">Concept in Informer</a>@endif
+                            <span class="zacht klein">· {{ $f->datum->format('d-m-Y') }}</span></span>
+                        <span>{{ Bedrag::tekst($f->excl_cent) }}</span>
                     </div>
                 @endforeach
             </section>

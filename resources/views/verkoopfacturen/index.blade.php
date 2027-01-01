@@ -32,8 +32,9 @@
         <tbody>
         @forelse ($facturen as $f)
             @php $bs = $f->betaalstatus(); @endphp
-            <tr class="klikbaar" data-href="{{ route('verkoopfacturen.show', $f->nummer) }}">
-                <td class="nr"><a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a></td>
+            @php $link = $f->nummer ? route('verkoopfacturen.show', $f->nummer) : ($f->opdracht ? route('opdrachten.show', $f->opdracht->nummer) : config('informer.scherm')); @endphp
+            <tr class="klikbaar" data-href="{{ $link }}">
+                <td class="nr"><a href="{{ $link }}">{{ $f->nummer ?? 'concept' }}</a></td>
                 <td class="zacht">{{ $f->datum->format('d-m-Y') }}</td>
                 <td>{{ $f->relatie_naam }}</td>
                 <td>{{ $f->onderwerp }}</td>
