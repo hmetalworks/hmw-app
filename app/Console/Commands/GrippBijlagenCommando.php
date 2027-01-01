@@ -38,6 +38,14 @@ class GrippBijlagenCommando extends Command
                 $this->warn('Werktijd begonnen: gestopt.');
                 break;
             }
+            // Hetzelfde bestand al binnen bij een andere factuur: dat bestand gebruiken.
+            $zelfde = Inkoopfactuurbijlage::where('gripp_id', $bijlage->gripp_id)->whereNotNull('pad')->first();
+            if ($zelfde) {
+                $bijlage->update(['pad' => $zelfde->pad, 'grootte' => $zelfde->grootte, 'fout' => null]);
+                $gelukt++;
+
+                continue;
+            }
             try {
                 $inhoud = $gripp->bestand((int) $bijlage->gripp_id);
                 $f = $bijlage->inkoopfactuur;

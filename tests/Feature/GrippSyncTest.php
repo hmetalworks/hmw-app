@@ -584,6 +584,7 @@ class GrippSyncTest extends TestCase
         $this->gripp['purchaseinvoice'] = [
             $this->inkoopfactuur(31, '7788', '2026-12-10', '334.02', '334.02'),
             $this->inkoopfactuur(32, 'A-55', '2025-03-05', '100.00', '0.00', []),
+            $this->inkoopfactuur(33, 'A-56', '2025-03-06', '10.00', '0.00'), // zelfde bestand als 7788
         ];
         $this->artisan('hmw:gripp-sync')->assertSuccessful();
 
@@ -596,16 +597,18 @@ class GrippSyncTest extends TestCase
         $this->assertSame(18478, $f->regels[1]->opdracht->nummer);
         $this->assertSame('open', $f->betaalstatus());
         $this->assertSame('betaald', Inkoopfactuur::firstWhere('nummer', 'A-55')->betaalstatus());
-        $this->assertSame(1, Inkoopfactuurbijlage::count());
+        $this->assertSame(2, Inkoopfactuurbijlage::count());
 
         // Twee keer ophalen: geen dubbele regels of bijlagen.
         $this->artisan('hmw:gripp-sync', ['--onderdeel' => ['inkoopfacturen'], '--alles' => true])->assertSuccessful();
-        $this->assertSame([2, 1], [$f->regels()->count(), Inkoopfactuurbijlage::count()]);
+        $this->assertSame([2, 2], [$f->regels()->count(), Inkoopfactuurbijlage::count()]);
 
         // Bijlage ophalen (file.getContent, base64) en bewaren op de server.
         $this->antwoord = fn (Request $r) => Http::response([['id' => 1, 'result' => ['content' => base64_encode('%PDF-test 7788')], 'error' => null]]);
-        $this->artisan('hmw:gripp-bijlagen')->expectsOutputToContain('Opgehaald: 1')->assertSuccessful();
+        $this->artisan('hmw:gripp-bijlagen')->expectsOutputToContain('Opgehaald: 2')->assertSuccessful();
         $b = Inkoopfactuurbijlage::first();
+        $this->assertSame($b->pad, Inkoopfactuurbijlage::latest('id')->first()->pad);
+        $this->assertCount(1, Http::recorded(fn (Request $r) => $r->data()[0]['method'] === 'file.getContent')); // één keer uit Gripp, twee facturen
         $this->assertSame('%PDF-test 7788', Storage::disk('local')->get($b->pad));
         $this->assertStringStartsWith('inkoopfacturen/2026/', $b->pad);
         Http::assertSent(fn (Request $r) => $r->data()[0]['method'] === 'file.getContent' && $r->data()[0]['params'] === [501]);
@@ -614,7 +617,7 @@ class GrippSyncTest extends TestCase
         $kantoor = User::factory()->kantoor()->create();
         $als = fn ($u) => $this->actingAs($u)->withSession(['ingelogd_op' => now()->getTimestamp()]);
         $als($kantoor)->get(route('inkoopfacturen.index'))->assertOk()->assertSee('7788')->assertDontSee('A-55')
-            ->assertSeeInOrder(['Open', '1', 'Te laat', 'Betaald', '1', 'Alle', '2']);
+            ->assertSeeInOrder(['Open', '1', 'Te laat', 'Betaald', '2', 'Alle', '3']);
         $als($kantoor)->get(route('inkoopfacturen.index', ['filter' => 'alle', 'jaar' => 2025]))->assertSee('A-55')->assertDontSee('7788');
         $als($kantoor)->get(route('inkoopfacturen.show', $f))->assertOk()
             ->assertSee('Plaat S235 3 mm')->assertSee('€ 241,00')->assertSee('€ 334,02')->assertSee('Factuur 7788.pdf')->assertSee('18478');
