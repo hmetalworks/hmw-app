@@ -47,6 +47,9 @@ class FacturerenController extends Controller
         if (! $informer->isIngesteld()) {
             return $terug('De koppeling met Informer is nog niet ingesteld.');
         }
+        if ($factuur->btwVerlegd && blank($opdracht->relatie->btw_nummer)) {
+            return $terug('Voor btw verlegd moet het btw-nummer van de klant op de factuur. Vul het eerst in bij de relatie.');
+        }
         if ($factuur->btwVerlegd && (blank(config('informer.btw_verlegd_id')) || blank(config('informer.grootboek_verlegd_id')))) {
             return $terug('Btw verlegd is in de app nog niet ingesteld (tarief en grootboek in Informer).');
         }

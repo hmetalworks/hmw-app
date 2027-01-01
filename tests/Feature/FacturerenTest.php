@@ -29,6 +29,7 @@ class FacturerenTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Http::preventStrayRequests();
         $this->travelTo('2027-01-12 10:00');
         config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000, 'informer.btw_verlegd_id' => 99, 'informer.grootboek_verlegd_id' => 8200,
             'informer.sjabloon_id' => 5, 'informer.valuta_id' => 6, 'informer.betaalconditie_standaard' => 30, 'informer.betaalcondities' => [14 => 14, 30 => 30]]);
@@ -70,6 +71,7 @@ class FacturerenTest extends TestCase
         Http::fake([
             'api.informer.eu/v1/relations*' => Http::response(['error' => ['No relations found']]), // zo antwoordt Informer echt
             'api.informer.eu/v1/relation' => Http::response(['id' => 777]),
+            'api.informer.eu/v1/relation/*' => Http::response(['id' => 777]),
             'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 999]),
         ]);
     }
@@ -134,7 +136,8 @@ class FacturerenTest extends TestCase
         $vf->update(['informer_id' => 998]); // nep-Informer geeft steeds 999
         $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-13', 'btw_verlegd' => '1'])
             ->assertRedirect(route('opdrachten.show', 20010));
-        Http::assertSentCount(4);
+        Http::assertSentCount(5); // 3 bij de eerste; daarna relatie bijwerken + factuur
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/relation/777') && $r['vat'] === 'NL000000000B01');
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/invoice/sales') && $r['vat_option'] === 'shifted' && $r['relation_id'] === 777
             && $r['lines'][0]['vat_id'] === 99 && $r['lines'][0]['ledger_id'] === 8200);
         $this->assertSame(['8200'], Verkoopfactuur::where('btw_verlegd', true)->sole()->regels->pluck('grootboek')->unique()->values()->all());
@@ -144,6 +147,7 @@ class FacturerenTest extends TestCase
     {
         Http::fake([
             'api.informer.eu/v1/relations*' => Http::response(['relation' => ['555' => ['id' => 555, 'company_name' => 'voorbeeld staal b.v.']]]),
+            'api.informer.eu/v1/relation/555' => Http::response(['error' => ['PUT niet toegestaan']]), // mislukt bijwerken: factureren gaat door
             'api.informer.eu/v1/invoice/sales' => Http::response(['invoice_id' => 1000]),
         ]);
         $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12'])->assertRedirect(route('opdrachten.show', 20010));
@@ -245,6 +249,16 @@ class FacturerenTest extends TestCase
         $this->assertSame('https://app.informer.eu/invoices/sales/abC123', InformerBijwerken::link(['id' => 5, 'hash' => 'abC123']));
         Log::shouldReceive('warning')->once()->with('Informer-factuur zonder webadres; velden: id, number');
         $this->assertNull(InformerBijwerken::link(['id' => 5, 'number' => '3']));
+    }
+
+    public function test_btw_verlegd_zonder_btw_nummer(): void
+    {
+        Http::fake();
+        $this->relatie->update(['btw_nummer' => null, 'btw_verlegd' => true]);
+        $this->als($this->kantoor)->get(route('opdrachten.factureren', 20010))->assertSee('de klant heeft nog geen btw-nummer');
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12', 'btw_verlegd' => '1'])
+            ->assertSessionHasErrors(['informer' => 'Voor btw verlegd moet het btw-nummer van de klant op de factuur. Vul het eerst in bij de relatie.']);
+        Http::assertNothingSent();
     }
 
     public function test_werkplaats_kan_niet_factureren(): void
