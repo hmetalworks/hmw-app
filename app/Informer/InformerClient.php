@@ -73,7 +73,8 @@ class InformerClient
         $particulier = $r->soort?->value === 'particulier';
         preg_match('/^(\d+)\s*(.*)$/u', trim((string) $r->huisnummer), $hn);
 
-        return array_filter([
+        // Informer wil elk veld meekrijgen, ook als het leeg is ("phone_number: not set").
+        return array_map(fn ($w) => (string) ($w ?? ''), [
             'relation_type' => $particulier ? '1' : '0',
             'company_name' => $particulier ? null : $r->naam,
             'firstname' => $particulier ? ($r->voornaam ?: $r->naam) : null,
@@ -87,12 +88,14 @@ class InformerClient
             'country' => $r->land ?: 'NL',
             'email' => $r->email,
             'email_invoice' => $r->factuur_email,
-            'phone_number' => $r->telefoon,
+            'phone_number' => $r->telefoon ?: $r->mobiel,
+            'fax_number' => null,
+            'web' => $r->website,
             'coc' => $r->kvk_nummer,
             'vat' => $r->btw_nummer,
             'iban' => $r->iban,
-            'web' => $r->website,
-        ], fn ($w) => $w !== null && $w !== '');
+            'bic' => $r->bic,
+        ]);
     }
 
     private function vraag(string $methode, string $pad, array $gegevens = []): array

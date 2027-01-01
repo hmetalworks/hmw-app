@@ -28,7 +28,8 @@ class FacturerenTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2027-01-12 10:00');
-        config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000]);
+        config(['informer.api_key' => 'test-sleutel', 'informer.security_code' => 'test-code', 'informer.btw_id' => 21, 'informer.grootboek_id' => 8000,
+            'informer.sjabloon_id' => 5, 'informer.valuta_id' => 6, 'informer.betaalconditie_standaard' => 30, 'informer.betaalcondities' => [14 => 14, 30 => 30]]);
         $this->kantoor = User::factory()->kantoor()->create(['name' => 'Stefan Test']);
         $this->relatie = Relatie::create(['klantnummer' => 1000001, 'soort' => RelatieSoort::Bedrijf, 'naam' => 'Voorbeeld Staal B.V.',
             'straat' => 'Fabrieksweg', 'huisnummer' => '12a', 'postcode' => '1234 AB', 'plaats' => 'Ergenshoven', 'land' => 'NL',
@@ -97,7 +98,8 @@ class FacturerenTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/relation')
             && $r['company_name'] === 'Voorbeeld Staal B.V.' && $r['house_number'] === '12' && $r['house_number_suffix'] === 'a'
-            && $r['email_invoice'] === 'factuur@voorbeeld.test' && $r->header('Apikey') === ['test-sleutel'] && $r->header('Securitycode') === ['test-code']);
+            && $r['email_invoice'] === 'factuur@voorbeeld.test' && $r['fax_number'] === '' && $r['bic'] === '' && $r['phone_number'] === ''
+            && $r['vat'] === 'NL000000000B01' && $r->header('Apikey') === ['test-sleutel'] && $r->header('Securitycode') === ['test-code']);
         Http::assertSent(function (Request $r) {
             if (! str_ends_with($r->url(), '/invoice/sales')) {
                 return false;
@@ -105,7 +107,8 @@ class FacturerenTest extends TestCase
             $regels = $r['lines'];
 
             return $r['relation_id'] === 777 && $r['vat_option'] === 'excl' && $r['reference'] === 'PO-77' && $r['invoice_date'] === '2027-01-12'
-                && count($regels) === 5 && $regels[1] === ['info' => true, 'description' => 'Trap']
+                && count($regels) === 5 && $regels[1]['info'] === true && $regels[1]['description'] === 'Trap' && $regels[1]['amount'] === '0.00'
+                && $r['payment_condition_id'] === 30 && $r['currency_id'] === 6 && $r['template_id'] === 5
                 && $regels[0]['amount'] === '229.32' && $regels[0]['qty'] === '1.00' && $regels[0]['description'] === "Bak aluminium\n3 zijden omgezet"
                 && $regels[2]['amount'] === '85.00' && $regels[2]['discount'] === '10.00' && $regels[2]['vat_id'] === 21 && $regels[2]['ledger_id'] === 8000;
         });

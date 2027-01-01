@@ -10,6 +10,15 @@ return [
     // Interne nummers van Informer; geen geheimen.
     'btw_id' => env('INFORMER_BTW_ID'),
     'grootboek_id' => env('INFORMER_GROOTBOEK_ID'),
+    'sjabloon_id' => env('INFORMER_SJABLOON_ID'),
+    'valuta_id' => env('INFORMER_VALUTA_ID'),
+    // Betaalcondities in Informer per aantal dagen (betaaltermijn van de relatie); anders de standaard.
+    'betaalconditie_standaard' => env('INFORMER_BETAALCONDITIE_ID'),
+    'betaalcondities' => array_filter([
+        15 => env('INFORMER_BETAALCONDITIE_15'),
+        30 => env('INFORMER_BETAALCONDITIE_ID'),
+        45 => env('INFORMER_BETAALCONDITIE_45'),
+    ]),
 
     // Om de factuur te openen in Informer (de API geeft geen directe link).
     'scherm' => 'https://app.informer.eu/invoices/sales',
