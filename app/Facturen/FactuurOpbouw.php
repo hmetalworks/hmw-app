@@ -28,6 +28,18 @@ final class FactuurOpbouw
                 $this->groep($groep, $i);
             }
         }
+        // Bovenaan een tekstregel met onderwerp en ons opdrachtnummer (Opmerking komt in het sjabloon achterop).
+        if ($this->regels !== []) {
+            array_unshift($this->regels, ['soort' => 'groep', 'omschrijving' => $this->kopregel(), 'aantal' => null, 'eenheid' => null,
+                'prijs_cent' => null, 'korting' => 0.0, 'totaal_cent' => null]);
+        }
+    }
+
+    public function kopregel(): string
+    {
+        $onderwerp = trim((string) $this->opdracht->onderwerp);
+
+        return $onderwerp !== '' ? $onderwerp.' · opdracht '.$this->opdracht->nummer : 'Opdracht '.$this->opdracht->nummer;
     }
 
     /** Grootboek waar de omzet op komt: 8000 (21%) of 8200 (btw verlegd, 0%). */
@@ -119,7 +131,7 @@ final class FactuurOpbouw
             'template_id' => (int) config('informer.sjabloon_id'),
             'reference' => (string) $o->klantreferentie,
             'contact_name' => (string) $o->contactpersoon_naam,
-            'comment' => trim($o->onderwerp."\nOpdracht ".$o->nummer),
+            'comment' => '',
             // Groepkop als tekstregel (zonder bedrag).
             'lines' => array_map(fn ($r) => $r['soort'] === 'groep' ? ['info' => true] + $regel($r) : $regel($r), $this->regels),
         ];
