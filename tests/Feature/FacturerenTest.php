@@ -239,6 +239,7 @@ class FacturerenTest extends TestCase
             [$vf->nummer, $vf->status, $vf->excl_cent, $vf->incl_cent, $vf->open_cent, $vf->vervaldatum->toDateString(), $vf->betaalstatus()]);
         $this->assertSame([[true, 'Trap', 0], [false, 'Bak', 50000]], $vf->regels->map(fn ($r) => [$r->is_groep, $r->naam, $r->totaalCent()])->all());
         $this->assertNull($tweede->fresh(), 'verwijderd concept weg');
+        $this->assertNotNull($this->opdracht->fresh()->gearchiveerd_op, 'nog een factuur over: blijft in het archief');
 
         $this->als($this->kantoor)->get(route('verkoopfacturen.show', 27001))->assertSee('Open in Informer')->assertSee('€ 605,00');
         $this->als($this->kantoor)->get(route('opdrachten.show', 20010))->assertSee('27001')->assertSee('open');
@@ -297,6 +298,18 @@ class FacturerenTest extends TestCase
         // Tweede keer: niet opnieuw vragen.
         $this->als($this->kantoor)->get(route('verkoopfacturen.informer', $vf))->assertRedirect('https://app.informer.eu/invoices/sales/Xy12ab');
         Http::assertSentCount(1);
+    }
+
+    public function test_verwijderd_concept_haalt_opdracht_uit_archief(): void
+    {
+        $this->nepInformer();
+        $this->als($this->kantoor)->post(route('opdrachten.factureren.store', 20010), ['datum' => '2027-01-12']);
+        $this->assertNotNull($this->opdracht->fresh()->gearchiveerd_op);
+
+        Http::fake(['api.informer.eu/v1/invoice/sales/999' => Http::response(['error' => ['No sales invoice found']])]);
+        $this->als($this->kantoor)->post(route('verkoopfacturen.bijwerken'));
+        $this->assertSame(0, Verkoopfactuur::count());
+        $this->assertNull($this->opdracht->fresh()->gearchiveerd_op, 'terug uit het archief');
     }
 
     public function test_werkplaats_kan_niet_factureren(): void

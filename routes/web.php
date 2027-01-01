@@ -12,6 +12,7 @@ use App\Http\Controllers\MateriaalprijzenController;
 use App\Http\Controllers\MijnUrenController;
 use App\Http\Controllers\MijnWeekController;
 use App\Http\Controllers\MontageController;
+use App\Http\Controllers\OfferteAfgewezenController;
 use App\Http\Controllers\OfferteInhoudController;
 use App\Http\Controllers\OfferteMakenController;
 use App\Http\Controllers\OffertesController;
@@ -93,6 +94,8 @@ Route::middleware(['auth', 'ingelogd.max'])->group(function () {
         Route::post('/', [OfferteMakenController::class, 'store'])->name('store');
         Route::get('/{nummer}', [OffertesController::class, 'show'])->whereNumber('nummer')->name('show');
         Route::get('/{nummer}/pdf', [OffertesController::class, 'pdf'])->whereNumber('nummer')->name('pdf');
+        Route::post('/{nummer}/afgewezen', [OfferteAfgewezenController::class, 'afwijzen'])->whereNumber('nummer')->name('afgewezen');
+        Route::delete('/{nummer}/afgewezen', [OfferteAfgewezenController::class, 'terugzetten'])->whereNumber('nummer')->name('afgewezen.terug');
         Route::get('/{nummer}/versturen', [OfferteVersturenController::class, 'create'])->whereNumber('nummer')->name('versturen');
         Route::post('/{nummer}/versturen', [OfferteVersturenController::class, 'store'])->whereNumber('nummer')->name('versturen.store');
         Route::get('/{nummer}/verstuurd/{verzending}', [OfferteVersturenController::class, 'pdf'])->whereNumber('nummer')->name('verstuurd');

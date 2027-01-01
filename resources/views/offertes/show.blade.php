@@ -52,6 +52,13 @@
                 @csrf
                 <button type="submit" class="knop klein" title="Opdracht maken met alle groepen en regels, zonder de opties. Bij Opslaan wordt de offerte akkoord.">Akkoord → opdracht</button>
             </form>
+            @if ($offerte->status === \App\Enums\OfferteStatus::Afgewezen)
+                <form method="post" action="{{ route('offertes.afgewezen.terug', $offerte->nummer) }}" class="alleen-lezen" style="margin:0">@csrf @method('DELETE')
+                    <button type="submit" class="knop klein licht">Niet meer afgewezen</button></form>
+            @elseif ($offerte->status !== \App\Enums\OfferteStatus::Akkoord)
+                <form method="post" action="{{ route('offertes.afgewezen', $offerte->nummer) }}" class="alleen-lezen" style="margin:0">@csrf
+                    <button type="submit" class="knop klein licht" title="De klant gaat niet door">Afgewezen</button></form>
+            @endif
         @endif
         @endunless
     </div>
