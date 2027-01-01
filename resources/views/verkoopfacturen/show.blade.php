@@ -1,16 +1,17 @@
 @extends('layouts.app')
-@section('titel', 'Factuur '.$factuur->nummer)
+@section('titel', $factuur->nummer ? 'Factuur '.$factuur->nummer : 'Conceptfactuur')
 @section('mainklasse', 'vol')
 @php use App\Support\Bedrag; $bs = $factuur->betaalstatus(); @endphp
 @section('inhoud')
 <p><a href="{{ route('verkoopfacturen.index') }}">← Verkoopfacturen</a></p>
 <div class="kop">
     <div>
-        <h1>Factuur {{ $factuur->nummer }}</h1>
+        <h1>{{ $factuur->nummer ? 'Factuur '.$factuur->nummer : 'Conceptfactuur' }}</h1>
         <div class="zacht">{{ $factuur->onderwerp }}</div>
     </div>
-    @if ($factuur->pdf_url)
-        <a class="knop klein licht" href="{{ route('verkoopfacturen.pdf', $factuur->nummer) }}" target="_blank" rel="noopener">{{ $factuur->bron === 'app' ? 'Open in Informer' : 'PDF (uit Gripp)' }}</a>
+    @if ($factuur->pdf_url || ($factuur->bron === 'app' && ! $factuur->nummer))
+        @php $factuur->pdf_url ??= config('informer.scherm'); @endphp
+        <a class="knop klein licht" href="{{ $factuur->nummer ? route('verkoopfacturen.pdf', $factuur->nummer) : $factuur->pdf_url }}" target="_blank" rel="noopener">{{ $factuur->bron === 'app' ? 'Open in Informer' : 'PDF (uit Gripp)' }}</a>
     @endif
 </div>
 

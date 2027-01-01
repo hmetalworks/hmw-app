@@ -144,7 +144,7 @@
                 <h2 style="margin-top:0">Facturen</h2>
                 @foreach ($facturen as $f)
                     <div class="regel">
-                        <span>@if ($f->nummer)<a href="{{ route('verkoopfacturen.show', $f->nummer) }}">{{ $f->nummer }}</a>@else<a href="{{ $f->pdf_url ?: config('informer.scherm') }}" target="_blank" rel="noopener">Concept in Informer</a>@endif
+                        <span><a href="{{ $f->url() }}">{{ $f->nummer ?? 'Concept' }}</a>
                             <span class="zacht klein">· {{ $f->datum->format('d-m-Y') }}@if ($f->status !== 'concept') · {{ $f->betaalstatus() }}@endif</span></span>
                         <span>{{ Bedrag::tekst($f->excl_cent) }}</span>
                     </div>
